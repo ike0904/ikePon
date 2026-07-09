@@ -46,6 +46,7 @@ public partial class PadButton : UserControl
     private float _fadeGain = 1f;
     private float _totalSec;
     private float _startSec;
+    private float _syncedStartSec; // padSettings.StartPositionSec 追跡（ローカル表示と分離）
     private float _endSec = -1f;
     private double _padWidth;
     private bool _initialized;
@@ -81,6 +82,7 @@ public partial class PadButton : UserControl
     public event EventHandler<TapBehavior>? TapBehaviorChanged;
     public event EventHandler<float>? SeekRequested;
     public event EventHandler<int>? PadVolumeChanged;
+    public event EventHandler? PadVolumeDragStarted;
     public event EventHandler<float>? StartPositionChanged;
 
     public PadButton()
@@ -145,6 +147,12 @@ public partial class PadButton : UserControl
             SeekRequested?.Invoke(this, _seekDragFraction);
             e.Handled = true;
         };
+        ProgressBorder.LostMouseCapture += (s, e) =>
+        {
+            if (!_seekDragging) return;
+            _seekDragging = false;
+            SeekRequested?.Invoke(this, _seekDragFraction);
+        };
         DeadZone.MouseLeftButtonDown += (_, e) => e.Handled = true;
 
         // TimePanel / TimeDeadZone クリックがパッドに伝わらないよう吸収
@@ -170,6 +178,7 @@ public partial class PadButton : UserControl
         CurrentTimeBox.PreviewMouseMove += CurrentTimeBox_MouseMove;
         CurrentTimeBox.PreviewMouseLeftButtonUp += CurrentTimeBox_MouseUp;
         CurrentTimeBox.PreviewMouseWheel += CurrentTimeBox_MouseWheel;
+        CurrentTimeBox.LostMouseCapture += (_, _) => { _timeDragging = false; };
 
         // 音量TextBoxのイベント
         VolumeLabel.GotFocus += (_, _) =>
@@ -215,6 +224,7 @@ public partial class PadButton : UserControl
 
     private void VolumeLabel_MouseDown(object sender, MouseButtonEventArgs e)
     {
+        PadVolumeDragStarted?.Invoke(this, EventArgs.Empty);
         _volumeDragStartY = e.GetPosition(this).Y;
         _volumeDragging = false;
         if (int.TryParse(VolumeLabel.Text, out int v))
@@ -260,6 +270,7 @@ public partial class PadButton : UserControl
 
     private void VolumeLabel_MouseWheel(object sender, MouseWheelEventArgs e)
     {
+        PadVolumeDragStarted?.Invoke(this, EventArgs.Empty);
         bool shift = Keyboard.IsKeyDown(Key.LeftShift) || Keyboard.IsKeyDown(Key.RightShift);
         int step = e.Delta > 0 ? (shift ? 10 : 1) : (shift ? -10 : -1);
         string raw = VolumeLabel.Text.TrimEnd('%').Trim();
@@ -549,6 +560,8 @@ public partial class PadButton : UserControl
         float newEndSec   = settings?.EndPositionSec   ?? -1f;
         TapBehavior newTap = settings?.TapBehavior ?? TapBehavior.FadeOut;
         bool newBlinkPhase = (Environment.TickCount64 / 500) % 2 == 0;
+        bool startSecChanged = Math.Abs(_syncedStartSec - newStartSec) > 0.05f;
+        bool wasUninitialized = !_initialized;
         bool changed = !_initialized ||
                        _state != state ||
                        _tapBehavior != newTap ||
@@ -558,13 +571,14 @@ public partial class PadButton : UserControl
                        (settings != null && _afterPlayback != settings.AfterPlayback) ||
                        Math.Abs(_progress - progress) > 0.001f ||
                        Math.Abs(_totalSec - totalSec) > 0.5f ||
-                       Math.Abs(_startSec - newStartSec) > 0.05f ||
+                       startSecChanged ||
                        Math.Abs(_endSec   - newEndSec)   > 0.05f ||
                        (state == PadPlayState.FadingOut && Math.Abs(_fadeGain - fadeGain) > 0.01f) ||
                        _isMissing != isMissing ||
                        (isMissing && _blinkPhase != newBlinkPhase);
         _initialized = true;
 
+        var prevState = _state;
         _state = state;
         _tapBehavior = newTap;
         _fadeGain = fadeGain;
@@ -572,6 +586,7 @@ public partial class PadButton : UserControl
         _imageFadeGain = imageFadeGain;
         _isMissing = isMissing;
         _blinkPhase = newBlinkPhase;
+        _syncedStartSec = newStartSec; // padSettings値を常に追跡（!changedでも更新）
 
         if (settings != null)
         {
@@ -626,7 +641,9 @@ public partial class PadButton : UserControl
         if (!changed) return;
         _progress  = progress;
         _totalSec  = totalSec;
-        _startSec  = newStartSec;
+        // padSettings変更・初期化・再生→アイドル遷移時のみローカル表示値をリセット
+        if (wasUninitialized || startSecChanged || (state == PadPlayState.Idle && prevState != PadPlayState.Idle))
+            _startSec = newStartSec;
         _endSec    = newEndSec;
 
         bool playing = state != PadPlayState.Idle;
@@ -688,7 +705,7 @@ public partial class PadButton : UserControl
         UpdateProgress();
         UpdateAfterPlaybackIcon();
         UpdateTapBehaviorIcon();
-        UpdateTimeLabel(state, progress, totalSec, newStartSec, newEndSec);
+        UpdateTimeLabel(state, progress, totalSec, _startSec, newEndSec);
     }
 
     private void ShowSeekDragDisplay()
