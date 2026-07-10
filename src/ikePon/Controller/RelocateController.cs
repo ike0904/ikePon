@@ -42,36 +42,48 @@ public sealed class RelocateController
         var resolved = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         StatusMessage?.Invoke($"行方不明のファイルを自動再検索中... (0/{total}本)");
+        Logger.Log($"[Relocate] Start: {total} unique missing paths");
 
-        // ─── Phase 1: ヒントフォルダを自動探索 ───────────────────────────
+        // ─── Phase 1: ヒントフォルダを自動探索（バックグラウンドスレッドで進捗をリアルタイム更新）
         var hintDirs = BuildHintDirs(projectFilePath, lastResourceDir);
 
-        foreach (var hintDir in hintDirs)
+        await Task.Run(() =>
         {
-            if (resolved.Count >= total) break;
-
-            var index = await Task.Run(() => BuildFileIndex(hintDir));
-
-            foreach (var mp in missing.DistinctBy(x => x.origPath, StringComparer.OrdinalIgnoreCase))
+            foreach (var hintDir in hintDirs)
             {
-                if (resolved.Contains(mp.origPath)) continue;
+                if (resolved.Count >= total) break;
 
-                string fileName  = Path.GetFileName(mp.origPath);
-                string parentDir = Path.GetFileName(Path.GetDirectoryName(mp.origPath) ?? "") ?? "";
+                Logger.Log($"[Relocate] Searching: {hintDir}");
+                StatusMessage?.Invoke($"行方不明のファイルを自動再検索中... ({resolved.Count}/{total}本)  フォルダ走査中...");
 
-                var (found, isPartial) = FindInIndex(index, fileName, parentDir);
-                if (found != null)
+                using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+                var index = BuildFileIndex(hintDir, cts.Token);
+
+                Logger.Log($"[Relocate] FileIndex built: {index.Count} unique names ({hintDir})");
+
+                foreach (var mp in missing.DistinctBy(x => x.origPath, StringComparer.OrdinalIgnoreCase))
                 {
-                    if (isPartial)
-                        Logger.Log($"[Relocate] Partial match: {mp.origPath} → {found}");
+                    if (resolved.Contains(mp.origPath)) continue;
 
-                    UpdatePaths(project, mp.origPath, found);
-                    resolved.Add(mp.origPath);
-                    StatusMessage?.Invoke(
-                        $"行方不明のファイルを自動再検索中... ({resolved.Count}/{total}本)");
+                    string fileName  = Path.GetFileName(mp.origPath);
+                    string parentDir = Path.GetFileName(Path.GetDirectoryName(mp.origPath) ?? "") ?? "";
+
+                    var (found, isPartial) = FindInIndex(index, fileName, parentDir);
+                    if (found != null)
+                    {
+                        if (isPartial)
+                            Logger.Log($"[Relocate] Partial match: {mp.origPath} → {found}");
+
+                        UpdatePaths(project, mp.origPath, found);
+                        resolved.Add(mp.origPath);
+
+                        // バックグラウンドスレッドから Dispatcher.Invoke 経由でUI更新
+                        StatusMessage?.Invoke(
+                            $"行方不明のファイルを自動再検索中... ({resolved.Count}/{total}本)");
+                    }
                 }
             }
-        }
+        });
 
         // ─── Phase 2: 手動起点による一括リロケート ───────────────────────
         var unresolved = missing
@@ -98,7 +110,9 @@ public sealed class RelocateController
                 // 残りを新ヒントフォルダで一括検索
                 if (unresolved.Count > 1)
                 {
-                    var index = await Task.Run(() => BuildFileIndex(newHintDir));
+                    Logger.Log($"[Relocate] Phase2 batch search: {newHintDir}");
+                    using var cts2 = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+                    var index = await Task.Run(() => BuildFileIndex(newHintDir, cts2.Token));
 
                     foreach (var mp in unresolved.Skip(1))
                     {
@@ -134,6 +148,7 @@ public sealed class RelocateController
             StatusMessage?.Invoke(
                 $"{finalMissing.Count}本のファイルが見つかりません。パッドを確認してください。");
 
+        Logger.Log($"[Relocate] Done: resolved={resolved.Count}, stillMissing={finalMissing.Count}");
         return finalMissing;
     }
 
@@ -170,18 +185,35 @@ public sealed class RelocateController
         return dirs;
     }
 
-    private static Dictionary<string, List<string>> BuildFileIndex(string rootDir)
+    private static Dictionary<string, List<string>> BuildFileIndex(
+        string rootDir, CancellationToken ct = default)
     {
         var index = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+        const int maxFiles = 100_000; // 巨大ディレクトリでの暴走防止
+        int count = 0;
         try
         {
             foreach (var file in Directory.EnumerateFiles(rootDir, "*", SearchOption.AllDirectories))
             {
+                if (ct.IsCancellationRequested)
+                {
+                    Logger.Log($"[Relocate] FileIndex timeout after {count} files: {rootDir}");
+                    break;
+                }
+                if (++count > maxFiles)
+                {
+                    Logger.Log($"[Relocate] FileIndex maxFiles limit ({maxFiles}) reached: {rootDir}");
+                    break;
+                }
                 string name = Path.GetFileName(file);
                 if (!index.TryGetValue(name, out var list))
                     index[name] = list = [];
                 list.Add(file);
             }
+        }
+        catch (OperationCanceledException)
+        {
+            Logger.Log($"[Relocate] FileIndex cancelled after {count} files: {rootDir}");
         }
         catch (Exception ex)
         {

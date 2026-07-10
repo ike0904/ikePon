@@ -16,9 +16,12 @@ public sealed class MovieController : IDisposable
     private volatile bool _vlcReady;
     private bool _pendingOpen;
 
-    public bool DisplayActive { get; private set; }
-    public bool IsFullScreen  => _settings.MovieMode == MovieDisplayMode.FullScreen;
-    public bool IsBuffering   => _window?.IsBuffering ?? false;
+    public bool DisplayActive  { get; private set; }
+    public bool IsFullScreen   => _settings.MovieMode == MovieDisplayMode.FullScreen;
+    public bool IsBuffering    => _window?.IsBuffering ?? false;
+
+    /// <summary>DISPが点灯中で映像もスタンバイ画像も表示されていない（黒画面）場合に true</summary>
+    public bool IsBlackScreen  => DisplayActive && (_window?.IsBlackScreen ?? false);
 
     public event Action<bool>? DisplayActiveChanged;
     public event Action<bool>? FullScreenChanged;

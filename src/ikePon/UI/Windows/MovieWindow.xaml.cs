@@ -47,6 +47,12 @@ public partial class MovieWindow : Window
 
     public bool IsBuffering { get; private set; }
 
+    /// <summary>
+    /// DISPが点灯中にスタンバイ画像なし・映像なし・バッファ中でもない = 黒画面状態
+    /// </summary>
+    public bool IsBlackScreen =>
+        !IsBuffering && !_videoVisible && StandbyImage.Source == null;
+
     // WH_MOUSE_LL フック（ダブルクリック検出）
     private IntPtr _mouseHook = IntPtr.Zero;
     private LowLevelMouseProc? _mouseProcDelegate;
