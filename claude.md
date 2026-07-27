@@ -7,42 +7,34 @@
 
 ---
 
-●以下、検証中。今回はいじらない。
+・スタンバイ画像がいつの間にかフェードインしなくなっている。（パッと出る）
 
-低遅延ワイヤレスで音がおかしくなる問題、直らないどころか私の環境でもおかしくなった。
-一旦v1.6.2に戻して。そして、以下の他AIからの指摘を、内容の正しさを吟味してから作業して。
+・ALL FADE と PAUSEのフォントサイズがALL CUT,FULL SCR,DISPLAYの横並びより少し小さい気がする。サイズを合わせて。
 
 
-# 概要
-WASAPI Shared 環境において、パッドのトリガー（再生開始）直後に「ブザー音（直前の波形データが高サイクルで無限ループする現象）」が発生する不具合を修正します。
+---
 
-# 原因分析
-1. **トリガー直後の読み取りバッファ未填満**
-   `PadAudioSource.cs` の `Trigger()` 実行直後、オーディオスレッドの `ReadSource()` 呼び出しタイミングとの競合や `_readPos` の境界計算により、実際に読み込めたサンプル数（`written`）が要求数（`count`）を満たせないケースが発生していました。
+## 作業記録 (v1.7.1 / 2026-07-27)
 
-2. **バッファの残置と返り値の不整合（ブザー音の真因）**
-   `ReadSource()` 内で `written < count`（データ不足）の際、バッファを完全に無音クリア処理しきれずに `count`（要求サンプル数）を返していました。
-   結果として、オーディオカードの出力バッファに未更新（前回再生時などの残留波形）のままデータが残り、それが数ミリ秒周期で繰り返し再生されて「ブザー音」となっていました。
+### スタンバイ画像フェードイン復活（MovieWindow.xaml.cs）
 
-# 改修要件
+**根本原因**: v1.5.2 の VLC 白地フラッシュ対策で `StopVideo()` が `ShowStandby(immediate: true)` に変更され、フェードインが消えた。
+また `ShowStandby(false)` は `_fgStandbyLayer.Opacity=0`（レイヤー透明）からのフェードインだったため、VLC 描画が透けるリスクがあった。
 
-### `PadAudioSource.cs` の修正
+**修正内容**:
+- `ShowStandby(false)` の設計を変更: レイヤー全体ではなく**画像の Opacity**をフェードアニメーション対象に変更。
+  レイヤーは常に即時不透明（opacity=1）→ VLC 白地フラッシュを防ちつつ、画像が黒背景上でフェードイン。
+- `StopVideo()` を `ShowStandby(immediate: false)` に変更し、手動停止時もフェードインするよう復元。
+- `SetStandbyImageOpacity()` ヘルパーを追加。
+- `StartStandbyFadeIn()` / `StandbyFadeIn_Tick()` / `StopStandbyFadeIn()` を画像 Opacity 制御に変更。
+- `CacheFgWin()`: `_fgStandbyImage` の初期 Opacity を `StandbyImage.Opacity` と同期。
+- フェードアウト完了後・静止画・ビデオなし・ビデオトラックなし等の各ケースで `SetStandbyImageOpacity(1.0)` を明示的に追加。
 
-1. **`Read` および `ReadSource` メソッドにおける無音埋めの徹底**
-   - `written < count` の場合、未書き込み領域（`offset + written` から `count - written` 分）を確実に `Array.Clear`（または `0f`）でクリアしてください。
-   - トリガー直後で `_preloaded` データが 1 サンプルも読み込めなかった場合やエラー発生時は、呼び出し側バッファ全体を即座に `0f`（完全無音）で敷き詰め、安全に無音を出力するようにガードを強化してください。
+### ALL FADE / PAUSE フォントサイズ統一（MainWindow.xaml）
 
-2. **スレッド境界（`Trigger` 時の `_readPos` 初期化）の保護**
-   - `Trigger()` 呼び出し時に `_readPos` や各種フラグを更新する際、`Read()` スレッド側で不正なインデックス参照や配列外参照が起きないよう、範囲チェック（`Math.Clamp`）およびアトミック/ロック保護を再点検・強化してください。
+- ALL FADE / PAUSE: `FontSize="13"` → `FontSize="14"` に変更（ALL CUT/FULL SCR/DISPLAY と統一）
 
-### `AudioEngine.cs` の確認
-
-- `Read()` メソッド冒頭の `Array.Clear(buffer, offset, count)` が確実に実行されていること、および `_tempBuf` が未読み込み時にクリアされているか再確認してください。
-
-# 修正対象ファイル
-- `PadAudioSource.cs`
-- `AudioEngine.cs`
-
+**バージョン**: v1.7.0 → v1.7.1（Debug ビルド済み）
 
 ---
 
