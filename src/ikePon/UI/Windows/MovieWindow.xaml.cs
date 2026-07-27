@@ -365,6 +365,7 @@ public partial class MovieWindow : Window
             StandbyImage.Source = bmp;
             if (_fgStandbyImage != null) _fgStandbyImage.Source = bmp;
             ShowFgStandby(1.0);
+            SetStandbyImageOpacity(1.0);
             _afterPlayback = afterPlayback;
             _videoVisible  = true;
             Debug.WriteLine("[MW]   static image displayed");
@@ -376,6 +377,7 @@ public partial class MovieWindow : Window
             // 映像/静止画でないファイル（音声のみ等）→ スタンバイ画面を維持
             LoadStandbyImage(_settings.MovieStandbyImagePath);
             ShowFgStandby(1.0);
+            SetStandbyImageOpacity(1.0);
             IsBuffering = false;
             Debug.WriteLine("[MW]   skipped: not video/image ext → show standby");
             return;
@@ -406,7 +408,7 @@ public partial class MovieWindow : Window
         Debug.WriteLine("[MW] StopVideo");
         StopFadeTimer();
         StopStandbyFadeIn();
-        ShowStandby(immediate: true); // カットアウト：即時表示でVLC白地フラッシュを防ぐ
+        ShowStandby(immediate: false); // レイヤーは即時不透明（白地フラッシュ防止）、画像はフェードイン
     }
 
     // フェードアウト：_fgStandbyLayer を Opacity 0→1 でフェードインして映像を覆う。
@@ -453,6 +455,7 @@ public partial class MovieWindow : Window
         // スタンバイ画像をセット（_fgStandbyLayer は opacity=1 のまま即座に見える）
         LoadStandbyImage(_settings.MovieStandbyImagePath);
         ShowFgStandby(1.0);
+        SetStandbyImageOpacity(1.0); // 画像も即時全表示（フェードアウト後はアニメーション不要）
 
         // VLC停止（非同期）
         Task.Run(() => { try { _mediaPlayer.Stop(); } catch (Exception ex) { Debug.WriteLine($"[MW] Stop error: {ex.Message}"); } });
@@ -475,7 +478,7 @@ public partial class MovieWindow : Window
         float duration = _settings.StandbyFadeInDuration;
         if (duration <= 0.02f)
         {
-            SetFgStandbyOpacity(1.0);
+            SetStandbyImageOpacity(1.0);
             return;
         }
         _standbyFadeInStartTick = Environment.TickCount64;
@@ -488,10 +491,10 @@ public partial class MovieWindow : Window
     {
         double duration = Math.Max(_settings.StandbyFadeInDuration, 0.01f);
         double progress = (Environment.TickCount64 - _standbyFadeInStartTick) / 1000.0 / duration;
-        SetFgStandbyOpacity(Math.Min(progress, 1.0));
+        SetStandbyImageOpacity(Math.Min(progress, 1.0));
         if (progress >= 1.0)
         {
-            SetFgStandbyOpacity(1.0);
+            SetStandbyImageOpacity(1.0);
             StopStandbyFadeIn();
             Debug.WriteLine("[MW] StandbyFadeIn: complete");
         }
@@ -503,11 +506,18 @@ public partial class MovieWindow : Window
         _standbyFadeInTimer.Stop();
         _standbyFadeInTimer.Tick -= StandbyFadeIn_Tick;
         _standbyFadeInTimer = null;
+        SetStandbyImageOpacity(1.0); // フェードイン中断時は即時全表示
+    }
+
+    private void SetStandbyImageOpacity(double opacity)
+    {
+        if (_fgStandbyImage != null) _fgStandbyImage.Opacity = opacity;
+        else StandbyImage.Opacity = opacity;
     }
 
     // 映像を停止してスタンバイ画像を表示する（MovieController からも呼び出し可）
-    // immediate=true: カットアウト用（opacity 1 で即時表示。VLC白地が透けるフラッシュを防ぐ）
-    // immediate=false: フェードアウト完了後用（opacity 0 から徐々にフェードイン）
+    // immediate=true: 画像も即時表示（DISP ON 直後など）
+    // immediate=false: レイヤーは即時不透明（VLC白地フラッシュ防止）、画像はフェードイン
     public void ShowStandby(bool immediate = false)
     {
         Logger.Log($"[MW] ShowStandby (videoVisible={_videoVisible} immediate={immediate})");
@@ -525,13 +535,14 @@ public partial class MovieWindow : Window
         Task.Run(() => { try { _mediaPlayer.Stop(); } catch { } });
 
         LoadStandbyImage(_settings.MovieStandbyImagePath);
+        ShowFgStandby(1.0); // レイヤーは常に即時不透明（VLC白地フラッシュ防止）
         if (immediate)
         {
-            ShowFgStandby(1.0); // 即時表示（カットアウト。VLC白地フラッシュを防ぐ）
+            SetStandbyImageOpacity(1.0); // 画像も即時全表示
         }
         else
         {
-            ShowFgStandby(0.0);    // Opacity=0 でセット → フェードインへ（フェードアウト完了後）
+            SetStandbyImageOpacity(0.0); // 画像は 0 からフェードイン（レイヤーは不透明で白地防止）
             StartStandbyFadeIn();
         }
     }
@@ -613,6 +624,7 @@ public partial class MovieWindow : Window
         {
             LoadStandbyImage(_settings.MovieStandbyImagePath);
             ShowFgStandby(1.0);
+            SetStandbyImageOpacity(1.0);
             Logger.Log("[MW] ShowVideoView: no video track → standby");
             return;
         }
@@ -760,7 +772,8 @@ public partial class MovieWindow : Window
                 Stretch             = System.Windows.Media.Stretch.Uniform,
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment   = VerticalAlignment.Center,
-                Source              = StandbyImage.Source
+                Source              = StandbyImage.Source,
+                Opacity             = StandbyImage.Opacity,
             };
             _fgStandbyLayer = new Grid { Background = System.Windows.Media.Brushes.Black };
             Panel.SetZIndex(_fgStandbyLayer, 100); // letterbox 要素より必ず前面に配置

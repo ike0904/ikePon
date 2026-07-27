@@ -201,7 +201,7 @@
                                             <Grid>
                                                 <TextBlock x:Name="FadeCutText"
                                                            Text="ALL FADE"
-                                                           FontSize="13" FontWeight="Bold"
+                                                           FontSize="14" FontWeight="Bold"
                                                            Foreground="White"
                                                            HorizontalAlignment="Center" VerticalAlignment="Center"
                                                            Panel.ZIndex="1"/>
@@ -254,7 +254,7 @@
                                             <Grid>
                                                 <TextBlock x:Name="PauseText"
                                                            Text="PAUSE"
-                                                           FontSize="13" FontWeight="Bold"
+                                                           FontSize="14" FontWeight="Bold"
                                                            Foreground="White"
                                                            HorizontalAlignment="Center" VerticalAlignment="Center"
                                                            Panel.ZIndex="1"/>
