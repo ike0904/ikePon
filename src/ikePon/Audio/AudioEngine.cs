@@ -38,7 +38,7 @@ public sealed class AudioEngine : ISampleProvider, IDisposable
 
     public AudioEngine()
     {
-        _format = WaveFormat.CreateIeeeFloatWaveFormat(44100, 2);
+        _format = WaveFormat.CreateIeeeFloatWaveFormat(DetectDeviceSampleRate(), 2);
         _sources = new PadAudioSource[BankCount, PadCount];
         _padCategories = new AudioCategory[BankCount, PadCount];
 
@@ -50,10 +50,23 @@ public sealed class AudioEngine : ISampleProvider, IDisposable
             }
     }
 
+    private static int DetectDeviceSampleRate()
+    {
+        try
+        {
+            using var enumerator = new MMDeviceEnumerator();
+            using var device = enumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
+            return device.AudioClient.MixFormat.SampleRate;
+        }
+        catch
+        {
+            return 44100;
+        }
+    }
+
     public void Start()
     {
-        // 1. WASAPI Exclusive 44100Hz — デバイスを 44100Hz に固定し 48kHz バッファ問題を回避
-        // 48kHz Shared で発生する「発音時ブザー音」を根本的に防ぐ
+        // 1. WASAPI Exclusive — 起動時にデバイスのネイティブレートを取得済みなので形式が一致しやすい
         try
         {
             _wasapiOut = new WasapiOut(AudioClientShareMode.Exclusive, 30);
@@ -68,24 +81,11 @@ public sealed class AudioEngine : ISampleProvider, IDisposable
             _wasapiOut = null;
         }
 
-        // 2. WASAPI Shared — 他アプリと音声を共存させる（デバイスが 48kHz の場合はリサンプラー経由）
+        // 2. WASAPI Shared — 内部フォーマットはデバイスのネイティブレートに合わせ済みなのでリサンプル不要
         try
         {
-            int mixRate = _format.SampleRate;
-            try
-            {
-                using var enumerator = new MMDeviceEnumerator();
-                using var device = enumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
-                mixRate = device.AudioClient.MixFormat.SampleRate;
-            }
-            catch { }
-
-            ISampleProvider provider = this;
-            if (mixRate != _format.SampleRate)
-                provider = new NAudio.Wave.SampleProviders.WdlResamplingSampleProvider(this, mixRate);
-
             _wasapiOut = new WasapiOut(AudioClientShareMode.Shared, 0);
-            _wasapiOut.Init(provider);
+            _wasapiOut.Init(this);
             _wasapiOut.Play();
             return;
         }
