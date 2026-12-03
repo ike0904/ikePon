@@ -38,6 +38,7 @@ public partial class SettingsDialog : Window
         int midiIdx = CbMidiDevice.Items.Cast<string>()
             .ToList().IndexOf(settings.SelectedMidiDeviceName);
         CbMidiDevice.SelectedIndex = midiIdx >= 0 ? midiIdx : 0;
+        CbMidiMode.SelectedIndex   = settings.MidiInputMode == MidiInputMode.Keyboard ? 1 : 0;
 
         // 言語選択
         CbLanguage.SelectedIndex = settings.Language == "en" ? 1 : 0;
@@ -98,6 +99,7 @@ public partial class SettingsDialog : Window
         _settings.SelectedMidiDeviceName  = CbMidiDevice.SelectedIndex > 0
             ? (CbMidiDevice.SelectedItem as string ?? "")
             : "";
+        _settings.MidiInputMode = CbMidiMode.SelectedIndex == 1 ? MidiInputMode.Keyboard : MidiInputMode.Pad;
         _settings.Language = CbLanguage.SelectedIndex == 1 ? "en" : "ja";
 
         DialogResult = true;

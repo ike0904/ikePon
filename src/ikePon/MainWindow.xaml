@@ -48,6 +48,14 @@
                                             <ContentPresenter ContentSource="Header"
                                                               RecognizesAccessKey="True"
                                                               VerticalAlignment="Center"/>
+                                            <TextBlock x:Name="SubArrow"
+                                                       Grid.Column="1"
+                                                       Text="&#x25B6;"
+                                                       FontSize="9"
+                                                       Foreground="#AAA"
+                                                       Margin="24,0,0,0"
+                                                       VerticalAlignment="Center"
+                                                       Visibility="Collapsed"/>
                                             <TextBlock x:Name="Igt"
                                                        Grid.Column="1"
                                                        Text="{TemplateBinding InputGestureText}"
@@ -73,6 +81,11 @@
                                     <!-- SubmenuItem: ショートカットキー表示 -->
                                     <Trigger Property="Role" Value="SubmenuItem">
                                         <Setter TargetName="Igt" Property="Visibility" Value="Visible"/>
+                                    </Trigger>
+                                    <!-- SubmenuHeader（最近使ったファイル等）: 右矢印・ポップアップを右側に表示 -->
+                                    <Trigger Property="Role" Value="SubmenuHeader">
+                                        <Setter TargetName="SubArrow" Property="Visibility" Value="Visible"/>
+                                        <Setter TargetName="PART_Popup" Property="Placement" Value="Right"/>
                                     </Trigger>
                                     <Trigger Property="IsHighlighted" Value="True">
                                         <Setter TargetName="Bd" Property="Background" Value="#2E2E2E"/>
@@ -100,6 +113,9 @@
             <MenuItem Header="{StaticResource Str_Menu_File}">
                 <MenuItem Header="{StaticResource Str_Menu_New}"    InputGestureText="Ctrl+N" Click="Menu_New"/>
                 <MenuItem Header="{StaticResource Str_Menu_Open}"   InputGestureText="Ctrl+O" Click="Menu_Open"/>
+                <MenuItem x:Name="RecentMenu" Header="{StaticResource Str_Menu_Recent}" SubmenuOpened="RecentMenu_SubmenuOpened">
+                    <MenuItem Header="{StaticResource Str_Menu_RecentNone}" IsEnabled="False"/>
+                </MenuItem>
                 <Separator Style="{StaticResource MenuSep}"/>
                 <MenuItem Header="{StaticResource Str_Menu_Save}"   InputGestureText="Ctrl+S" Click="Menu_Save"/>
                 <MenuItem Header="{StaticResource Str_Menu_SaveAs}"                           Click="Menu_SaveAs"/>

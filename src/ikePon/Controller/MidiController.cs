@@ -25,7 +25,7 @@ public class MidiController : IDisposable
     public event Action? DisplayTriggered;
     /// <summary>BANK切り替え (bankIndex: 0-7)</summary>
     public event Action<int>? BankTriggered;
-    /// <summary>フェーダーMU (faderIndex: 0=MOVIE/1=BGM/2=SE/3=MASTER)</summary>
+    /// <summary>フェーダーMU (faderIndex: 0=TALK/1=MOV-BGM/2=SE/3=MASTER)</summary>
     public event Action<int>? MuTriggered;
     /// <summary>フェーダーメモリ (faderIndex, slot: 0-2)</summary>
     public event Action<int, int>? MemTriggered;
@@ -36,6 +36,9 @@ public class MidiController : IDisposable
     private MidiIn? _midiIn;
     private readonly Dispatcher _dispatcher;
     private bool _disposed;
+
+    /// <summary>入力モード。Keyboard は次フェーズで実装予定のため、現状は受信メッセージを無視する。</summary>
+    public Model.MidiInputMode InputMode { get; set; } = Model.MidiInputMode.Pad;
 
     // ── NOTE マッピング ───────────────────────────────────────
     // PAD: 36-51 → padIndex 0-15
@@ -134,6 +137,8 @@ public class MidiController : IDisposable
 
     private void Dispatch(MidiEvent evt)
     {
+        if (InputMode != Model.MidiInputMode.Pad) return;
+
         if (evt is NoteOnEvent noteOn && noteOn.Velocity > 0)
         {
             DispatchNote(noteOn.NoteNumber);

@@ -6,6 +6,9 @@
     <sys:String x:Key="Str_Menu_File">ファイル(_F)</sys:String>
     <sys:String x:Key="Str_Menu_New">新規プロジェクト(_N)</sys:String>
     <sys:String x:Key="Str_Menu_Open">開く(_O)...</sys:String>
+    <sys:String x:Key="Str_Menu_Recent">最近使ったファイル(_U)</sys:String>
+    <sys:String x:Key="Str_Menu_RecentNone">（なし）</sys:String>
+    <sys:String x:Key="Str_Info_RecentMissing">ファイルが見つかりません: {0}</sys:String>
     <sys:String x:Key="Str_Menu_Save">上書き保存(_S)</sys:String>
     <sys:String x:Key="Str_Menu_SaveAs">名前を付けて保存(_A)...</sys:String>
     <sys:String x:Key="Str_Menu_Exit">終了(_X)</sys:String>
@@ -36,6 +39,9 @@
     <sys:String x:Key="Str_Dlg_Settings_Language">言語 / Language</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_LangNote">※ 言語変更はアプリ再起動後に反映されます。</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_MidiNone">なし（無効）</sys:String>
+    <sys:String x:Key="Str_Dlg_Settings_MidiMode">MIDI入力モード</sys:String>
+    <sys:String x:Key="Str_Dlg_Settings_MidiModePad">パッド</sys:String>
+    <sys:String x:Key="Str_Dlg_Settings_MidiModeKeyboard">キーボード</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_ErrorRange">値が無効です。{0} の範囲で入力してください。</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_ErrorTitle">入力エラー</sys:String>
 

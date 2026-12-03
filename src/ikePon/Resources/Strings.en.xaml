@@ -6,6 +6,9 @@
     <sys:String x:Key="Str_Menu_File">File(_F)</sys:String>
     <sys:String x:Key="Str_Menu_New">New Project(_N)</sys:String>
     <sys:String x:Key="Str_Menu_Open">Open(_O)...</sys:String>
+    <sys:String x:Key="Str_Menu_Recent">Recent Files(_U)</sys:String>
+    <sys:String x:Key="Str_Menu_RecentNone">(None)</sys:String>
+    <sys:String x:Key="Str_Info_RecentMissing">File not found: {0}</sys:String>
     <sys:String x:Key="Str_Menu_Save">Save(_S)</sys:String>
     <sys:String x:Key="Str_Menu_SaveAs">Save As(_A)...</sys:String>
     <sys:String x:Key="Str_Menu_Exit">Exit(_X)</sys:String>
@@ -36,6 +39,9 @@
     <sys:String x:Key="Str_Dlg_Settings_Language">言語 / Language</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_LangNote">* Language changes take effect after app restart.</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_MidiNone">None (disabled)</sys:String>
+    <sys:String x:Key="Str_Dlg_Settings_MidiMode">MIDI Input Mode</sys:String>
+    <sys:String x:Key="Str_Dlg_Settings_MidiModePad">Pad</sys:String>
+    <sys:String x:Key="Str_Dlg_Settings_MidiModeKeyboard">Keyboard</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_ErrorRange">Invalid value. Enter a value in the range {0}.</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_ErrorTitle">Input Error</sys:String>
 
