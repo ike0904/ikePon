@@ -28,7 +28,7 @@ public class AppSettings
     public string SelectedMidiDeviceName { get; set; } = "";
     public MidiInputMode MidiInputMode { get; set; } = MidiInputMode.Pad;
     public int MidiOctaveOffset { get; set; } = 0;  // キーボードモード: 受信ノートに加算するオクターブ数（-2〜+2）
-    public FootSwitchMode FootSwitchMode { get; set; } = FootSwitchMode.Toggle;
+    public TalkButtonMode TalkButtonMode { get; set; } = TalkButtonMode.Toggle;  // L キー・フットスイッチ(CC64) 共通
     public List<string> RecentProjectFiles { get; set; } = [];
 
     public const int MaxRecentProjectFiles = 10;
@@ -74,10 +74,10 @@ public enum MidiInputMode
     Keyboard   // MIDI キーボード（25/37/49 鍵対応マッピング）
 }
 
-public enum FootSwitchMode
+public enum TalkButtonMode
 {
     Toggle,    // 押すたびに TALK ON/OFF 切り替え
-    Momentary  // 押している間だけ TALK ON
+    Momentary  // 押している間だけ TALK ON（L キー・フットスイッチ）
 }
 
 public enum MovieDisplayMode

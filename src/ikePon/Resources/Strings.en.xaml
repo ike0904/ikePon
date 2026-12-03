@@ -49,9 +49,9 @@
     <sys:String x:Key="Str_Midi_FootSwitch">TALK (foot switch {0})</sys:String>
     <sys:String x:Key="Str_Midi_Unassigned">Unassigned</sys:String>
     <sys:String x:Key="Str_Midi_PickupWait"> (pickup wait: screen {0})</sys:String>
-    <sys:String x:Key="Str_Dlg_Settings_FootSwitch">Foot Switch Mode</sys:String>
-    <sys:String x:Key="Str_Dlg_Settings_FootSwitchToggle">Toggle on each press</sys:String>
-    <sys:String x:Key="Str_Dlg_Settings_FootSwitchMomentary">ON while held</sys:String>
+    <sys:String x:Key="Str_Dlg_Settings_TalkMode">Talk Button Mode</sys:String>
+    <sys:String x:Key="Str_Dlg_Settings_TalkModeToggle">Toggle on each press</sys:String>
+    <sys:String x:Key="Str_Dlg_Settings_TalkModeMomentary">ON while held</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_ErrorRange">Invalid value. Enter a value in the range {0}.</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_ErrorTitle">Input Error</sys:String>
 

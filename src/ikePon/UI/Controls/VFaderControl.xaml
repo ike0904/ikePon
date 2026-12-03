@@ -164,12 +164,7 @@
 
             <!-- ====== TALK ボタン（TALK モード時のみ。MemGrid と同じ高さの領域に配置） ====== -->
             <Grid x:Name="TalkPanel" Grid.Row="2" Visibility="Collapsed">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="1*"/>
-                    <ColumnDefinition Width="6*"/>
-                    <ColumnDefinition Width="1*"/>
-                </Grid.ColumnDefinitions>
-                <Button x:Name="TalkBtn" Grid.Column="1" Content="TALK" Height="48"
+                <Button x:Name="TalkBtn" Height="48" Margin="2,0"
                         VerticalAlignment="Center" FontSize="14" FontWeight="Bold"
                         Foreground="White" Cursor="Hand" Focusable="False"
                         Click="Talk_Click">
@@ -180,7 +175,19 @@
                                     BorderBrush="{TemplateBinding BorderBrush}"
                                     BorderThickness="{TemplateBinding BorderThickness}"
                                     CornerRadius="3">
-                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                <Grid>
+                                    <TextBlock Text="TALK" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                               Margin="0,0,0,8" Panel.ZIndex="1"/>
+                                    <!-- 上部ボタン（ESC 等）と同じキー表示バッジ -->
+                                    <Border Background="#1C1C1C" BorderBrush="#AAAAAA"
+                                            BorderThickness="1" CornerRadius="2"
+                                            Padding="4,0"
+                                            HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                            Margin="0,0,3,3">
+                                        <TextBlock Text="L" FontSize="13" FontWeight="Bold"
+                                                   FontFamily="Consolas" Foreground="#AAAAAA"/>
+                                    </Border>
+                                </Grid>
                             </Border>
                             <ControlTemplate.Triggers>
                                 <Trigger Property="IsPressed" Value="True">

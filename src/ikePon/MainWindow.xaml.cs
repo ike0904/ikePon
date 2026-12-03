@@ -508,7 +508,11 @@ public partial class MainWindow : Window
             {
                 fader.IsTalkMode = true;
                 fader.Margin = new Thickness(0, 0, 2, 0);
-                fader.TalkChanged += (_, on) => _playback.TalkActive = on;
+                fader.TalkChanged += (_, on) =>
+                {
+                    _playback.TalkActive = on;
+                    if (_talkHolds == TalkHold.None) _talkLatched = on;  // ホールド中の一時 ON は保持状態に含めない
+                };
             }
             int captured = i;
             fader.VolumeChanged += (_, v) =>
@@ -978,13 +982,30 @@ public partial class MainWindow : Window
         if (HandleKeyDown(e.Key)) e.Handled = true;
     }
 
-    private void Window_KeyUp(object sender, KeyEventArgs e) { }
+    private void Window_KeyUp(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.L) ReleaseTalk(TalkHold.Key);
+    }
+
+    // L キーを押したままウィンドウを離れると KeyUp が届かないため、解放扱いにする
+    protected override void OnDeactivated(EventArgs e)
+    {
+        base.OnDeactivated(e);
+        ReleaseTalk(TalkHold.Key);
+    }
 
     // Win32 メッセージレベルのグローバルキーフック
     // WPF の KeyDown（フォーカス依存）よりも先に処理されるため、ClearFocus 後でも確実に動作する
     private void OnGlobalKey(ref MSG msg, ref bool handled)
     {
         const int WM_KEYDOWN = 0x0100;
+        const int WM_KEYUP   = 0x0101;
+        if (msg.message == WM_KEYUP)
+        {
+            // L キーの解放はアクティブ状態に関係なく処理（押しっぱなし扱いで残らないように）
+            if (KeyInterop.KeyFromVirtualKey((int)msg.wParam) == Key.L) ReleaseTalk(TalkHold.Key);
+            return;
+        }
         if (msg.message != WM_KEYDOWN || handled) return;
         if (_authorTitleActive) { _authorTitleActive = false; UpdateTitle(); }
 
@@ -1004,7 +1025,7 @@ public partial class MainWindow : Window
         if (!IsActive)
         {
             bool isOurKey = key == Key.Escape || key == Key.D9 || key == Key.D0 || key == Key.OemMinus ||
-                            key == Key.Space || key == Key.Return ||
+                            key == Key.Space || key == Key.Return || key == Key.L ||
                             key == Key.Y || key == Key.N || key == Key.Z ||
                             _keyMapper.GetPadIndex(key).HasValue ||
                             _keyMapper.GetBankIndex(key).HasValue;
@@ -1019,6 +1040,13 @@ public partial class MainWindow : Window
     {
         // TextBox フォーカス中（文字入力モード）はすべてのショートカットを無効化
         if (Keyboard.FocusedElement is System.Windows.Controls.TextBox) return false;
+
+        // TALK（L キー）: 本番中に確認待ちがあっても操作できるよう最優先で処理
+        if (key == Key.L)
+        {
+            PressTalk(TalkHold.Key);
+            return true;
+        }
 
         // 確認待ちでなければ、通常インフォメーションをキー操作で消去
         bool anyPending = _pendingMemOverwrite.HasValue ||
@@ -2001,9 +2029,8 @@ public partial class MainWindow : Window
     {
         _midi.InputMode    = _settings.MidiInputMode;
         _midi.OctaveOffset = Math.Clamp(_settings.MidiOctaveOffset, -2, 2);
-        // 「押している間だけ ON」以外に切り替えたら TALK のロックを解除
-        if (_settings.FootSwitchMode != FootSwitchMode.Momentary)
-            _faders[TalkFaderIndex].IsTalkLocked = false;
+        // 設定変更時はホールドを全解除し、ホールド前の状態に戻す
+        ReleaseAllTalkHolds();
     }
 
     // ------------------------------------------------------------------
@@ -2043,22 +2070,52 @@ public partial class MainWindow : Window
     }
 
     // ------------------------------------------------------------------
-    // フットスイッチ（CC64）→ TALK
+    // TALK ボタン操作（L キー・フットスイッチ CC64）
+    // トークボタンモード:
+    //   押すたびに切り替え … 押すたびにトグル（画面ボタン・MIDI ノートと同じ扱い。最後の操作が有効）
+    //   押している間だけ ON … L キーとフットスイッチのどちらかが押されている間 ON（OR）。
+    //                          両方離したら「ホールド前の状態」に戻す。ホールド中は画面ボタン・MIDI ノートを無効化
     // ------------------------------------------------------------------
+    [Flags]
+    private enum TalkHold { None = 0, FootSwitch = 1, Key = 2 }
+
+    private TalkHold _talkHolds;
+    private bool _talkLatched;  // ホールド前（保持）の TALK 状態
+
     private void OnFootSwitch(bool down)
     {
+        if (down) PressTalk(TalkHold.FootSwitch);
+        else ReleaseTalk(TalkHold.FootSwitch);
+    }
+
+    private void PressTalk(TalkHold source)
+    {
         var talk = _faders[TalkFaderIndex];
-        if (_settings.FootSwitchMode == FootSwitchMode.Momentary)
-        {
-            // 押している間だけ ON。ON 中は画面ボタン・MIDI トグルを無効化
-            talk.IsTalkLocked = false;
-            talk.SetTalkOn(down);
-            talk.IsTalkLocked = down;
-        }
-        else if (down)
+        if (_settings.TalkButtonMode != TalkButtonMode.Momentary)
         {
             talk.ToggleTalk();
+            return;
         }
+        if ((_talkHolds & source) != 0) return;  // 既にホールド中（リピート等）
+        _talkHolds |= source;
+        talk.IsTalkLocked = true;
+        talk.SetTalkOn(true);
+    }
+
+    private void ReleaseTalk(TalkHold source)
+    {
+        if ((_talkHolds & source) == 0) return;
+        _talkHolds &= ~source;
+        if (_talkHolds != TalkHold.None) return;  // もう一方がまだ押されている
+        var talk = _faders[TalkFaderIndex];
+        talk.IsTalkLocked = false;
+        talk.SetTalkOn(_talkLatched);
+    }
+
+    private void ReleaseAllTalkHolds()
+    {
+        ReleaseTalk(TalkHold.Key);
+        ReleaseTalk(TalkHold.FootSwitch);
     }
 
     // ------------------------------------------------------------------

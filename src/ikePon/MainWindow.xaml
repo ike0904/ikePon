@@ -611,7 +611,7 @@
                         <!-- TALK / MOV/BGM / SE / MASTER（TALK は機能が違うため一回り細く） -->
                         <Grid x:Name="MixerGrid" Grid.Row="1">
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="0.8*"/>
+                                <ColumnDefinition Width="0.9*"/>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="*"/>
