@@ -99,10 +99,19 @@ public partial class VFaderControl : UserControl
 
     public bool IsTalkOn => _isTalkOn;
 
+    /// <summary>true の間はボタン・MIDI からの TALK トグルを受け付けない（フットスイッチ「押している間だけ ON」用）</summary>
+    public bool IsTalkLocked { get; set; }
+
     public void ToggleTalk()
     {
-        if (!_isTalkMode) return;
-        _isTalkOn = !_isTalkOn;
+        if (!_isTalkMode || IsTalkLocked) return;
+        SetTalkOn(!_isTalkOn);
+    }
+
+    public void SetTalkOn(bool on)
+    {
+        if (!_isTalkMode || _isTalkOn == on) return;
+        _isTalkOn = on;
         UpdateTalkButton();
         TalkChanged?.Invoke(this, _isTalkOn);
     }

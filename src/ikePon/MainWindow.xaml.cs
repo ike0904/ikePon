@@ -216,7 +216,7 @@ public partial class MainWindow : Window
         _movieCtrl.VideoEndedWhileFading += OnVideoEndedWhileFading;
 
         WireMidi();
-        _midi.InputMode = _settings.MidiInputMode;
+        ApplyMidiSettings();
         _midi.SetDevice(_settings.SelectedMidiDeviceName);
 
         // 関連付け起動の検出（.ikp ファイルがコマンドライン引数で渡された場合）
@@ -511,7 +511,11 @@ public partial class MainWindow : Window
                 fader.TalkChanged += (_, on) => _playback.TalkActive = on;
             }
             int captured = i;
-            fader.VolumeChanged += (_, v) => OnFaderChanged(captured, v);
+            fader.VolumeChanged += (_, v) =>
+            {
+                OnFaderChanged(captured, v);
+                if (!_applyingFaderCC) _ccPickedUp[captured] = false;  // 画面操作で動いたらピックアップし直し
+            };
             fader.FaderDragStarted += (_, _) => PushUndo();
             fader.MemoryRecall += (_, args) => OnMemoryRecall(captured, args.slot, args.quick);
             fader.MuteChanged += (_, muted) => OnFaderMute(captured, muted);
@@ -1962,13 +1966,77 @@ public partial class MainWindow : Window
             if (_movieCtrl.DisplayActive && !was) ResumeMovieIfPlaying();
         };
         _midi.BankTriggered    += idx => RequestBankSwitch(idx);
-        _midi.MuTriggered      += idx =>
-        {
-            if (idx == TalkFaderIndex) _faders[idx].ToggleTalk();
-            else _faders[idx].ToggleMute();
-        };
+        _midi.MuTriggered      += idx => _faders[idx].ToggleMute();
         _midi.MemTriggered     += (idx, slot) => _faders[idx].TriggerMemory(slot);
-        _midi.FaderCCReceived  += (idx, val) => _faders[idx].Value = VFaderControl.FaderMax * val / 127.0;
+        _midi.FaderCCReceived  += OnFaderCC;
+        _midi.TalkTriggered    += () => _faders[TalkFaderIndex].ToggleTalk();
+        _midi.FootSwitchChanged += OnFootSwitch;
+        _midi.BankStepTriggered += delta =>
+            RequestBankSwitch((_playback.ActiveBank + delta + ProjectData.BankCount) % ProjectData.BankCount);
+    }
+
+    private void ApplyMidiSettings()
+    {
+        _midi.InputMode    = _settings.MidiInputMode;
+        _midi.OctaveOffset = Math.Clamp(_settings.MidiOctaveOffset, -2, 2);
+        // 「押している間だけ ON」以外に切り替えたら TALK のロックを解除
+        if (_settings.FootSwitchMode != FootSwitchMode.Momentary)
+            _faders[TalkFaderIndex].IsTalkLocked = false;
+    }
+
+    // ------------------------------------------------------------------
+    // MIDI CC フェーダー（ピックアップ方式）
+    // 物理フェーダーが画面のフェーダー値に到達（またはまたいだ）するまで入力を無視し、
+    // 値の急な飛びを防ぐ。画面操作・メモリ移動・プロジェクト読込でフェーダーが動いたら再度ピックアップ待ちにする。
+    // ------------------------------------------------------------------
+    private const int CcPickupTolerance = 2;
+    private readonly bool[] _ccPickedUp = new bool[4];
+    private readonly int[]  _ccLastValue = [-1, -1, -1, -1];
+    private bool _applyingFaderCC;
+
+    private void OnFaderCC(int idx, int val)
+    {
+        var fader = _faders[idx];
+        int current = (int)Math.Round(fader.Value * 100.0);  // スライダー値 0〜127
+        int last = _ccLastValue[idx];
+        _ccLastValue[idx] = val;
+
+        if (!_ccPickedUp[idx])
+        {
+            bool near    = Math.Abs(val - current) <= CcPickupTolerance;
+            bool crossed = last >= 0 && Math.Sign(last - current) != Math.Sign(val - current);
+            if (!near && !crossed) return;
+            _ccPickedUp[idx] = true;
+        }
+
+        _applyingFaderCC = true;
+        fader.SmoothMoveTo(val / 100.0, 0);  // VolumeChanged を発火させてエンジンへ反映
+        _applyingFaderCC = false;
+        MarkDirty();
+    }
+
+    private void ResetFaderPickup()
+    {
+        Array.Clear(_ccPickedUp);
+    }
+
+    // ------------------------------------------------------------------
+    // フットスイッチ（CC64）→ TALK
+    // ------------------------------------------------------------------
+    private void OnFootSwitch(bool down)
+    {
+        var talk = _faders[TalkFaderIndex];
+        if (_settings.FootSwitchMode == FootSwitchMode.Momentary)
+        {
+            // 押している間だけ ON。ON 中は画面ボタン・MIDI トグルを無効化
+            talk.IsTalkLocked = false;
+            talk.SetTalkOn(down);
+            talk.IsTalkLocked = down;
+        }
+        else if (down)
+        {
+            talk.ToggleTalk();
+        }
     }
 
     // ------------------------------------------------------------------
@@ -2881,7 +2949,7 @@ public partial class MainWindow : Window
         {
             _engine.PaSeparate = _settings.PaSeparateMode;
             _movieCtrl.ReloadStandbyImage();
-            _midi.InputMode = _settings.MidiInputMode;
+            ApplyMidiSettings();
             _midi.SetDevice(_settings.SelectedMidiDeviceName);
             _settings.Save();
 
@@ -3022,6 +3090,7 @@ public partial class MainWindow : Window
 
     private void SyncFadersFromProject()
     {
+        ResetFaderPickup();
         for (int i = 0; i < 4; i++)
             _faders[i].Value = _project.FaderPositions[i];
 

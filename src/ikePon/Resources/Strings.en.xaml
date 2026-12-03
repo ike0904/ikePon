@@ -42,6 +42,10 @@
     <sys:String x:Key="Str_Dlg_Settings_MidiMode">MIDI Input Mode</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_MidiModePad">Pad</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_MidiModeKeyboard">Keyboard</sys:String>
+    <sys:String x:Key="Str_Dlg_Settings_MidiOctave">Octave Offset</sys:String>
+    <sys:String x:Key="Str_Dlg_Settings_FootSwitch">Foot Switch Mode</sys:String>
+    <sys:String x:Key="Str_Dlg_Settings_FootSwitchToggle">Toggle on each press</sys:String>
+    <sys:String x:Key="Str_Dlg_Settings_FootSwitchMomentary">ON while held</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_ErrorRange">Invalid value. Enter a value in the range {0}.</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_ErrorTitle">Input Error</sys:String>
 
