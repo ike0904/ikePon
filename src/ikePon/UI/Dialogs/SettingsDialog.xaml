@@ -209,6 +209,19 @@
             <!-- 単位列は空（他の行と横位置を合わせるためのプレースホルダ） -->
         </Grid>
 
+        <!-- トークボタンモード（L キー・フットスイッチ CC64 共通） -->
+        <Grid Margin="0,0,0,6">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="180"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="{StaticResource Str_Dlg_Settings_TalkMode}" Grid.Column="0"/>
+            <ComboBox x:Name="CbTalkMode" Grid.Column="1">
+                <ComboBoxItem Content="{StaticResource Str_Dlg_Settings_TalkModeToggle}"/>
+                <ComboBoxItem Content="{StaticResource Str_Dlg_Settings_TalkModeMomentary}"/>
+            </ComboBox>
+        </Grid>
+
         <Separator Background="#383838" Margin="0,8"/>
 
         <!-- MIDI入力デバイス -->
@@ -247,19 +260,6 @@
                 <ComboBoxItem Content="0"/>
                 <ComboBoxItem Content="+1"/>
                 <ComboBoxItem Content="+2"/>
-            </ComboBox>
-        </Grid>
-
-        <!-- フットスイッチモード（CC64） -->
-        <Grid Margin="0,0,0,6">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="180"/>
-            </Grid.ColumnDefinitions>
-            <TextBlock Text="{StaticResource Str_Dlg_Settings_FootSwitch}" Grid.Column="0"/>
-            <ComboBox x:Name="CbFootSwitch" Grid.Column="1">
-                <ComboBoxItem Content="{StaticResource Str_Dlg_Settings_FootSwitchToggle}"/>
-                <ComboBoxItem Content="{StaticResource Str_Dlg_Settings_FootSwitchMomentary}"/>
             </ComboBox>
         </Grid>
 
