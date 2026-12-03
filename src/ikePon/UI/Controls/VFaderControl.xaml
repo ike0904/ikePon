@@ -76,7 +76,7 @@
                                                             BorderBrush="White"
                                                             BorderThickness="1"
                                                             CornerRadius="3"
-                                                            Width="36" Height="20"
+                                                            Width="{Binding Tag, RelativeSource={RelativeSource FindAncestor, AncestorType={x:Type Slider}}}" Height="20"
                                                             Cursor="SizeNS">
                                                         <!-- 音量値表示 -->
                                                         <TextBlock x:Name="ThumbValue"
@@ -121,7 +121,7 @@
                        Margin="0,6,0,4"/>
 
             <!-- ====== メモリボタン（2×2） ====== -->
-            <UniformGrid Grid.Row="2" Rows="2" Columns="2" Margin="0,0,0,0">
+            <UniformGrid x:Name="MemGrid" Grid.Row="2" Rows="2" Columns="2" Margin="0,0,0,0">
                 <UniformGrid.Resources>
                     <Style TargetType="Button">
                         <Setter Property="Height" Value="32"/>
@@ -161,6 +161,36 @@
                 <Button x:Name="Mem3" Content="M3" Tag="2" Click="Memory_Click" MouseRightButtonUp="Memory_RightClick"/>
                 <Button x:Name="MuteBtn" Content="MU" Click="Mute_Click"/>
             </UniformGrid>
+
+            <!-- ====== TALK ボタン（TALK モード時のみ。MemGrid と同じ高さの領域に配置） ====== -->
+            <Grid x:Name="TalkPanel" Grid.Row="2" Visibility="Collapsed">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1*"/>
+                    <ColumnDefinition Width="6*"/>
+                    <ColumnDefinition Width="1*"/>
+                </Grid.ColumnDefinitions>
+                <Button x:Name="TalkBtn" Grid.Column="1" Content="TALK" Height="48"
+                        VerticalAlignment="Center" FontSize="14" FontWeight="Bold"
+                        Foreground="White" Cursor="Hand" Focusable="False"
+                        Click="Talk_Click">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="Bd"
+                                    Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="{TemplateBinding BorderThickness}"
+                                    CornerRadius="3">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsPressed" Value="True">
+                                    <Setter TargetName="Bd" Property="Opacity" Value="0.8"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Button.Template>
+                </Button>
+            </Grid>
         </Grid>
     </Border>
 </UserControl>

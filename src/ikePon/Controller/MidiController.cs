@@ -52,13 +52,13 @@ public class MidiController : IDisposable
     private const int BankBase  = 60; // 60→E(4), 61→F(5), 62→G(6), 63→H(7), 64→A(0), 65→B(1), 66→C(2), 67→D(3)
     private const int BankEnd   = 67;
     // Mixer MU/Memory: 68-83
-    // 68-71: MU (MOVIE/BGM/SE/MASTER)
+    // 68-71: MU (TALK/MOV-BGM/SE/MASTER)  ※68 は TALK ボタンのトグル、72/76/80 (TALK の M1-M3) は無効
     // 72-75: M3, 76-79: M2, 80-83: M1
     private const int MixerBase = 68;
     private const int MixerEnd  = 83;
     // CC フェーダー
-    private const int CcMovie  = 16;
-    private const int CcBgm    = 17;
+    private const int CcTalk   = 16;  // TALK フェーダー
+    private const int CcBgm    = 17;  // MOV/BGM フェーダー
     private const int CcSe     = 18;
     private const int CcMaster = 19;
 
@@ -177,7 +177,7 @@ public class MidiController : IDisposable
         {
             int offset     = note - MixerBase; // 0-15
             int row        = offset / 4;       // 0=MU, 1=M3, 2=M2, 3=M1
-            int faderIndex = offset % 4;       // 0=MOVIE, 1=BGM, 2=SE, 3=MASTER
+            int faderIndex = offset % 4;       // 0=TALK, 1=MOV/BGM, 2=SE, 3=MASTER
             if (row == 0)
             {
                 MuTriggered?.Invoke(faderIndex);
@@ -194,7 +194,7 @@ public class MidiController : IDisposable
     {
         int faderIndex = controller switch
         {
-            CcMovie  => 0,
+            CcTalk   => 0,
             CcBgm    => 1,
             CcSe     => 2,
             CcMaster => 3,

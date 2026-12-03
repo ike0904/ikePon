@@ -380,6 +380,10 @@ public sealed class PlaybackController
     public bool MuteSe     { get => _engine.MuteSe;     set => _engine.MuteSe     = value; }
     public bool MuteMovie  { get => _engine.MuteMovie;  set => _engine.MuteMovie  = value; }
 
+    // TALK（BGM/MOVIE の声帯域カット）
+    public bool  TalkActive { get => _engine.TalkActive; set => _engine.TalkActive = value; }
+    public float TalkDepth  { get => _engine.TalkDepth;  set => _engine.TalkDepth  = value; }
+
     /// <summary>映像表示タイミングに合わせて Movie パッドの音声位置を補正する（映像→音声同期用）。</summary>
     public void SeekMoviePadToSec(int padIndex, double targetSec)
     {

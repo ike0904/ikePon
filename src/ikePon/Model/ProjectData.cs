@@ -13,13 +13,28 @@ public class ProjectData
         .ToArray();
     public int ActiveBankIndex { get; set; } = 0;
 
-    // [faderIndex 0..3][memorySlot 0..3] (MOVIE=0, BGM=1, SE=2, MASTER=3)
+    // [faderIndex 0..3][memorySlot 0..3] (TALK=0, MOV/BGM=1, SE=2, MASTER=3)
     // jagged array で JSON シリアライズ可能にする
     public float?[][] FaderMemories { get; set; } =
         Enumerable.Range(0, 4).Select(_ => new float?[4]).ToArray();
 
-    public float[] FaderPositions { get; set; } = [1.0f, 1.0f, 1.0f, 1.0f];
+    // [0] は TALK フェーダー（0.0〜1.27、既定 0）。MU・メモリは使わない
+    public float[] FaderPositions { get; set; } = [0.0f, 1.0f, 1.0f, 1.0f];
     public bool[] FaderMutes { get; set; } = [false, false, false, false];
+
+    // 0 = 旧レイアウト（MOVIE/BGM/SE/MASTER）、1 = TALK/MOV-BGM/SE/MASTER（v1.7.2〜）
+    // JSON に項目が無い（旧バージョンで保存された）場合は Load() で 0 として扱う
+    public int MixerLayout { get; set; } = 1;
+
+    /// <summary>旧レイアウトのプロジェクトを現行レイアウトへ移行する（旧 MOVIE フェーダーは破棄し TALK=0）。</summary>
+    public void MigrateMixerLayout()
+    {
+        if (MixerLayout >= 1) return;
+        FaderPositions[0] = 0.0f;
+        FaderMutes[0]     = false;
+        FaderMemories[0]  = new float?[4];
+        MixerLayout = 1;
+    }
 
     private static readonly JsonSerializerOptions JsonOpts =
         new() { WriteIndented = true };
@@ -33,7 +48,17 @@ public class ProjectData
     public static ProjectData? Load(string path)
     {
         if (!File.Exists(path)) return null;
-        try { return JsonSerializer.Deserialize<ProjectData>(File.ReadAllText(path)); }
+        try
+        {
+            string json = File.ReadAllText(path);
+            var data = JsonSerializer.Deserialize<ProjectData>(json);
+            if (data == null) return null;
+            using (var doc = JsonDocument.Parse(json))
+                if (!doc.RootElement.TryGetProperty(nameof(MixerLayout), out _))
+                    data.MixerLayout = 0;
+            data.MigrateMixerLayout();
+            return data;
+        }
         catch { return null; }
     }
 }
