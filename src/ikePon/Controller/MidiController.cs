@@ -31,14 +31,23 @@ public class MidiController : IDisposable
     public event Action<int, int>? MemTriggered;
     /// <summary>フェーダーCC (faderIndex, value: 0-127)</summary>
     public event Action<int, int>? FaderCCReceived;
+    /// <summary>TALK ボタンのトグル</summary>
+    public event Action? TalkTriggered;
+    /// <summary>フットスイッチ（CC64）の踏み込み/解放 (true = 踏み込み)</summary>
+    public event Action<bool>? FootSwitchChanged;
+    /// <summary>バンクの前/次 (delta: -1 / +1)</summary>
+    public event Action<int>? BankStepTriggered;
 
     // ── 内部 ─────────────────────────────────────────────────
     private MidiIn? _midiIn;
     private readonly Dispatcher _dispatcher;
     private bool _disposed;
 
-    /// <summary>入力モード。Keyboard は次フェーズで実装予定のため、現状は受信メッセージを無視する。</summary>
+    /// <summary>入力モード（ノートの割り当てが変わる。CC はモード共通）</summary>
     public Model.MidiInputMode InputMode { get; set; } = Model.MidiInputMode.Pad;
+    /// <summary>キーボードモード時に受信ノートへ加算するオクターブ数（-2〜+2）</summary>
+    public int OctaveOffset { get; set; }
+    private bool _footSwitchDown;
 
     // ── NOTE マッピング ───────────────────────────────────────
     // PAD: 36-51 → padIndex 0-15
@@ -60,11 +69,33 @@ public class MidiController : IDisposable
     // 72-75: M3, 76-79: M2, 80-83: M1
     private const int MixerBase = 68;
     private const int MixerEnd  = 83;
-    // CC フェーダー
+    // CC フェーダー（パッド/キーボード両モード共通）
     private const int CcTalk   = 16;  // TALK フェーダー
     private const int CcBgm    = 17;  // MOV/BGM フェーダー
     private const int CcSe     = 18;
     private const int CcMaster = 19;
+    private const int CcModWheel   = 1;   // TALK フェーダー（キーボード標準のモジュレーションホイール）
+    private const int CcVolume     = 7;   // MASTER フェーダー（キーボード標準のボリューム）
+    private const int CcFootSwitch = 64;  // TALK（サステインペダル）
+
+    // ── キーボードモード NOTE マッピング（C4 = 60 表記）──────────
+    // 25鍵 C3〜C5: パッド（白鍵）・ALL CUT/FADE/PAUSE・TALK・バンク前/次
+    // 37鍵 +F5〜C6: バンク 1〜8
+    // 49鍵 +C2〜B2: ミキサー M1/M2/M3/MU（MOV/BGM, SE, MASTER の順）
+    private static readonly int[] KbPadNotes =
+        [48, 50, 52, 53, 55, 57, 59, 60, 62, 64, 65, 67, 69, 71, 72]; // C3〜C5 白鍵 → パッド 1〜15
+    private const int KbPad16A      = 70;  // A#4(Bb4) → パッド 16（25鍵用）
+    private const int KbPad16B      = 74;  // D5       → パッド 16（37鍵以上）
+    private const int KbTalk        = 49;  // C#3
+    private const int KbAllCut      = 54;  // F#3
+    private const int KbAllFade     = 56;  // G#3
+    private const int KbPause       = 58;  // A#3
+    private const int KbBankPrev    = 61;  // C#4
+    private const int KbBankNext    = 63;  // D#4
+    private const int KbBankBase    = 77;  // F5〜C6（黒鍵含む 8 鍵）→ バンク 1〜8
+    private const int KbBankEnd     = 84;
+    private const int KbMixerBase   = 36;  // C2〜B2（黒鍵含む 12 鍵）→ 4 鍵ずつ MOV/BGM, SE, MASTER
+    private const int KbMixerEnd    = 47;
 
     public MidiController(Dispatcher dispatcher)
     {
@@ -138,11 +169,12 @@ public class MidiController : IDisposable
 
     private void Dispatch(MidiEvent evt)
     {
-        if (InputMode != Model.MidiInputMode.Pad) return;
-
         if (evt is NoteOnEvent noteOn && noteOn.Velocity > 0)
         {
-            DispatchNote(noteOn.NoteNumber);
+            if (InputMode == Model.MidiInputMode.Keyboard)
+                DispatchKeyboardNote(noteOn.NoteNumber + OctaveOffset * 12);
+            else
+                DispatchNote(noteOn.NoteNumber);
         }
         else if (evt is ControlChangeEvent cc)
         {
@@ -166,7 +198,7 @@ public class MidiController : IDisposable
             case NoteAllCut:  AllCutTriggered?.Invoke();     return;
             case NoteAllFade: AllFadeTriggered?.Invoke();    return;
             case NotePause:   PauseTriggered?.Invoke();      return;
-            case NoteTalk:    MuTriggered?.Invoke(0);        return;  // faderIndex 0 = TALK
+            case NoteTalk:    TalkTriggered?.Invoke();       return;
             case NoteLock:    LockTriggered?.Invoke();       return;
             case NoteFullScr: FullScreenTriggered?.Invoke(); return;
             case NoteDisplay: DisplayTriggered?.Invoke();    return;
@@ -187,7 +219,8 @@ public class MidiController : IDisposable
             int faderIndex = offset % 4;       // 0=TALK, 1=MOV/BGM, 2=SE, 3=MASTER
             if (row == 0)
             {
-                MuTriggered?.Invoke(faderIndex);
+                if (faderIndex == 0) TalkTriggered?.Invoke();  // 68 = TALK
+                else MuTriggered?.Invoke(faderIndex);
             }
             else
             {
@@ -197,15 +230,57 @@ public class MidiController : IDisposable
         }
     }
 
+    private void DispatchKeyboardNote(int note)
+    {
+        int padIdx = Array.IndexOf(KbPadNotes, note);
+        if (padIdx >= 0) { PadTriggered?.Invoke(padIdx); return; }
+
+        switch (note)
+        {
+            case KbPad16A:
+            case KbPad16B:   PadTriggered?.Invoke(15);       return;
+            case KbTalk:     TalkTriggered?.Invoke();        return;
+            case KbAllCut:   AllCutTriggered?.Invoke();      return;
+            case KbAllFade:  AllFadeTriggered?.Invoke();     return;
+            case KbPause:    PauseTriggered?.Invoke();       return;
+            case KbBankPrev: BankStepTriggered?.Invoke(-1);  return;
+            case KbBankNext: BankStepTriggered?.Invoke(+1);  return;
+        }
+
+        if (note >= KbBankBase && note <= KbBankEnd)
+        {
+            BankTriggered?.Invoke(note - KbBankBase);
+            return;
+        }
+
+        if (note >= KbMixerBase && note <= KbMixerEnd)
+        {
+            int offset     = note - KbMixerBase;  // 0-11
+            int faderIndex = offset / 4 + 1;      // 1=MOV/BGM, 2=SE, 3=MASTER
+            int col        = offset % 4;          // 0=M1, 1=M2, 2=M3, 3=MU
+            if (col == 3) MuTriggered?.Invoke(faderIndex);
+            else MemTriggered?.Invoke(faderIndex, col);
+        }
+    }
+
     private void DispatchCC(int controller, int value)
     {
+        if (controller == CcFootSwitch)
+        {
+            bool down = value >= 64;
+            if (down == _footSwitchDown) return;  // 同値の連続送信は無視
+            _footSwitchDown = down;
+            FootSwitchChanged?.Invoke(down);
+            return;
+        }
+
         int faderIndex = controller switch
         {
-            CcTalk   => 0,
-            CcBgm    => 1,
-            CcSe     => 2,
-            CcMaster => 3,
-            _        => -1
+            CcTalk or CcModWheel => 0,
+            CcBgm                => 1,
+            CcSe                 => 2,
+            CcMaster or CcVolume => 3,
+            _                    => -1
         };
         if (faderIndex >= 0)
             FaderCCReceived?.Invoke(faderIndex, value);
