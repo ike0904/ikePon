@@ -37,6 +37,8 @@ public class MidiController : IDisposable
     public event Action<bool>? FootSwitchChanged;
     /// <summary>バンクの前/次 (delta: -1 / +1)</summary>
     public event Action<int>? BankStepTriggered;
+    /// <summary>受信モニター (受信内容, 割り当て機能 or null=割り当てなし, CC のフェーダー番号 or -1)。ノートオフは通知しない</summary>
+    public event Action<string, string?, int>? MessageMonitored;
 
     // ── 内部 ─────────────────────────────────────────────────
     private MidiIn? _midiIn;
@@ -171,18 +173,42 @@ public class MidiController : IDisposable
     {
         if (evt is NoteOnEvent noteOn && noteOn.Velocity > 0)
         {
+            int raw = noteOn.NoteNumber;
+            string src = $"{NoteName(raw)} ({raw})";
+            string? func;
             if (InputMode == Model.MidiInputMode.Keyboard)
-                DispatchKeyboardNote(noteOn.NoteNumber + OctaveOffset * 12);
+            {
+                if (OctaveOffset != 0) src += $" {OctaveOffset:+0;-0}oct";
+                func = DispatchKeyboardNote(raw + OctaveOffset * 12);
+            }
             else
-                DispatchNote(noteOn.NoteNumber);
+            {
+                func = DispatchNote(raw);
+            }
+            MessageMonitored?.Invoke(src, func, -1);
         }
         else if (evt is ControlChangeEvent cc)
         {
-            DispatchCC((int)cc.Controller, cc.ControllerValue);
+            int ctrl = (int)cc.Controller;
+            var (func, faderIndex) = DispatchCC(ctrl, cc.ControllerValue);
+            MessageMonitored?.Invoke($"CC{ctrl} = {cc.ControllerValue}", func, faderIndex);
         }
     }
 
-    private void DispatchNote(int note)
+    private static readonly string[] NoteNames = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+
+    /// <summary>ノート名（C4 = 60 表記）</summary>
+    public static string NoteName(int note) => $"{NoteNames[note % 12]}{note / 12 - 1}";
+
+    private static readonly string[] FaderNames = ["TALK", "MOV/BGM", "SE", "MASTER"];
+    private static readonly string[] BankLetters = ["A", "B", "C", "D", "E", "F", "G", "H"];
+    private static string PadLabel(int padIndex)  => L.F("Str_Midi_Pad", padIndex + 1);
+    private static string BankLabel(int bankIndex) => $"BANK {BankLetters[bankIndex]}";
+    private static string MemLabel(int faderIndex, int slot) => $"{FaderNames[faderIndex]} M{slot + 1}";
+    private static string MuLabel(int faderIndex) => $"{FaderNames[faderIndex]} MU";
+
+    /// <returns>割り当て機能名（割り当てなしは null）</returns>
+    private string? DispatchNote(int note)
     {
         if (note >= PadBase && note <= PadEnd)
         {
@@ -190,18 +216,18 @@ public class MidiController : IDisposable
             int n = note - PadBase;               // 0-15
             int padIndex = (3 - n / 4) * 4 + n % 4;
             PadTriggered?.Invoke(padIndex);
-            return;
+            return PadLabel(padIndex);
         }
 
         switch (note)
         {
-            case NoteAllCut:  AllCutTriggered?.Invoke();     return;
-            case NoteAllFade: AllFadeTriggered?.Invoke();    return;
-            case NotePause:   PauseTriggered?.Invoke();      return;
-            case NoteTalk:    TalkTriggered?.Invoke();       return;
-            case NoteLock:    LockTriggered?.Invoke();       return;
-            case NoteFullScr: FullScreenTriggered?.Invoke(); return;
-            case NoteDisplay: DisplayTriggered?.Invoke();    return;
+            case NoteAllCut:  AllCutTriggered?.Invoke();     return "ALL CUT";
+            case NoteAllFade: AllFadeTriggered?.Invoke();    return "ALL FADE";
+            case NotePause:   PauseTriggered?.Invoke();      return "PAUSE";
+            case NoteTalk:    TalkTriggered?.Invoke();       return "TALK";
+            case NoteLock:    LockTriggered?.Invoke();       return "LOCK";
+            case NoteFullScr: FullScreenTriggered?.Invoke(); return "FULL SCR";
+            case NoteDisplay: DisplayTriggered?.Invoke();    return "DISPLAY";
         }
 
         if (note >= BankBase && note <= BankEnd)
@@ -209,7 +235,7 @@ public class MidiController : IDisposable
             // 60-63 → bank index 4-7 (E/F/G/H), 64-67 → bank index 0-3 (A/B/C/D)
             int bankIndex = note < 64 ? (note - BankBase + 4) : (note - 64);
             BankTriggered?.Invoke(bankIndex);
-            return;
+            return BankLabel(bankIndex);
         }
 
         if (note >= MixerBase && note <= MixerEnd)
@@ -219,38 +245,40 @@ public class MidiController : IDisposable
             int faderIndex = offset % 4;       // 0=TALK, 1=MOV/BGM, 2=SE, 3=MASTER
             if (row == 0)
             {
-                if (faderIndex == 0) TalkTriggered?.Invoke();  // 68 = TALK
-                else MuTriggered?.Invoke(faderIndex);
+                if (faderIndex == 0) { TalkTriggered?.Invoke(); return "TALK"; }  // 68 = TALK
+                MuTriggered?.Invoke(faderIndex);
+                return MuLabel(faderIndex);
             }
-            else
-            {
-                int slot = 3 - row; // row1→slot2(M3), row2→slot1(M2), row3→slot0(M1)
-                MemTriggered?.Invoke(faderIndex, slot);
-            }
+            if (faderIndex == 0) return null;  // 72/76/80（TALK の M1-M3）は無効
+            int slot = 3 - row; // row1→slot2(M3), row2→slot1(M2), row3→slot0(M1)
+            MemTriggered?.Invoke(faderIndex, slot);
+            return MemLabel(faderIndex, slot);
         }
+        return null;
     }
 
-    private void DispatchKeyboardNote(int note)
+    /// <returns>割り当て機能名（割り当てなしは null）</returns>
+    private string? DispatchKeyboardNote(int note)
     {
         int padIdx = Array.IndexOf(KbPadNotes, note);
-        if (padIdx >= 0) { PadTriggered?.Invoke(padIdx); return; }
+        if (padIdx >= 0) { PadTriggered?.Invoke(padIdx); return PadLabel(padIdx); }
 
         switch (note)
         {
             case KbPad16A:
-            case KbPad16B:   PadTriggered?.Invoke(15);       return;
-            case KbTalk:     TalkTriggered?.Invoke();        return;
-            case KbAllCut:   AllCutTriggered?.Invoke();      return;
-            case KbAllFade:  AllFadeTriggered?.Invoke();     return;
-            case KbPause:    PauseTriggered?.Invoke();       return;
-            case KbBankPrev: BankStepTriggered?.Invoke(-1);  return;
-            case KbBankNext: BankStepTriggered?.Invoke(+1);  return;
+            case KbPad16B:   PadTriggered?.Invoke(15);       return PadLabel(15);
+            case KbTalk:     TalkTriggered?.Invoke();        return "TALK";
+            case KbAllCut:   AllCutTriggered?.Invoke();      return "ALL CUT";
+            case KbAllFade:  AllFadeTriggered?.Invoke();     return "ALL FADE";
+            case KbPause:    PauseTriggered?.Invoke();       return "PAUSE";
+            case KbBankPrev: BankStepTriggered?.Invoke(-1);  return L.S("Str_Midi_BankPrev");
+            case KbBankNext: BankStepTriggered?.Invoke(+1);  return L.S("Str_Midi_BankNext");
         }
 
         if (note >= KbBankBase && note <= KbBankEnd)
         {
             BankTriggered?.Invoke(note - KbBankBase);
-            return;
+            return BankLabel(note - KbBankBase);
         }
 
         if (note >= KbMixerBase && note <= KbMixerEnd)
@@ -258,20 +286,24 @@ public class MidiController : IDisposable
             int offset     = note - KbMixerBase;  // 0-11
             int faderIndex = offset / 4 + 1;      // 1=MOV/BGM, 2=SE, 3=MASTER
             int col        = offset % 4;          // 0=M1, 1=M2, 2=M3, 3=MU
-            if (col == 3) MuTriggered?.Invoke(faderIndex);
-            else MemTriggered?.Invoke(faderIndex, col);
+            if (col == 3) { MuTriggered?.Invoke(faderIndex); return MuLabel(faderIndex); }
+            MemTriggered?.Invoke(faderIndex, col);
+            return MemLabel(faderIndex, col);
         }
+        return null;
     }
 
-    private void DispatchCC(int controller, int value)
+    /// <returns>(割り当て機能名 or null, フェーダー番号 or -1)</returns>
+    private (string? func, int faderIndex) DispatchCC(int controller, int value)
     {
         if (controller == CcFootSwitch)
         {
             bool down = value >= 64;
-            if (down == _footSwitchDown) return;  // 同値の連続送信は無視
+            string label = L.F("Str_Midi_FootSwitch", down ? "ON" : "OFF");
+            if (down == _footSwitchDown) return (label, -1);  // 同値の連続送信は無視
             _footSwitchDown = down;
             FootSwitchChanged?.Invoke(down);
-            return;
+            return (label, -1);
         }
 
         int faderIndex = controller switch
@@ -282,8 +314,9 @@ public class MidiController : IDisposable
             CcMaster or CcVolume => 3,
             _                    => -1
         };
-        if (faderIndex >= 0)
-            FaderCCReceived?.Invoke(faderIndex, value);
+        if (faderIndex < 0) return (null, -1);
+        FaderCCReceived?.Invoke(faderIndex, value);
+        return (FaderNames[faderIndex], faderIndex);
     }
 
     // ── IDisposable ───────────────────────────────────────────
