@@ -1971,8 +1971,30 @@ public partial class MainWindow : Window
         _midi.FaderCCReceived  += OnFaderCC;
         _midi.TalkTriggered    += () => _faders[TalkFaderIndex].ToggleTalk();
         _midi.FootSwitchChanged += OnFootSwitch;
+        _midi.MessageMonitored  += ShowMidiMonitor;
         _midi.BankStepTriggered += delta =>
             RequestBankSwitch((_playback.ActiveBank + delta + ProjectData.BankCount) % ProjectData.BankCount);
+    }
+
+    // ------------------------------------------------------------------
+    // MIDI モニター（LOCK の左に受信内容を 5 秒表示）
+    // ------------------------------------------------------------------
+    private System.Windows.Threading.DispatcherTimer? _midiMonitorTimer;
+
+    private void ShowMidiMonitor(string source, string? func, int faderIndex)
+    {
+        string text = $"MIDI {source} → {func ?? L.S("Str_Midi_Unassigned")}";
+        if (faderIndex >= 0 && !_ccPickedUp[faderIndex])
+            text += L.F("Str_Midi_PickupWait", (int)Math.Round(_faders[faderIndex].Value * 100.0));
+        MidiMonitor.Text = text;
+
+        if (_midiMonitorTimer == null)
+        {
+            _midiMonitorTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
+            _midiMonitorTimer.Tick += (_, _) => { _midiMonitorTimer!.Stop(); MidiMonitor.Text = ""; };
+        }
+        _midiMonitorTimer.Stop();   // 受信のたびに 5 秒をリセット
+        _midiMonitorTimer.Start();
     }
 
     private void ApplyMidiSettings()

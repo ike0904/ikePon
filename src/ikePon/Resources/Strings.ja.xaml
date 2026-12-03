@@ -43,6 +43,12 @@
     <sys:String x:Key="Str_Dlg_Settings_MidiModePad">パッド</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_MidiModeKeyboard">キーボード</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_MidiOctave">オクターブ補正</sys:String>
+    <sys:String x:Key="Str_Midi_Pad">パッド{0}</sys:String>
+    <sys:String x:Key="Str_Midi_BankPrev">バンク前</sys:String>
+    <sys:String x:Key="Str_Midi_BankNext">バンク次</sys:String>
+    <sys:String x:Key="Str_Midi_FootSwitch">TALK（フットスイッチ {0}）</sys:String>
+    <sys:String x:Key="Str_Midi_Unassigned">割り当てなし</sys:String>
+    <sys:String x:Key="Str_Midi_PickupWait">（ピックアップ待ち: 画面 {0}）</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_FootSwitch">フットスイッチモード</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_FootSwitchToggle">押すたびにON/OFF切り替え</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_FootSwitchMomentary">押している間だけON</sys:String>

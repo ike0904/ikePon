@@ -139,6 +139,7 @@
                     <ColumnDefinition Width="130"/>
                     <ColumnDefinition Width="130"/>
                     <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/> <!-- MIDI モニター -->
                     <ColumnDefinition Width="84"/>   <!-- LOCK -->
                     <ColumnDefinition Width="132"/>  <!-- FULL SCR -->
                     <ColumnDefinition Width="132"/>  <!-- DISPLAY -->
@@ -307,7 +308,7 @@
 
                 <!-- LOCKボタン（FULLの左横） -->
                 <Button x:Name="LockButton"
-                        Grid.Column="4"
+                        Grid.Column="5"
                         Height="44"
                         Margin="16,0,0,0"
                         Cursor="Hand"
@@ -357,7 +358,7 @@
 
                 <!-- FULLボタン -->
                 <Button x:Name="FullButton"
-                        Grid.Column="5"
+                        Grid.Column="6"
                         Height="44"
                         Margin="4,0,0,0"
                         Cursor="Hand"
@@ -406,7 +407,7 @@
 
                 <!-- DISPLAYボタン（右端） -->
                 <Button x:Name="DispButton"
-                        Grid.Column="6"
+                        Grid.Column="7"
                         Height="44"
                         Margin="4,0,0,0"
                         Cursor="Hand"
@@ -452,6 +453,18 @@
                         </Style>
                     </Button.Style>
                 </Button>
+
+                <!-- MIDI モニター（LOCK の左。受信したノート/CC と割り当て機能を 5 秒表示） -->
+                <TextBlock x:Name="MidiMonitor"
+                           Grid.Column="4"
+                           VerticalAlignment="Center"
+                           HorizontalAlignment="Right"
+                           TextAlignment="Right"
+                           TextWrapping="Wrap"
+                           MaxWidth="240"
+                           Margin="8,0,8,0"
+                           FontSize="11"
+                           Foreground="#8FB8E0"/>
 
                 <!-- インフォメーションエリア（中央） -->
                 <StackPanel Grid.Column="3" VerticalAlignment="Center" Margin="16,0,0,0">
