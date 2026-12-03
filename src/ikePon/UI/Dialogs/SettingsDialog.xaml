@@ -221,6 +221,19 @@
             <ComboBox x:Name="CbMidiDevice" Grid.Column="1"/>
         </Grid>
 
+        <!-- MIDI入力モード -->
+        <Grid Margin="0,0,0,6">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="180"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="{StaticResource Str_Dlg_Settings_MidiMode}" Grid.Column="0"/>
+            <ComboBox x:Name="CbMidiMode" Grid.Column="1">
+                <ComboBoxItem Content="{StaticResource Str_Dlg_Settings_MidiModePad}"/>
+                <ComboBoxItem Content="{StaticResource Str_Dlg_Settings_MidiModeKeyboard}"/>
+            </ComboBox>
+        </Grid>
+
         <Separator Background="#383838" Margin="0,8"/>
 
         <!-- インターロック -->

@@ -216,6 +216,7 @@ public partial class MainWindow : Window
         _movieCtrl.VideoEndedWhileFading += OnVideoEndedWhileFading;
 
         WireMidi();
+        _midi.InputMode = _settings.MidiInputMode;
         _midi.SetDevice(_settings.SelectedMidiDeviceName);
 
         // 関連付け起動の検出（.ikp ファイルがコマンドライン引数で渡された場合）
@@ -491,6 +492,7 @@ public partial class MainWindow : Window
     ];
 
     private const int TalkFaderIndex = 0;
+    private static readonly SolidColorBrush MovLabelBrush = new(Color.FromRgb(0x9A, 0x4A, 0xCC)); // パッドの MOV バッジと同色
 
     // TALK フェーダー値（ゲイン換算 0〜1.27）→ カット深さ 0〜1（スライダー 127 で最大）
     private static float TalkDepthFromFader(double value) => (float)(value / VFaderControl.FaderMax);
@@ -521,6 +523,7 @@ public partial class MainWindow : Window
                 SetInfo2Warning(L.F("Str_Info_MemOverwrite", f.Label, args.slot + 1));
             };
 
+            if (i == 1) fader.SetLabelRuns(("MOV", MovLabelBrush), ("/BGM", MixerLabelColors[1]));
             _faders[i] = fader;
             Grid.SetColumn(fader, i);
             MixerGrid.Children.Add(fader);
@@ -2612,13 +2615,72 @@ public partial class MainWindow : Window
         if (!_pendingOpenConfirm) return;
         _pendingOpenConfirm = false;
         SetInfo2("");
-        await DoOpenFileDialog();
+        string? recent = _pendingRecentPath;
+        _pendingRecentPath = null;
+        if (recent != null) await LoadProjectAsync(recent);
+        else await DoOpenFileDialog();
     }
 
     private void CancelOpenLoad()
     {
         _pendingOpenConfirm = false;
+        _pendingRecentPath = null;
         SetInfo2("");
+    }
+
+    // ------------------------------------------------------------------
+    // 最近使ったファイル
+    // ------------------------------------------------------------------
+    private string? _pendingRecentPath;
+
+    private void RecentMenu_SubmenuOpened(object sender, RoutedEventArgs e)
+    {
+        if (e.OriginalSource != RecentMenu) return;
+        RecentMenu.Items.Clear();
+        var files = _settings.RecentProjectFiles;
+        if (files.Count == 0)
+        {
+            RecentMenu.Items.Add(new MenuItem { Header = L.S("Str_Menu_RecentNone"), IsEnabled = false });
+            return;
+        }
+        for (int i = 0; i < files.Count; i++)
+        {
+            string path = files[i];
+            // 先頭に 1〜9, 0 のアクセスキーを付ける。パス中の "_" はアクセスキー扱いされないよう二重化
+            string key = i < 9 ? (i + 1).ToString() : "0";
+            var item = new MenuItem { Header = $"_{key}  {path.Replace("_", "__")}" };
+            item.Click += (_, _) => OpenRecentProject(path);
+            RecentMenu.Items.Add(item);
+        }
+    }
+
+    private async void OpenRecentProject(string path)
+    {
+        if (!System.IO.File.Exists(path))
+        {
+            _settings.RecentProjectFiles.Remove(path);
+            _settings.Save();
+            SetInfo2Warning(L.F("Str_Info_RecentMissing", System.IO.Path.GetFileName(path)));
+            return;
+        }
+        // 初期状態（未変更・未保存）なら確認なしで即読み込み
+        if (!_projectDirty && _projectFilePath == null)
+        {
+            await LoadProjectAsync(path);
+            return;
+        }
+        if (_pendingMemOverwrite.HasValue || _pendingIkpPath != null
+            || _pendingBankClearIndex >= 0 || _pendingOpenConfirm) return;
+
+        _pendingRecentPath  = path;
+        _pendingOpenConfirm = true;
+        SetInfo2Warning(L.S("Str_Info_DiscardConfirm"));
+    }
+
+    private void AddRecentProject(string path)
+    {
+        _settings.AddRecentProjectFile(path);
+        _settings.Save();
     }
 
     private async Task DoOpenFileDialog()
@@ -2819,6 +2881,7 @@ public partial class MainWindow : Window
         {
             _engine.PaSeparate = _settings.PaSeparateMode;
             _movieCtrl.ReloadStandbyImage();
+            _midi.InputMode = _settings.MidiInputMode;
             _midi.SetDevice(_settings.SelectedMidiDeviceName);
             _settings.Save();
 
@@ -2929,6 +2992,7 @@ public partial class MainWindow : Window
         _project         = loaded;
         _projectFilePath = path;
         _projectDirty    = false;
+        AddRecentProject(path);
         string fileName = System.IO.Path.GetFileName(path);
         Action? onComplete = relocator.AnyMissingFound ? null
             : () => SetInfo2(L.F("Str_Info_Loaded", fileName));
@@ -2946,6 +3010,7 @@ public partial class MainWindow : Window
         {
             _project.Save(path);
             _projectDirty = false;
+            AddRecentProject(path);
             UpdateTitle();
             SetInfo2(L.F("Str_Info_Saved", System.IO.Path.GetFileName(path)));
         }

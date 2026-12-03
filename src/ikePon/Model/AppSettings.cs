@@ -26,6 +26,19 @@ public class AppSettings
     public double? WindowHeight { get; set; } = null;
     public string LastSelectedResourceDirectory { get; set; } = "";
     public string SelectedMidiDeviceName { get; set; } = "";
+    public MidiInputMode MidiInputMode { get; set; } = MidiInputMode.Pad;
+    public List<string> RecentProjectFiles { get; set; } = [];
+
+    public const int MaxRecentProjectFiles = 10;
+
+    /// <summary>最近使ったファイルの先頭に追加する（重複は除去、最大 10 件）。</summary>
+    public void AddRecentProjectFile(string path)
+    {
+        RecentProjectFiles.RemoveAll(p => string.Equals(p, path, StringComparison.OrdinalIgnoreCase));
+        RecentProjectFiles.Insert(0, path);
+        if (RecentProjectFiles.Count > MaxRecentProjectFiles)
+            RecentProjectFiles.RemoveRange(MaxRecentProjectFiles, RecentProjectFiles.Count - MaxRecentProjectFiles);
+    }
     public string Language { get; set; } = "ja";
 
     public static AppSettings Load()
@@ -51,6 +64,12 @@ public class AppSettings
         }
         catch { }
     }
+}
+
+public enum MidiInputMode
+{
+    Pad,       // パッドコントローラ（従来のノート/CC マッピング）
+    Keyboard   // MIDI キーボード（次フェーズで実装予定）
 }
 
 public enum MovieDisplayMode

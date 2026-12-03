@@ -70,6 +70,14 @@ public partial class VFaderControl : UserControl
 
     public bool IsMuted => _isMuted;
 
+    /// <summary>ラベルを色違いの部分文字列で構成する（例: "MOV" をピンク、"/BGM" を青）。</summary>
+    public void SetLabelRuns(params (string text, Brush brush)[] runs)
+    {
+        FaderLabel.Inlines.Clear();
+        foreach (var (text, brush) in runs)
+            FaderLabel.Inlines.Add(new System.Windows.Documents.Run(text) { Foreground = brush });
+    }
+
     // ------------------------------------------------------------------
     // TALK モード: メモリ/MU の代わりに TALK ボタンを表示し、フェーダーを一回り小さくする
     // ------------------------------------------------------------------
