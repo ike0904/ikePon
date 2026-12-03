@@ -484,19 +484,30 @@ public partial class MainWindow : Window
 
     private static readonly SolidColorBrush[] MixerLabelColors =
     [
-        new(Color.FromRgb(0x9A, 0x4A, 0xCC)),  // MOVIE
-        new(Color.FromRgb(0x3A, 0x7F, 0xC1)),  // BGM
+        new(Color.FromRgb(0x4A, 0xA8, 0xD8)),  // TALK
+        new(Color.FromRgb(0x3A, 0x7F, 0xC1)),  // MOV/BGM
         new(Color.FromRgb(0x3A, 0xA0, 0x4A)),  // SE
         new(Color.FromRgb(0xAA, 0xAA, 0xAA)),  // MASTER（現状維持）
     ];
 
+    private const int TalkFaderIndex = 0;
+
+    // TALK フェーダー値（ゲイン換算 0〜1.27）→ カット深さ 0〜1（スライダー 127 で最大）
+    private static float TalkDepthFromFader(double value) => (float)(value / VFaderControl.FaderMax);
+
     private void BuildMixerGrid()
     {
-        string[] labels = ["MOVIE", "BGM", "SE", "MASTER"];
+        string[] labels = ["TALK", "MOV/BGM", "SE", "MASTER"];
         for (int i = 0; i < 4; i++)
         {
             var fader = new VFaderControl { Label = labels[i], LabelBrush = MixerLabelColors[i] };
-            fader.Value = 1.0;
+            fader.Value = i == TalkFaderIndex ? 0.0 : 1.0;
+            if (i == TalkFaderIndex)
+            {
+                fader.IsTalkMode = true;
+                fader.Margin = new Thickness(0, 0, 2, 0);
+                fader.TalkChanged += (_, on) => _playback.TalkActive = on;
+            }
             int captured = i;
             fader.VolumeChanged += (_, v) => OnFaderChanged(captured, v);
             fader.FaderDragStarted += (_, _) => PushUndo();
@@ -511,6 +522,7 @@ public partial class MainWindow : Window
             };
 
             _faders[i] = fader;
+            Grid.SetColumn(fader, i);
             MixerGrid.Children.Add(fader);
         }
     }
@@ -1809,8 +1821,9 @@ public partial class MainWindow : Window
     {
         switch (faderIndex)
         {
-            case 0: _playback.MovieVolume  = (float)value; break;
-            case 1: _playback.BgmVolume    = (float)value; break;
+            case 0: _playback.TalkDepth    = TalkDepthFromFader(value); break;
+            case 1: _playback.MovieVolume  = (float)value;
+                    _playback.BgmVolume    = (float)value; break;
             case 2: _playback.SeVolume     = (float)value; break;
             case 3: _playback.MasterVolume = (float)value; break;
         }
@@ -1903,8 +1916,8 @@ public partial class MainWindow : Window
         PushUndo();
         switch (faderIndex)
         {
-            case 0: _playback.MuteMovie  = muted; break;
-            case 1: _playback.MuteBgm    = muted; break;
+            case 1: _playback.MuteMovie  = muted;
+                    _playback.MuteBgm    = muted; break;
             case 2: _playback.MuteSe     = muted; break;
             case 3: _playback.MuteMaster = muted; break;
         }
@@ -1946,7 +1959,11 @@ public partial class MainWindow : Window
             if (_movieCtrl.DisplayActive && !was) ResumeMovieIfPlaying();
         };
         _midi.BankTriggered    += idx => RequestBankSwitch(idx);
-        _midi.MuTriggered      += idx => _faders[idx].ToggleMute();
+        _midi.MuTriggered      += idx =>
+        {
+            if (idx == TalkFaderIndex) _faders[idx].ToggleTalk();
+            else _faders[idx].ToggleMute();
+        };
         _midi.MemTriggered     += (idx, slot) => _faders[idx].TriggerMemory(slot);
         _midi.FaderCCReceived  += (idx, val) => _faders[idx].Value = VFaderControl.FaderMax * val / 127.0;
     }
@@ -2945,18 +2962,19 @@ public partial class MainWindow : Window
 
         for (int f = 0; f < 4; f++)
             for (int m = 0; m < 3; m++) // M1-M3 のみ（M4廃止）
-                if (_project.FaderMemories[f][m].HasValue)
+                if (f != TalkFaderIndex && _project.FaderMemories[f][m].HasValue)
                     _faders[f].StoreMemory(m, _project.FaderMemories[f][m]!.Value);
 
         // フェーダー値・ミュートをエンジンに反映
-        _playback.MovieVolume  = _project.FaderPositions[0];
+        _playback.TalkDepth    = TalkDepthFromFader(_project.FaderPositions[0]);
+        _playback.MovieVolume  = _project.FaderPositions[1];
         _playback.BgmVolume    = _project.FaderPositions[1];
         _playback.SeVolume     = _project.FaderPositions[2];
         _playback.MasterVolume = _project.FaderPositions[3];
 
         for (int i = 0; i < 4; i++)
             _faders[i].SetMuted(_project.FaderMutes[i]);
-        _playback.MuteMovie  = _project.FaderMutes[0];
+        _playback.MuteMovie  = _project.FaderMutes[1];
         _playback.MuteBgm    = _project.FaderMutes[1];
         _playback.MuteSe     = _project.FaderMutes[2];
         _playback.MuteMaster = _project.FaderMutes[3];

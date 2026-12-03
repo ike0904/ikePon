@@ -1,6 +1,7 @@
 using System.IO;
 using NAudio.Wave;
 using NAudio.CoreAudioApi;
+using NAudio.Dsp;
 using ikePon.Model;
 
 namespace ikePon.Audio;
@@ -33,6 +34,19 @@ public sealed class AudioEngine : ISampleProvider, IDisposable
     private volatile bool _muteMovie;
 
     private readonly float[] _tempBuf = new float[65536];
+    private readonly float[] _musicBuf = new float[65536];  // BGM + MOVIE バス（TALK EQ 対象）
+
+    // TALK: 声の帯域（中域）をピーキング EQ で削る
+    private const float TalkCenterHz   = 1500f;
+    private const float TalkQ          = 0.6f;   // 約 600Hz〜3.7kHz をカバーする広帯域
+    private const float TalkMaxCutDb   = 15f;    // フェーダー最大(127)時のカット量
+    private const float TalkRampDbPerSec = 150f; // ON/OFF・フェーダー変化時の追従速度
+    private const int   TalkChunkFrames = 64;    // 係数更新の単位
+    private readonly BiQuadFilter _talkFilterL;
+    private readonly BiQuadFilter _talkFilterR;
+    private volatile bool _talkActive;
+    private volatile float _talkDepth;           // 0.0〜1.0
+    private float _talkCurrentDb;                // オーディオスレッド専用
 
     public WaveFormat WaveFormat => _format;
 
@@ -48,6 +62,9 @@ public sealed class AudioEngine : ISampleProvider, IDisposable
                 _sources[b, p] = new PadAudioSource(_format);
                 _padCategories[b, p] = p < 8 ? AudioCategory.BGM : AudioCategory.SE;
             }
+
+        _talkFilterL = BiQuadFilter.PeakingEQ(_format.SampleRate, TalkCenterHz, TalkQ, 0f);
+        _talkFilterR = BiQuadFilter.PeakingEQ(_format.SampleRate, TalkCenterHz, TalkQ, 0f);
     }
 
     private static int DetectDeviceSampleRate()
@@ -164,6 +181,9 @@ public sealed class AudioEngine : ISampleProvider, IDisposable
     public bool  MuteSe       { get => _muteSe;     set => _muteSe     = value; }
     public bool  MuteMovie    { get => _muteMovie;  set => _muteMovie  = value; }
 
+    public bool  TalkActive   { get => _talkActive; set => _talkActive = value; }
+    public float TalkDepth    { get => _talkDepth;  set => _talkDepth  = value < 0f ? 0f : value > 1f ? 1f : value; }
+
     private static float ClampVol(float v) => v < 0f ? 0f : v > 4f ? 4f : v;
 
     // ------------------------------------------------------------------
@@ -181,6 +201,8 @@ public sealed class AudioEngine : ISampleProvider, IDisposable
             int bank = _activeBank;
             float mstr = _muteMaster ? 0f : _masterVol;
             bool separate = _paSeparate;
+            bool hasMusic = false;
+            Array.Clear(_musicBuf, 0, count);
 
             for (int pad = 0; pad < PadCount; pad++)
             {
@@ -197,8 +219,17 @@ public sealed class AudioEngine : ISampleProvider, IDisposable
 
                 Array.Clear(_tempBuf, 0, count);
                 src.Read(_tempBuf, 0, count);
-                float gain = catVol * mstr;
 
+                if (cat != AudioCategory.SE)
+                {
+                    // BGM / MOVIE は音楽バスに集約し、後段で TALK EQ を通す
+                    for (int i = 0; i < count; i++)
+                        _musicBuf[i] += _tempBuf[i] * catVol;
+                    hasMusic = true;
+                    continue;
+                }
+
+                float gain = catVol * mstr;
                 if (!separate)
                 {
                     for (int i = 0; i < count; i++)
@@ -206,26 +237,34 @@ public sealed class AudioEngine : ISampleProvider, IDisposable
                 }
                 else
                 {
-                    // PAセパレート: L=BGM+MOVIE, R=SE
-                    if (cat == AudioCategory.SE)
+                    // PAセパレート: R=SE
+                    for (int i = 0; i < count - 1; i += 2)
                     {
-                        for (int i = 0; i < count - 1; i += 2)
-                        {
-                            float mono = (_tempBuf[i] + _tempBuf[i + 1]) * 0.5f * gain;
-                            buffer[offset + i + 1] += mono;  // R のみ
-                        }
-                    }
-                    else
-                    {
-                        for (int i = 0; i < count - 1; i += 2)
-                        {
-                            float mono = (_tempBuf[i] + _tempBuf[i + 1]) * 0.5f * gain;
-                            buffer[offset + i] += mono;       // L のみ
-                        }
+                        float mono = (_tempBuf[i] + _tempBuf[i + 1]) * 0.5f * gain;
+                        buffer[offset + i + 1] += mono;  // R のみ
                     }
                 }
             }
 
+            ApplyTalkFilter(count, hasMusic);
+
+            if (hasMusic)
+            {
+                if (!separate)
+                {
+                    for (int i = 0; i < count; i++)
+                        buffer[offset + i] += _musicBuf[i] * mstr;
+                }
+                else
+                {
+                    // PAセパレート: L=BGM+MOVIE
+                    for (int i = 0; i < count - 1; i += 2)
+                    {
+                        float mono = (_musicBuf[i] + _musicBuf[i + 1]) * 0.5f * mstr;
+                        buffer[offset + i] += mono;       // L のみ
+                    }
+                }
+            }
         }
         catch
         {
@@ -234,6 +273,37 @@ public sealed class AudioEngine : ISampleProvider, IDisposable
         }
 
         return count;
+    }
+
+    /// <summary>
+    /// 音楽バスに TALK EQ をかける。カット量は目標値へ滑らかに追従させる。
+    /// 0dB 時も常にフィルタを通し、ON/OFF 切り替え時のフィルタ状態の不連続を避ける。
+    /// </summary>
+    private void ApplyTalkFilter(int count, bool hasMusic)
+    {
+        float targetDb = _talkActive ? -TalkMaxCutDb * _talkDepth : 0f;
+        int frames = count / 2;
+        float maxStep = TalkRampDbPerSec * TalkChunkFrames / _format.SampleRate;
+
+        for (int f0 = 0; f0 < frames; f0 += TalkChunkFrames)
+        {
+            if (_talkCurrentDb != targetDb)
+            {
+                float diff = targetDb - _talkCurrentDb;
+                _talkCurrentDb = Math.Abs(diff) <= maxStep ? targetDb : _talkCurrentDb + Math.Sign(diff) * maxStep;
+                _talkFilterL.SetPeakingEq(_format.SampleRate, TalkCenterHz, TalkQ, _talkCurrentDb);
+                _talkFilterR.SetPeakingEq(_format.SampleRate, TalkCenterHz, TalkQ, _talkCurrentDb);
+            }
+            if (!hasMusic) continue;
+
+            int f1 = Math.Min(f0 + TalkChunkFrames, frames);
+            for (int f = f0; f < f1; f++)
+            {
+                int i = f * 2;
+                _musicBuf[i]     = _talkFilterL.Transform(_musicBuf[i]);
+                _musicBuf[i + 1] = _talkFilterR.Transform(_musicBuf[i + 1]);
+            }
+        }
     }
 
     // ------------------------------------------------------------------

@@ -581,7 +581,15 @@
                         </Grid.RowDefinitions>
                         <TextBlock Grid.Row="0" Text="MIXER" FontSize="12" Foreground="#AAAAAA"
                                    FontWeight="Bold" Margin="2,0,0,4"/>
-                        <UniformGrid x:Name="MixerGrid" Grid.Row="1" Rows="1" Columns="4"/>
+                        <!-- TALK / MOV/BGM / SE / MASTER（TALK は機能が違うため一回り細く） -->
+                        <Grid x:Name="MixerGrid" Grid.Row="1">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="0.8*"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                        </Grid>
                     </Grid>
                 </Border>
             </Grid>

@@ -21,6 +21,8 @@ public partial class VFaderControl : UserControl
     private float?[] _memories = new float?[4]; // slot 3 は未使用（MU button に変更）
     private bool _suppressEvent;
     private bool _isMuted;
+    private bool _isTalkMode;
+    private bool _isTalkOn;
     private long _lastWheelTick;
 
     // アニメーション
@@ -40,6 +42,8 @@ public partial class VFaderControl : UserControl
     private static readonly SolidColorBrush BrushMemRegistered   = new(Color.FromRgb(0x0E, 0x22, 0x3A)); // 青
     private static readonly SolidColorBrush BrushMemBorderYellow = new(Color.FromRgb(0xFF, 0xD7, 0x00));
     private static readonly SolidColorBrush BrushMemBorderEmpty  = new(Color.FromRgb(0x44, 0x44, 0x44));
+    private static readonly SolidColorBrush BrushTalkInactive    = new(Color.FromRgb(0x0E, 0x1E, 0x3A)); // MU の青版
+    private static readonly SolidColorBrush BrushTalkInactiveBd  = new(Color.FromRgb(0x2A, 0x4A, 0x7A));
     private static readonly SolidColorBrush BrushScaleGray       = new(Color.FromRgb(0xAA, 0xAA, 0xAA));
     private static readonly SolidColorBrush BrushScaleWhite      = new(Color.FromRgb(0xFF, 0xFF, 0xFF));
 
@@ -48,6 +52,7 @@ public partial class VFaderControl : UserControl
     public event EventHandler<(int slot, bool quick)>? MemoryRecall;
     public event EventHandler<(int slot, double gain)>? MemoryRegisterRequested;
     public event EventHandler<bool>? MuteChanged;
+    public event EventHandler<bool>? TalkChanged;
 
     public string Label { get => FaderLabel.Text; set => FaderLabel.Text = value; }
     public System.Windows.Media.Brush LabelBrush { get => FaderLabel.Foreground; set => FaderLabel.Foreground = value; }
@@ -65,6 +70,44 @@ public partial class VFaderControl : UserControl
 
     public bool IsMuted => _isMuted;
 
+    // ------------------------------------------------------------------
+    // TALK モード: メモリ/MU の代わりに TALK ボタンを表示し、フェーダーを一回り小さくする
+    // ------------------------------------------------------------------
+    public bool IsTalkMode
+    {
+        get => _isTalkMode;
+        set
+        {
+            _isTalkMode = value;
+            MemGrid.Visibility   = value ? Visibility.Hidden : Visibility.Visible; // 高さは確保して他フェーダーと揃える
+            TalkPanel.Visibility = value ? Visibility.Visible : Visibility.Collapsed;
+            FaderSlider.Width    = value ? 32 : 40;
+            FaderSlider.Tag      = value ? 28.0 : 36.0;
+            FaderSlider.Margin   = value ? new Thickness(0, 36, 0, 0) : new Thickness(0);
+            UpdateTalkButton();
+            DrawScale();
+        }
+    }
+
+    public bool IsTalkOn => _isTalkOn;
+
+    public void ToggleTalk()
+    {
+        if (!_isTalkMode) return;
+        _isTalkOn = !_isTalkOn;
+        UpdateTalkButton();
+        TalkChanged?.Invoke(this, _isTalkOn);
+    }
+
+    private void Talk_Click(object sender, RoutedEventArgs e) => ToggleTalk();
+
+    private void UpdateTalkButton()
+    {
+        TalkBtn.Background      = BrushTalkInactive;
+        TalkBtn.BorderBrush     = _isTalkOn ? BrushMemBorderYellow : BrushTalkInactiveBd;
+        TalkBtn.BorderThickness = new Thickness(_isTalkOn ? 2.5 : 1);
+    }
+
     public void SetMuted(bool value)
     {
         if (_isMuted == value) return;
@@ -75,6 +118,7 @@ public partial class VFaderControl : UserControl
     public VFaderControl()
     {
         InitializeComponent();
+        FaderSlider.Tag = 36.0;  // Thumb 幅
         _animTimer = new DispatcherTimer(DispatcherPriority.Render)
             { Interval = TimeSpan.FromMilliseconds(16) };
         _animTimer.Tick += AnimTimer_Tick;
@@ -164,12 +208,12 @@ public partial class VFaderControl : UserControl
         if (h < 20) return;
 
         double trackH   = h - ThumbHalf * 2;
-        double trackTop = ThumbHalf;
+        double trackTop = ThumbHalf + FaderSlider.Margin.Top;
         double cw       = ScaleCanvas.ActualWidth > 0 ? ScaleCanvas.ActualWidth : 24;
 
         foreach (int m in ScaleMarkValues)
         {
-            bool isZero = (m == (int)SLIDER_ZERO);
+            bool isZero = !_isTalkMode && m == (int)SLIDER_ZERO;
             double pct  = 1.0 - (m / SLIDER_MAX);
             double y    = trackTop + pct * trackH;
 
@@ -270,6 +314,7 @@ public partial class VFaderControl : UserControl
 
     private void FaderSlider_RightClick(object sender, MouseButtonEventArgs e)
     {
+        if (_isTalkMode) { e.Handled = true; return; }
         var cm = new ContextMenu();
         for (int i = 0; i < 3; i++) // M1-M3 のみ（M4廃止）
         {
@@ -297,7 +342,7 @@ public partial class VFaderControl : UserControl
     /// <summary>MIDI等から Memory_Click と同等の操作を行う（未登録→登録、登録済→フェード移動）</summary>
     public void TriggerMemory(int slot)
     {
-        if (slot >= 3) return;
+        if (slot >= 3 || _isTalkMode) return;
         if (_memories[slot].HasValue)
             MemoryRecall?.Invoke(this, (slot, false));
         else
