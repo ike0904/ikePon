@@ -48,6 +48,7 @@ public class MidiController : IDisposable
     private const int NoteAllCut    = 52;
     private const int NoteAllFade   = 53;
     private const int NotePause     = 54;
+    private const int NoteTalk      = 55;  // TALK トグル（ノート 68 と同じ動作）
     private const int NoteLock       = 56;
     private const int NoteFullScr   = 57;
     private const int NoteDisplay   = 58;
@@ -165,6 +166,7 @@ public class MidiController : IDisposable
             case NoteAllCut:  AllCutTriggered?.Invoke();     return;
             case NoteAllFade: AllFadeTriggered?.Invoke();    return;
             case NotePause:   PauseTriggered?.Invoke();      return;
+            case NoteTalk:    MuTriggered?.Invoke(0);        return;  // faderIndex 0 = TALK
             case NoteLock:    LockTriggered?.Invoke();       return;
             case NoteFullScr: FullScreenTriggered?.Invoke(); return;
             case NoteDisplay: DisplayTriggered?.Invoke();    return;
