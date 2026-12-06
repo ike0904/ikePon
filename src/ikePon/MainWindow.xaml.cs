@@ -507,7 +507,14 @@ public partial class MainWindow : Window
             if (i == TalkFaderIndex)
             {
                 fader.IsTalkMode = true;
-                fader.Margin = new Thickness(0, 0, 2, 0);
+                fader.IsTalkMomentary = _settings.TalkButtonMode == TalkButtonMode.Momentary;
+                fader.JoinBorder(left: false, right: true);  // TALK は MOV/BGM 専用のため仕切りなしでつなげる
+                fader.TalkHoldChanged += (_, down) =>
+                {
+                    if (down) PressTalk(TalkHold.Mouse);
+                    else ReleaseTalk(TalkHold.Mouse);
+                };
+                fader.TalkMomentaryRequested += (_, momentary) => SetTalkButtonMode(momentary);
                 fader.TalkChanged += (_, on) =>
                 {
                     _playback.TalkActive = on;
@@ -531,7 +538,11 @@ public partial class MainWindow : Window
                 SetInfo2Warning(L.F("Str_Info_MemOverwrite", f.Label, args.slot + 1));
             };
 
-            if (i == 1) fader.SetLabelRuns(("MOV", MovLabelBrush), ("/BGM", MixerLabelColors[1]));
+            if (i == 1)
+            {
+                fader.SetLabelRuns(("MOV", MovLabelBrush), ("/BGM", MixerLabelColors[1]));
+                fader.JoinBorder(left: true, right: false);
+            }
             _faders[i] = fader;
             Grid.SetColumn(fader, i);
             MixerGrid.Children.Add(fader);
@@ -2077,7 +2088,7 @@ public partial class MainWindow : Window
     //                          両方離したら「ホールド前の状態」に戻す。ホールド中は画面ボタン・MIDI ノートを無効化
     // ------------------------------------------------------------------
     [Flags]
-    private enum TalkHold { None = 0, FootSwitch = 1, Key = 2 }
+    private enum TalkHold { None = 0, FootSwitch = 1, Key = 2, Mouse = 4 }
 
     private TalkHold _talkHolds;
     private bool _talkLatched;  // ホールド前（保持）の TALK 状態
@@ -2116,6 +2127,16 @@ public partial class MainWindow : Window
     {
         ReleaseTalk(TalkHold.Key);
         ReleaseTalk(TalkHold.FootSwitch);
+        ReleaseTalk(TalkHold.Mouse);
+    }
+
+    /// <summary>TALK ボタン右クリックメニューからトークボタンモードを変更</summary>
+    private void SetTalkButtonMode(bool momentary)
+    {
+        ReleaseAllTalkHolds();  // モード変更時はホールドを全解除し、ホールド前の状態に戻す
+        _settings.TalkButtonMode = momentary ? TalkButtonMode.Momentary : TalkButtonMode.Toggle;
+        _settings.Save();
+        _faders[TalkFaderIndex].IsTalkMomentary = momentary;
     }
 
     // ------------------------------------------------------------------

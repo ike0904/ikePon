@@ -40,7 +40,6 @@ public partial class SettingsDialog : Window
         CbMidiDevice.SelectedIndex = midiIdx >= 0 ? midiIdx : 0;
         CbMidiMode.SelectedIndex   = settings.MidiInputMode == MidiInputMode.Keyboard ? 1 : 0;
         CbMidiOctave.SelectedIndex = Math.Clamp(settings.MidiOctaveOffset, -2, 2) + 2;
-        CbTalkMode.SelectedIndex   = settings.TalkButtonMode == TalkButtonMode.Momentary ? 1 : 0;
         UpdateMidiOctaveEnabled();
 
         // 言語選択
@@ -104,7 +103,6 @@ public partial class SettingsDialog : Window
             : "";
         _settings.MidiInputMode = CbMidiMode.SelectedIndex == 1 ? MidiInputMode.Keyboard : MidiInputMode.Pad;
         _settings.MidiOctaveOffset = CbMidiOctave.SelectedIndex - 2;
-        _settings.TalkButtonMode   = CbTalkMode.SelectedIndex == 1 ? TalkButtonMode.Momentary : TalkButtonMode.Toggle;
         _settings.Language = CbLanguage.SelectedIndex == 1 ? "en" : "ja";
 
         DialogResult = true;
