@@ -53,6 +53,10 @@ public partial class VFaderControl : UserControl
     public event EventHandler<(int slot, double gain)>? MemoryRegisterRequested;
     public event EventHandler<bool>? MuteChanged;
     public event EventHandler<bool>? TalkChanged;
+    /// <summary>「押している間だけON」モードで画面の TALK ボタンが押された(true)/離された(false)</summary>
+    public event EventHandler<bool>? TalkHoldChanged;
+    /// <summary>TALK ボタン右クリックでモードが選ばれた（true = 押している間だけON）</summary>
+    public event EventHandler<bool>? TalkMomentaryRequested;
 
     public string Label { get => FaderLabel.Text; set => FaderLabel.Text = value; }
     public System.Windows.Media.Brush LabelBrush { get => FaderLabel.Foreground; set => FaderLabel.Foreground = value; }
@@ -91,7 +95,7 @@ public partial class VFaderControl : UserControl
             TalkPanel.Visibility = value ? Visibility.Visible : Visibility.Collapsed;
             FaderSlider.Width    = value ? 32 : 40;
             FaderSlider.Tag      = value ? 28.0 : 36.0;
-            FaderSlider.Margin   = value ? new Thickness(0, 36, 0, 0) : new Thickness(0);
+            FaderSlider.Margin   = value ? new Thickness(0, 18, 0, 18) : new Thickness(0);  // 上下均等に縮めて中央寄せ
             UpdateTalkButton();
             DrawScale();
         }
@@ -116,7 +120,56 @@ public partial class VFaderControl : UserControl
         TalkChanged?.Invoke(this, _isTalkOn);
     }
 
-    private void Talk_Click(object sender, RoutedEventArgs e) => ToggleTalk();
+    /// <summary>トークボタンモード（true = 押している間だけON）。右クリックメニューの ✓ と画面ボタンの動作に反映</summary>
+    public bool IsTalkMomentary { get; set; }
+
+    private bool _talkMouseHolding;
+
+    private void Talk_Click(object sender, RoutedEventArgs e)
+    {
+        if (IsTalkMomentary) return;  // 押している間だけ ON のときは MouseDown/Up で処理
+        ToggleTalk();
+    }
+
+    private void Talk_MouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (!IsTalkMomentary || _talkMouseHolding) return;
+        _talkMouseHolding = true;
+        TalkHoldChanged?.Invoke(this, true);
+    }
+
+    private void Talk_MouseUp(object sender, MouseButtonEventArgs e) => EndTalkMouseHold();
+    private void Talk_LostMouseCapture(object sender, MouseEventArgs e) => EndTalkMouseHold();
+
+    private void EndTalkMouseHold()
+    {
+        if (!_talkMouseHolding) return;
+        _talkMouseHolding = false;
+        TalkHoldChanged?.Invoke(this, false);
+    }
+
+    private void Talk_RightClick(object sender, MouseButtonEventArgs e)
+    {
+        var cm        = new ContextMenu();
+        var toggle    = new MenuItem { Header = L.S("Str_Menu_TalkModeToggle"),    IsCheckable = true, IsChecked = !IsTalkMomentary };
+        var momentary = new MenuItem { Header = L.S("Str_Menu_TalkModeMomentary"), IsCheckable = true, IsChecked = IsTalkMomentary };
+        toggle.Click    += (_, _) => TalkMomentaryRequested?.Invoke(this, false);
+        momentary.Click += (_, _) => TalkMomentaryRequested?.Invoke(this, true);
+        cm.Items.Add(toggle);
+        cm.Items.Add(momentary);
+        cm.IsOpen = true;
+        e.Handled = true;
+    }
+
+    /// <summary>隣のフェーダーとつなげて表示する（境界側の枠線と角丸を消す）</summary>
+    public void JoinBorder(bool left, bool right)
+    {
+        var t = RootBorder.BorderThickness;
+        RootBorder.BorderThickness = new Thickness(left ? 0 : t.Left, t.Top, right ? 0 : t.Right, t.Bottom);
+        var r = RootBorder.CornerRadius;
+        RootBorder.CornerRadius = new CornerRadius(left ? 0 : r.TopLeft, right ? 0 : r.TopRight,
+                                                   right ? 0 : r.BottomRight, left ? 0 : r.BottomLeft);
+    }
 
     private void UpdateTalkButton()
     {
