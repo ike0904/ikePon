@@ -38,7 +38,7 @@ public partial class SettingsDialog : Window
         int midiIdx = CbMidiDevice.Items.Cast<string>()
             .ToList().IndexOf(settings.SelectedMidiDeviceName);
         CbMidiDevice.SelectedIndex = midiIdx >= 0 ? midiIdx : 0;
-        CbMidiMode.SelectedIndex   = settings.MidiInputMode == MidiInputMode.Keyboard ? 1 : 0;
+        CbMidiMode.SelectedIndex   = (int)settings.MidiInputMode;  // 0=パッド, 1=キーボード, 2=キーボード（シンプル）
         CbMidiOctave.SelectedIndex = Math.Clamp(settings.MidiOctaveOffset, -2, 2) + 2;
         UpdateMidiOctaveEnabled();
 
@@ -101,7 +101,7 @@ public partial class SettingsDialog : Window
         _settings.SelectedMidiDeviceName  = CbMidiDevice.SelectedIndex > 0
             ? (CbMidiDevice.SelectedItem as string ?? "")
             : "";
-        _settings.MidiInputMode = CbMidiMode.SelectedIndex == 1 ? MidiInputMode.Keyboard : MidiInputMode.Pad;
+        _settings.MidiInputMode = (MidiInputMode)Math.Max(0, CbMidiMode.SelectedIndex);
         _settings.MidiOctaveOffset = CbMidiOctave.SelectedIndex - 2;
         _settings.Language = CbLanguage.SelectedIndex == 1 ? "en" : "ja";
 
@@ -112,11 +112,11 @@ public partial class SettingsDialog : Window
 
     private void CbMidiMode_SelectionChanged(object sender, SelectionChangedEventArgs e) => UpdateMidiOctaveEnabled();
 
-    // オクターブ補正はキーボードモード時のみ有効（パッド時はグレーアウト）
+    // オクターブ補正はキーボード系モード時のみ有効（パッド時はグレーアウト）
     private void UpdateMidiOctaveEnabled()
     {
         if (CbMidiOctave == null || TxtMidiOctave == null) return;
-        bool kb = CbMidiMode.SelectedIndex == 1;
+        bool kb = CbMidiMode.SelectedIndex >= 1;  // キーボード / キーボード（シンプル）
         CbMidiOctave.IsEnabled = kb;
         TxtMidiOctave.Opacity  = kb ? 1.0 : 0.4;
     }
