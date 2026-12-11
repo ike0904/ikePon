@@ -608,10 +608,10 @@
                         </Grid.RowDefinitions>
                         <TextBlock Grid.Row="0" Text="MIXER" FontSize="12" Foreground="#AAAAAA"
                                    FontWeight="Bold" Margin="2,0,0,4"/>
-                        <!-- TALK / MOV/BGM / SE / MASTER（TALK は機能が違うため一回り細く） -->
+                        <!-- TALK / MOV/BGM / SE / MASTER（TALK は大きさ同じ・色で区別） -->
                         <Grid x:Name="MixerGrid" Grid.Row="1">
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="0.9*"/>
+                                <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="*"/>

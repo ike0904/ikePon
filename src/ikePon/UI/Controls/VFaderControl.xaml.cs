@@ -44,6 +44,12 @@ public partial class VFaderControl : UserControl
     private static readonly SolidColorBrush BrushMemBorderEmpty  = new(Color.FromRgb(0x44, 0x44, 0x44));
     private static readonly SolidColorBrush BrushTalkInactive    = new(Color.FromRgb(0x0E, 0x1E, 0x3A)); // MU の青版
     private static readonly SolidColorBrush BrushTalkInactiveBd  = new(Color.FromRgb(0x2A, 0x4A, 0x7A));
+    private static readonly SolidColorBrush BrushThumbNormal     = new(Color.FromRgb(0x5A, 0x5A, 0x5A));
+    private static readonly SolidColorBrush BrushTrackNormal     = new(Color.FromRgb(0x18, 0x18, 0x18));
+    private static readonly SolidColorBrush BrushTrackNormalBd   = new(Color.FromRgb(0x3A, 0x3A, 0x3A));
+    private static readonly SolidColorBrush BrushTalkThumb       = new(Color.FromRgb(0x2F, 0x5A, 0x9A)); // TALK つまみ（青）
+    private static readonly SolidColorBrush BrushTalkTrack       = new(Color.FromRgb(0x10, 0x22, 0x44)); // TALK トラック
+    private static readonly SolidColorBrush BrushTalkTrackBd     = new(Color.FromRgb(0x2A, 0x4A, 0x7A));
     private static readonly SolidColorBrush BrushScaleGray       = new(Color.FromRgb(0xAA, 0xAA, 0xAA));
     private static readonly SolidColorBrush BrushScaleWhite      = new(Color.FromRgb(0xFF, 0xFF, 0xFF));
 
@@ -94,9 +100,10 @@ public partial class VFaderControl : UserControl
             MemGrid.Visibility   = value ? Visibility.Hidden : Visibility.Visible; // 高さは確保して他フェーダーと揃える
             TalkPanel.Visibility = value ? Visibility.Visible : Visibility.Collapsed;
             FaderLabel.Visibility = value ? Visibility.Hidden : Visibility.Visible;  // ボタンに TALK 表記があるためラベルは非表示（高さは確保）
-            FaderSlider.Width    = value ? 32 : 40;
-            FaderSlider.Tag      = value ? 28.0 : 36.0;
-            UpdateTalkSliderMargin();
+            // 大きさ・長さは他フェーダーと同じ。色（青系）で区別する
+            FaderSlider.Background  = value ? BrushTalkThumb   : BrushThumbNormal;
+            FaderSlider.Foreground  = value ? BrushTalkTrack   : BrushTrackNormal;
+            FaderSlider.BorderBrush = value ? BrushTalkTrackBd : BrushTrackNormalBd;
             UpdateTalkButton();
             DrawScale();
         }
@@ -266,19 +273,6 @@ public partial class VFaderControl : UserControl
     }
 
     private void FaderSlider_SizeChanged(object sender, SizeChangedEventArgs e) => DrawScale();
-
-    private void FaderArea_SizeChanged(object sender, SizeChangedEventArgs e) => UpdateTalkSliderMargin();
-
-    // TALK モード: トラック長を他フェーダーの半分にし、上下均等の余白で中央寄せ
-    private void UpdateTalkSliderMargin()
-    {
-        if (!_isTalkMode) { FaderSlider.Margin = new Thickness(0); return; }
-        double h = FaderArea.ActualHeight;
-        if (h <= 0) return;
-        double halfTrack = (h - ThumbHalf * 2) / 2;
-        double m = Math.Max(0, (h - (halfTrack + ThumbHalf * 2)) / 2);
-        FaderSlider.Margin = new Thickness(0, m, 0, m);
-    }
 
     // ------------------------------------------------------------------
     // 目盛り描画（10刻み、120-127のみ7刻み、100位置は太く白）
