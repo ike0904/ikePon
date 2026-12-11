@@ -71,7 +71,8 @@ public class AppSettings
 public enum MidiInputMode
 {
     Pad,       // パッドコントローラ（従来のノート/CC マッピング）
-    Keyboard   // MIDI キーボード（25/37/49 鍵対応マッピング）
+    Keyboard,       // MIDI キーボード（C3〜C7 マッピング）
+    KeyboardSimple  // MIDI キーボード（シンプル）: パッド 1〜16 と ALL CUT/ALL FADE/PAUSE のみ。CC 無効
 }
 
 public enum TalkButtonMode

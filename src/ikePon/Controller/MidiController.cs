@@ -178,10 +178,10 @@ public class MidiController : IDisposable
             int raw = noteOn.NoteNumber;
             string src = $"{NoteName(raw)} ({raw})";
             string? func;
-            if (InputMode == Model.MidiInputMode.Keyboard)
+            if (InputMode is Model.MidiInputMode.Keyboard or Model.MidiInputMode.KeyboardSimple)
             {
                 if (OctaveOffset != 0) src += $" {OctaveOffset:+0;-0}oct";
-                func = DispatchKeyboardNote(raw + OctaveOffset * 12);
+                func = DispatchKeyboardNote(raw + OctaveOffset * 12, InputMode == Model.MidiInputMode.KeyboardSimple);
             }
             else
             {
@@ -192,7 +192,10 @@ public class MidiController : IDisposable
         else if (evt is ControlChangeEvent cc)
         {
             int ctrl = (int)cc.Controller;
-            var (func, faderIndex) = DispatchCC(ctrl, cc.ControllerValue);
+            // キーボード（シンプル）モードでは CC はすべて無視（フェーダー・フットスイッチとも）
+            var (func, faderIndex) = InputMode == Model.MidiInputMode.KeyboardSimple
+                ? (null, -1)
+                : DispatchCC(ctrl, cc.ControllerValue);
             MessageMonitored?.Invoke($"CC{ctrl} = {cc.ControllerValue}", func, faderIndex);
         }
     }
@@ -260,10 +263,23 @@ public class MidiController : IDisposable
     }
 
     /// <returns>割り当て機能名（割り当てなしは null）</returns>
-    private string? DispatchKeyboardNote(int note)
+    /// <param name="simple">true = キーボード（シンプル）: パッドと ALL CUT/ALL FADE/PAUSE のみ有効</param>
+    private string? DispatchKeyboardNote(int note, bool simple)
     {
         int padIdx = Array.IndexOf(KbPadNotes, note);
         if (padIdx >= 0) { PadTriggered?.Invoke(padIdx); return PadLabel(padIdx); }
+
+        if (simple)
+        {
+            switch (note)
+            {
+                case KbPad16Alt: PadTriggered?.Invoke(15);  return PadLabel(15);
+                case KbAllCut:   AllCutTriggered?.Invoke(); return "ALL CUT";
+                case KbAllFade:  AllFadeTriggered?.Invoke(); return "ALL FADE";
+                case KbPause:    PauseTriggered?.Invoke();  return "PAUSE";
+            }
+            return null;
+        }
 
         switch (note)
         {

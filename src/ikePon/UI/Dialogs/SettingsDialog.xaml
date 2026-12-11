@@ -231,6 +231,7 @@
             <ComboBox x:Name="CbMidiMode" Grid.Column="1" SelectionChanged="CbMidiMode_SelectionChanged">
                 <ComboBoxItem Content="{StaticResource Str_Dlg_Settings_MidiModePad}"/>
                 <ComboBoxItem Content="{StaticResource Str_Dlg_Settings_MidiModeKeyboard}"/>
+                <ComboBoxItem Content="{StaticResource Str_Dlg_Settings_MidiModeKeyboardSimple}"/>
             </ComboBox>
         </Grid>
 
