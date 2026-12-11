@@ -81,23 +81,25 @@ public class MidiController : IDisposable
     private const int CcFootSwitch = 64;  // TALK（サステインペダル）
 
     // ── キーボードモード NOTE マッピング（C4 = 60 表記）──────────
-    // 25鍵 C3〜C5: パッド（白鍵）・ALL CUT/FADE/PAUSE・TALK・バンク前/次
-    // 37鍵 +F5〜C6: バンク 1〜8
-    // 49鍵 +C2〜B2: ミキサー M1/M2/M3/MU（MOV/BGM, SE, MASTER の順）
+    // C3〜D5 白鍵: パッド 1〜16、C#3/D#3: バンク前/次、F#3/G#3/A#3: ALL CUT/FADE/PAUSE
+    // C#4/D#4: FULL SCR/DISPLAY、F#4/E5: TALK
+    // F5〜C7 白鍵: ミキサー M1/M2/M3/MU（MOV/BGM, SE, MASTER の順）、F#5〜A#6 黒鍵: バンク 1〜8
     private static readonly int[] KbPadNotes =
-        [48, 50, 52, 53, 55, 57, 59, 60, 62, 64, 65, 67, 69, 71, 72]; // C3〜C5 白鍵 → パッド 1〜15
-    private const int KbPad16A      = 70;  // A#4(Bb4) → パッド 16（25鍵用）
-    private const int KbPad16B      = 74;  // D5       → パッド 16（37鍵以上）
-    private const int KbTalk        = 49;  // C#3
+        [48, 50, 52, 53, 55, 57, 59, 60, 62, 64, 65, 67, 69, 71, 72, 74]; // C3〜D5 白鍵 → パッド 1〜16
+    private const int KbPad16Alt    = 70;  // A#4 → パッド 16
+    private const int KbBankPrev    = 49;  // C#3
+    private const int KbBankNext    = 51;  // D#3
     private const int KbAllCut      = 54;  // F#3
     private const int KbAllFade     = 56;  // G#3
     private const int KbPause       = 58;  // A#3
-    private const int KbBankPrev    = 61;  // C#4
-    private const int KbBankNext    = 63;  // D#4
-    private const int KbBankBase    = 77;  // F5〜C6（黒鍵含む 8 鍵）→ バンク 1〜8
-    private const int KbBankEnd     = 84;
-    private const int KbMixerBase   = 36;  // C2〜B2（黒鍵含む 12 鍵）→ 4 鍵ずつ MOV/BGM, SE, MASTER
-    private const int KbMixerEnd    = 47;
+    private const int KbFullScr     = 61;  // C#4
+    private const int KbDisplay     = 63;  // D#4
+    private const int KbTalkA       = 66;  // F#4
+    private const int KbTalkB       = 76;  // E5
+    private static readonly int[] KbMixerNotes =
+        [77, 79, 81, 83, 84, 86, 88, 89, 91, 93, 95, 96]; // F5〜C7 白鍵 → 4 鍵ずつ MOV/BGM, SE, MASTER
+    private static readonly int[] KbBankNotes =
+        [78, 80, 82, 85, 87, 90, 92, 94];                 // F#5〜A#6 黒鍵 → バンク 1〜8
 
     public MidiController(Dispatcher dispatcher)
     {
@@ -265,27 +267,30 @@ public class MidiController : IDisposable
 
         switch (note)
         {
-            case KbPad16A:
-            case KbPad16B:   PadTriggered?.Invoke(15);       return PadLabel(15);
-            case KbTalk:     TalkTriggered?.Invoke();        return "TALK";
+            case KbPad16Alt: PadTriggered?.Invoke(15);       return PadLabel(15);
+            case KbTalkA:
+            case KbTalkB:    TalkTriggered?.Invoke();        return "TALK";
             case KbAllCut:   AllCutTriggered?.Invoke();      return "ALL CUT";
             case KbAllFade:  AllFadeTriggered?.Invoke();     return "ALL FADE";
             case KbPause:    PauseTriggered?.Invoke();       return "PAUSE";
+            case KbFullScr:  FullScreenTriggered?.Invoke();  return "FULL SCR";
+            case KbDisplay:  DisplayTriggered?.Invoke();     return "DISPLAY";
             case KbBankPrev: BankStepTriggered?.Invoke(-1);  return L.S("Str_Midi_BankPrev");
             case KbBankNext: BankStepTriggered?.Invoke(+1);  return L.S("Str_Midi_BankNext");
         }
 
-        if (note >= KbBankBase && note <= KbBankEnd)
+        int bankIdx = Array.IndexOf(KbBankNotes, note);
+        if (bankIdx >= 0)
         {
-            BankTriggered?.Invoke(note - KbBankBase);
-            return BankLabel(note - KbBankBase);
+            BankTriggered?.Invoke(bankIdx);
+            return BankLabel(bankIdx);
         }
 
-        if (note >= KbMixerBase && note <= KbMixerEnd)
+        int mixIdx = Array.IndexOf(KbMixerNotes, note);
+        if (mixIdx >= 0)
         {
-            int offset     = note - KbMixerBase;  // 0-11
-            int faderIndex = offset / 4 + 1;      // 1=MOV/BGM, 2=SE, 3=MASTER
-            int col        = offset % 4;          // 0=M1, 1=M2, 2=M3, 3=MU
+            int faderIndex = mixIdx / 4 + 1;      // 1=MOV/BGM, 2=SE, 3=MASTER
+            int col        = mixIdx % 4;          // 0=M1, 1=M2, 2=M3, 3=MU
             if (col == 3) { MuTriggered?.Invoke(faderIndex); return MuLabel(faderIndex); }
             MemTriggered?.Invoke(faderIndex, col);
             return MemLabel(faderIndex, col);
