@@ -6,6 +6,7 @@ MIDI キーボードモードの鍵盤割り当て図を生成する（マニュ
 出力:
   pic/midi_kb25.png  … 25鍵（C3〜C5）
   pic/midi_kb49.png  … 49鍵（C3〜C7 ※オクターブ補正 +1 で C2〜C6 の鍵盤に対応）
+  pic/midi_kb25_simple.png … 25鍵・キーボード（シンプル）モード（パッドと ALL CUT/ALL FADE/PAUSE のみ）
 ラベルは英語表記のため日英共通で使用する。
 割り当ては src/ikePon/Controller/MidiController.cs のキーボードモードと一致させること。
 """
@@ -64,6 +65,13 @@ def build_map():
         m[n] = (f"BANK {i + 1}", C_BANK, None)
     return m
 
+
+# キーボード（シンプル）モードで有効なノート以外を除いた割り当て
+SIMPLE_EXTRA = {70, 54, 56, 58}
+
+def build_simple_map():
+    return {n: a for n, a in build_map().items() if a[1] == C_PAD or n in SIMPLE_EXTRA}
+
 MIXER_GROUPS = [("MOV/BGM", C_MOV, 77, 83), ("SE", C_SE, 84, 89), ("MASTER", C_MASTER, 91, 96)]
 
 BLACK_PC = {1, 3, 6, 8, 10}
@@ -91,8 +99,8 @@ def blend(c, a=0.35):
     return tuple(int(255 - (255 - v) * a) for v in c)
 
 
-def render(lo, hi, out_name, white_w, title_note=None):
-    amap = build_map()
+def render(lo, hi, out_name, white_w, simple=False):
+    amap = build_simple_map() if simple else build_map()
     whites = [n for n in range(lo, hi + 1) if not is_black(n)]
     ww, wh = white_w * S, 190 * S
     bw, bh = int(ww * 0.62), 118 * S
@@ -183,3 +191,4 @@ def render(lo, hi, out_name, white_w, title_note=None):
 if __name__ == "__main__":
     render(48, 72, "midi_kb25.png", white_w=52)
     render(48, 96, "midi_kb49.png", white_w=40)
+    render(48, 72, "midi_kb25_simple.png", white_w=52, simple=True)

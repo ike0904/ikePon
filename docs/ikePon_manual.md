@@ -519,17 +519,15 @@ MIDIコントローラー（ドラムパッドやMIDIキーボードなど）を
 
 | モード | 向いているコントローラー | 使える機能 |
 |:---|:---|:---------|
-| パッド（初期値） | 16 パッド（4×4）型（AKAI MPD226 など） | すべて（13.3〜13.5） |
+| パッド（初期値） | 16 パッド（4×4）＋フェーダー型 | すべて（13.3〜13.5） |
 | キーボード | MIDI キーボード（25 鍵・49 鍵など） | すべて（13.5・13.6） |
 | キーボード（シンプル） | MIDI キーボード | パッド 1〜16、ALL CUT、ALL FADE、PAUSE のみ（13.7） |
 
 ---
 
-### 13.3 AKAI MPD226 での使用例（パッドモード）
+### 13.3 16 パッド＋4 フェーダー型コントローラー（パッドモード）
 
-AKAI MPD226 のような 16 パッド（4×4）型コントローラーは、ikePon との相性が特に良好です。本体の **PAD BANK（A/B/C）** を切り替えることで、パッドトリガー・グローバル操作・ミキサー操作をすべて手元でコントロールできます。
-
-![AKAI MPD226](pic/MPD226.png)
+16 パッド（4×4）と 4 本のフェーダーを持つコントローラーは、ikePon との相性が特に良好です。コントローラー本体の **PAD BANK（A/B/C）** を切り替えることで、パッドトリガー・グローバル操作・ミキサー操作をすべて手元でコントロールできます。
 
 | PAD BANK | 担当エリア | ノート番号 |
 |:---|:---|:---|
@@ -543,25 +541,15 @@ AKAI MPD226 のような 16 パッド（4×4）型コントローラーは、ike
 
 #### PAD BANK A：パッドトリガー（ノート 36〜51）
 
-MIDIコントローラーの 4×4 グリッドが、ikePon の 16 パッドに 1 対 1 で対応します。物理パッドの「**左下 = パッド 13**、**右上 = パッド 4**」という配置（多くのドラムパッドコントローラーの標準レイアウト）です。
+MIDIコントローラーの 4×4 グリッドが、ikePon の 16 パッドに 1 対 1 で対応します。物理パッドの「**左上 = パッド 1**、**右下 = パッド 16**」と、ikePon の画面と同じ並びになります（ノート番号は左下が 36 の、多くのドラムパッドコントローラーの標準レイアウト）。
 
-```
-[48:パッド 1 ][49:パッド 2 ][50:パッド 3 ][51:パッド 4 ]  ← 上段
-[44:パッド 5 ][45:パッド 6 ][46:パッド 7 ][47:パッド 8 ]
-[40:パッド 9 ][41:パッド10 ][42:パッド11 ][43:パッド12 ]
-[36:パッド13 ][37:パッド14 ][38:パッド15 ][39:パッド16 ]  ← 下段
-```
+![PAD BANK A](pic/midi_pad_a.png){width=72%}
 
 パッドを叩くと、キーボードのパッドキーを押したときと同じ動作をします。ベロシティ（強弱）は音量に影響しません。
 
 #### PAD BANK B：グローバル操作 ＆ バンク切り替え（ノート 52〜67）
 
-```
-[64:BANK A  ][65:BANK B  ][66:BANK C  ][67:BANK D  ]  ← 上段（バンク A〜D）
-[60:BANK E  ][61:BANK F  ][62:BANK G  ][63:BANK H  ]       （バンク E〜H）
-[56:LOCK    ][57:FULL SCR][58:DISPLAY ][59:（予備） ]
-[52:ALL CUT ][53:ALL FADE][54:PAUSE   ][55:TALK     ]  ← 下段
-```
+![PAD BANK B](pic/midi_pad_b.png){width=72%}
 
 | ボタン | 動作 |
 |:---|:---|
@@ -576,14 +564,9 @@ MIDIコントローラーの 4×4 グリッドが、ikePon の 16 パッドに 1
 
 #### PAD BANK C：ミキサー操作（ノート 68〜83）
 
-各列が TALK / MOV/BGM / SE / MASTER の各フェーダーに対応します。
+各列が TALK / MOV/BGM / SE / MASTER の各フェーダーに対応します。上から M1 / M2 / M3、一番下が MU（TALK 列は TALK ボタン）です。
 
-```
-[80:（なし）][81:MOV/BGM M1][82:SE M1][83:MASTER M1]  ← 上段（メモリ 1）
-[76:（なし）][77:MOV/BGM M2][78:SE M2][79:MASTER M2]       （メモリ 2）
-[72:（なし）][73:MOV/BGM M3][74:SE M3][75:MASTER M3]       （メモリ 3）
-[68:TALK    ][69:MOV/BGM MU][70:SE MU][71:MASTER MU]  ← 下段（TALK / ミュート）
-```
+![PAD BANK C](pic/midi_pad_c.png){width=72%}
 
 - **TALK（68）：** TALK の ON / OFF（55 と同じ）
 - **MU（ミュート）：** 該当チャンネルをミュート ON/OFF します
@@ -607,7 +590,7 @@ CC の値（0〜127）がそのままフェーダー値に反映されます（C
 
 **ピックアップ方式：** 手元のフェーダーが画面のフェーダー位置に追いつく（またはまたぐ）まで、入力は無視されます。手元と画面の位置がズレていても、音量が急に飛ぶことはありません。MIDI モニター（13.8）に「ピックアップ待ち」と表示されている間は、画面の値に向かってフェーダーを動かしてください。
 
-> **MPD226 での設定例：** MPD226 のフェーダー 1〜4 を CC 16〜19 にアサインすると、アプリのミキサーを物理フェーダーで直接操作できます。CC アサインの変更は MPD226 本体の Edit モードで行います。
+> **設定のヒント：** コントローラーのフェーダー 1〜4 を CC 16〜19 に割り当てると、図のとおり TALK / MOV/BGM / SE / MASTER を手元のフェーダーで操作できます。割り当ての変更方法は、各コントローラーの説明書を参照してください。
 
 ---
 
@@ -648,6 +631,10 @@ MIDI キーボードの鍵盤に ikePon の機能を割り当てます。白鍵�
 ### 13.7 キーボード（シンプル）モード
 
 鍵盤の割り当てはキーボードモードと同じですが、**パッド 1〜16（A#4 を含む）と ALL CUT / ALL FADE / PAUSE だけ** が反応します。それ以外の鍵、フェーダー・ノブ・フットスイッチ（CC）はすべて無視されます。
+
+![キーボード（シンプル） 25鍵](pic/midi_kb25_simple.png)
+
+49 鍵の場合も、反応するのは上の図と同じ鍵（と D5 = パッド 16）だけです。
 
 不慣れなオペレーターが操作する場合など、思わぬ操作（バンクが変わる、ミュートされる、映像が全画面になる など）を避けたいときに使ってください。
 
@@ -1189,17 +1176,15 @@ The setting is saved automatically and restored on next launch.
 
 | Mode | Suitable Controller | Available Functions |
 |:---|:---|:---------|
-| Pad (default) | 16-pad (4×4) controllers (AKAI MPD226, etc.) | All (13.3–13.5) |
+| Pad (default) | 16-pad (4×4) + fader controllers | All (13.3–13.5) |
 | Keyboard | MIDI keyboards (25 keys, 49 keys, etc.) | All (13.5, 13.6) |
 | Keyboard (Simple) | MIDI keyboards | Pads 1–16, ALL CUT, ALL FADE, PAUSE only (13.7) |
 
 ---
 
-### 13.3 Example: AKAI MPD226 (Pad Mode)
+### 13.3 16-Pad + 4-Fader Controllers (Pad Mode)
 
-A 16-pad (4×4) controller like the AKAI MPD226 works exceptionally well with ikePon. By switching the **PAD BANK (A/B/C)** on the device, you can control pad triggers, global operations, and mixer functions from a single controller.
-
-![AKAI MPD226](pic/MPD226.png)
+Controllers with 16 pads (4×4) and 4 faders work exceptionally well with ikePon. By switching the **PAD BANK (A/B/C)** on the controller, you can control pad triggers, global operations, and mixer functions from a single device.
 
 | PAD BANK | Function | Note Numbers |
 |:---|:---|:---|
@@ -1213,25 +1198,15 @@ A 16-pad (4×4) controller like the AKAI MPD226 works exceptionally well with ik
 
 #### PAD BANK A: Pad Triggers (Notes 36–51)
 
-The 4×4 grid maps 1-to-1 to ikePon's 16 pads. Layout: **bottom-left = pad 13, top-right = pad 4** (standard drum pad controller layout).
+The 4×4 grid maps 1-to-1 to ikePon's 16 pads. The physical layout matches ikePon's screen: **top-left = pad 1, bottom-right = pad 16** (note numbers start at 36 in the bottom-left, the standard drum pad controller layout).
 
-```
-[48:Pad 1 ][49:Pad 2 ][50:Pad 3 ][51:Pad 4 ]  ← Top row
-[44:Pad 5 ][45:Pad 6 ][46:Pad 7 ][47:Pad 8 ]
-[40:Pad 9 ][41:Pad10 ][42:Pad11 ][43:Pad12 ]
-[36:Pad13 ][37:Pad14 ][38:Pad15 ][39:Pad16 ]  ← Bottom row
-```
+![PAD BANK A](pic/midi_pad_a.png){width=72%}
 
 Hitting a pad behaves the same as pressing the corresponding keyboard key. Velocity has no effect on volume.
 
 #### PAD BANK B: Global Operations & Bank Selection (Notes 52–67)
 
-```
-[64:BANK A  ][65:BANK B  ][66:BANK C  ][67:BANK D  ]  ← Top row (Banks A–D)
-[60:BANK E  ][61:BANK F  ][62:BANK G  ][63:BANK H  ]        (Banks E–H)
-[56:LOCK    ][57:FULL SCR][58:DISPLAY ][59:(spare)  ]
-[52:ALL CUT ][53:ALL FADE][54:PAUSE   ][55:TALK     ]  ← Bottom row
-```
+![PAD BANK B](pic/midi_pad_b.png){width=72%}
 
 | Button | Action |
 |:---|:---|
@@ -1246,14 +1221,9 @@ Hitting a pad behaves the same as pressing the corresponding keyboard key. Veloc
 
 #### PAD BANK C: Mixer Operations (Notes 68–83)
 
-Each column corresponds to TALK / MOV/BGM / SE / MASTER.
+Each column corresponds to TALK / MOV/BGM / SE / MASTER. From the top: M1 / M2 / M3, and MU at the bottom (the TALK button in the TALK column).
 
-```
-[80:(none)][81:MOV/BGM M1][82:SE M1][83:MASTER M1]  ← Top row (Memory 1)
-[76:(none)][77:MOV/BGM M2][78:SE M2][79:MASTER M2]        (Memory 2)
-[72:(none)][73:MOV/BGM M3][74:SE M3][75:MASTER M3]        (Memory 3)
-[68:TALK  ][69:MOV/BGM MU][70:SE MU][71:MASTER MU]  ← Bottom row (TALK / Mute)
-```
+![PAD BANK C](pic/midi_pad_c.png){width=72%}
 
 - **TALK (68):** Turn TALK ON / OFF (same as 55)
 - **MU (Mute):** Toggle mute for that channel
@@ -1277,7 +1247,7 @@ CC values (0–127) map directly to fader values (CC 100 = ±0 dB).
 
 **Pickup mode:** Input is ignored until your physical fader reaches (or crosses) the on-screen fader position, so the volume never jumps even if the controller and the screen are out of sync. While the MIDI monitor (13.8) shows "pickup wait", move the fader toward the on-screen value.
 
-> **MPD226 example:** Assign faders 1–4 to CC 16–19 on the MPD226 to control ikePon's mixer with physical faders. Use the MPD226's Edit mode to change CC assignments.
+> **Setup tip:** Assign your controller's faders 1–4 to CC 16–19 to control TALK / MOV/BGM / SE / MASTER with physical faders, as shown in the diagrams. See your controller's manual for how to change assignments.
 
 ---
 
@@ -1318,6 +1288,10 @@ Depending on the keyboard, the same key position may send a different octave. **
 ### 13.7 Keyboard (Simple) Mode
 
 The key layout is the same as Keyboard mode, but **only pads 1–16 (including A#4) and ALL CUT / ALL FADE / PAUSE** respond. All other keys, and faders / knobs / foot switches (CC), are ignored.
+
+![Keyboard (Simple) 25 keys](pic/midi_kb25_simple.png)
+
+On a 49-key keyboard, only the same keys as above (plus D5 = pad 16) respond.
 
 Use this mode when an inexperienced operator is at the controls and you want to prevent unexpected results (bank changes, muting, full-screen video, etc.).
 
