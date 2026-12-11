@@ -96,7 +96,7 @@ public partial class VFaderControl : UserControl
             FaderLabel.Visibility = value ? Visibility.Hidden : Visibility.Visible;  // ボタンに TALK 表記があるためラベルは非表示（高さは確保）
             FaderSlider.Width    = value ? 32 : 40;
             FaderSlider.Tag      = value ? 28.0 : 36.0;
-            FaderSlider.Margin   = value ? new Thickness(0, 18, 0, 18) : new Thickness(0);  // 上下均等に縮めて中央寄せ
+            UpdateTalkSliderMargin();
             UpdateTalkButton();
             DrawScale();
         }
@@ -266,6 +266,19 @@ public partial class VFaderControl : UserControl
     }
 
     private void FaderSlider_SizeChanged(object sender, SizeChangedEventArgs e) => DrawScale();
+
+    private void FaderArea_SizeChanged(object sender, SizeChangedEventArgs e) => UpdateTalkSliderMargin();
+
+    // TALK モード: トラック長を他フェーダーの半分にし、上下均等の余白で中央寄せ
+    private void UpdateTalkSliderMargin()
+    {
+        if (!_isTalkMode) { FaderSlider.Margin = new Thickness(0); return; }
+        double h = FaderArea.ActualHeight;
+        if (h <= 0) return;
+        double halfTrack = (h - ThumbHalf * 2) / 2;
+        double m = Math.Max(0, (h - (halfTrack + ThumbHalf * 2)) / 2);
+        FaderSlider.Margin = new Thickness(0, m, 0, m);
+    }
 
     // ------------------------------------------------------------------
     // 目盛り描画（10刻み、120-127のみ7刻み、100位置は太く白）
