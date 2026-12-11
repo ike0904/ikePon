@@ -43,10 +43,10 @@
 | エリア | 場所 | 内容 |
 |:---|:---|:---------|
 | メニューバー | 最上部 | ファイル操作・編集・設定。右端に MIDI モニター（13.8 参照） |
-| グローバルエリア | メニュー直下 | ALL CUT / ALL FADE / PAUSE / LOCK / FULL SCR / DISPLAY の 6 ボタンとインフォメーション表示 |
+| グローバルエリア | メニュー直下 | ALL CUT, ALL FADE, PAUSE, LOCK, FULL SCR, DISPLAY の 6 ボタンとインフォメーション表示 |
 | KEYPAD | 左側 | 4×4 パッドボタン（1 バンクあたり 16 個） |
 | BANK | 右上 | バンク A〜H の切り替えボタン |
-| MIXER | 右下 | TALK / MOV/BGM / SE / MASTER の 4 本フェーダー |
+| MIXER | 右下 | TALK, MOV/BGM, SE, MASTER の 4 本フェーダー |
 
 <div style="page-break-before: always;"></div>
 
@@ -96,15 +96,15 @@
 | 項目 | 説明 |
 |:---|:----------|
 | ファイル名（フルパス） | 登録されているファイルのパス。別ファイルへの変更は D&D で可。`×` でクリア |
-| カテゴリ | `BGM` / `SE` / `MOV` を選択 |
+| カテゴリ | `BGM`, `SE`, `MOV` から選択 |
 | 表示名 | パッド上に表示する名前（空欄ならファイル名） |
 | パッド背景色 | 8 色から選択（初期値：ダークグレー） |
 | 音量 | このパッドのみの音量（100% = 標準、0〜500%） |
 | 再生開始位置 | 途中から再生する場合の開始タイムスタンプ。通常時は `0.00.00`  |
 | 再生終了位置 | 途中で終了する場合のタイムスタンプ（空欄 = ファイル末尾） |
 | ループ再生開始位置 | ループ時の折り返し先（空欄 = 先頭から） |
-| 最後まで再生した後 | `そのまま終了` / `最終フレームで停止`（MOV のみ） / `ループ`（SE 以外） |
-| 再生中タップ | `フェードアウト` / `カットアウト` / `一時停止・再開`（SE は選択不可） |
+| 最後まで再生した後 | `そのまま終了`, `最終フレームで停止`（MOV のみ）, `ループ`（SE 以外） |
+| 再生中タップ | `フェードアウト`, `カットアウト`, `一時停止・再開`（SE は選択不可） |
 
 ### 4.3「最後まで再生した後」の動作
 
@@ -120,16 +120,7 @@
 
 ### 4.5 パッドボタンの見方
 
-```
-┌────────────────────────────────────────┐
-│ [BGM] [●]          100%            [■] │  ← カテゴリ / タップ設定 / 音量 / 再生後動作
-│                                        │
-│             ファイル名                  │  ← 表示名
-│                                        │
-│ 00:00/ 01:23                       [1] │  ← 時間表示 / キーバッジ
-│████████████████████ プログレスバー █████│  ← クリックでシーク
-└────────────────────────────────────────┘
-```
+![パッドボタンの見方](pic/pad_anatomy.png){width=100%}
 
 左上の **カテゴリバッジ** はパッドのカテゴリを示します：
 
@@ -190,20 +181,15 @@
 
 ### 5.1 キーボードでの操作
 
-パッドキーのレイアウトは以下のとおりです（キーボード上の位置に対応）。
+パッドキーのレイアウトは以下のとおりです。キーボード左側の 4×4 のキーが、画面のパッド 1〜16 と同じ並びで対応します。
 
-```
- 1   2   3   4    ← 上段（パッド 1〜4）
- Q   W   E   R    ← 2段目（パッド 5〜8）
- A   S   D   F    ← 3段目（パッド 9〜12）
- Z   X   C   V    ← 下段（パッド 13〜16）
-```
+![パッドキー](pic/pc_keys_pad.png){width=80%}
 
 ### 5.2 再生中タップの動作
 
 パッド詳細設定の **「再生中タップ」** によって、再生中のパッドを再度押したときの挙動が変わります。
 
-| 設定 | MOVIE / BGM |
+| 設定 | MOV, BGM |
 |:---|:--------------------|
 | フェードアウト（デフォルト） | フェードアウトして停止 |
 | カットアウト | 即座に停止 |
@@ -237,7 +223,7 @@
 
 ### 6.3 PAUSE（緑ボタン / `Enter`）
 
-MOVIE・BGM カテゴリの全再生中パッドを一時停止します（SE は対象外）。
+再生中の MOV パッドと BGM パッドを一時停止します（SE は対象外）。同じカテゴリのパッドは同時に 1 つしか再生されないため、対象は最大で MOV 1 つと BGM 1 つです。
 
 - 一時停止中：PAUSEボタンのボーダーが黄色になり、一時停止中の各パッドがじんわり点滅
 - もう一度押すと全パッドを再開（PAUSEボタンのボーダーが緑に戻る）
@@ -272,14 +258,9 @@ MOVIE・BGM カテゴリの全再生中パッドを一時停止します（SE �
 
 ### 7.1 バンクの構成
 
-8 つのバンク（A〜H）がそれぞれ 16 個のパッドを持ちます。バンクキーのレイアウト：
+8 つのバンク（A〜H）がそれぞれ 16 個のパッドを持ちます。バンクキーのレイアウトは以下のとおりです（画面のバンクボタンと同じ 2 列 × 4 段の並び。H はカンマキー）。
 
-```
- 7   8    ← バンク A, E
- U   I    ← バンク B, F
- J   K    ← バンク C, G
- M   ,    ← バンク D, H  ※ カンマキー
-```
+![バンクキー](pic/pc_keys_bank.png){width=80%}
 
 現在選択中のバンクは **黄色のボーダー** でハイライトされます。
 
@@ -319,9 +300,9 @@ MOVIE・BGM カテゴリの全再生中パッドを一時停止します（SE �
 4 本の縦フェーダーで各カテゴリの音量などを調整します。
 
 | フェーダー | カテゴリ | ラベル色 |
-|:---|:---------|:---|
-| TALK | BGM・動画の声の帯域カット（8.4 参照） | 青（つまみ・TALK ボタン） |
-| MOV/BGM | 動画・静止画 ＆ BGM | MOV＝紫 / BGM＝青 |
+|:---|:---------|:------|
+| TALK | BGM・動画の声の帯域カット（8.4 参照） | 青（つまみ・ボタン） |
+| MOV/BGM | 動画・静止画 ＆ BGM | MOV 紫、BGM 青 |
 | SE | SE | 緑 |
 | MASTER | 全体 | グレー |
 
@@ -345,7 +326,7 @@ MOVIE・BGM カテゴリの全再生中パッドを一時停止します（SE �
 |:---|:---------|
 | クリック（未登録） | 現在のフェーダー値を登録 |
 | クリック（登録済み） | 記憶した値へフェード移動 |
-| 右クリック | フェード移動 / 即座に移動 / 再登録 / 削除 |
+| 右クリック | フェード移動, 即座に移動, 再登録, 削除 |
 
 ### 8.3 MU ボタン（ミュート）
 
@@ -357,7 +338,7 @@ MC やアナウンスの最中に、BGM・動画の音から **声の帯域（�
 
 | 操作 | 動作 |
 |:---|:---------|
-| TALK ボタン（クリック / `L` キー） | TALK の ON / OFF（ON 中はボタンの枠が黄色） |
+| TALK ボタン<br>（クリック、`L` キー） | TALK の ON / OFF（ON 中はボタンの枠が黄色） |
 | TALK フェーダー | ON 中にどれだけ下げるかを設定（0〜127。127 で約 -15 dB） |
 | TALK ボタンを右クリック | トークボタンモードを選択（下表） |
 
@@ -442,7 +423,7 @@ DISPLAY ON 中に、何らかのトラブルで映像もスタンバイ画像も
 | フェードイン時間 | スタンバイ画像の表示フェードイン時間 | 1.0 秒 |
 | PAセパレートモード | ON にすると BGM+MOV → L チャンネル、SE → R チャンネルで出力 | OFF |
 | MIDI 入力デバイス | MIDIコントローラーを選択（詳細は「13. MIDIコントロール機能」を参照） | なし（無効） |
-| MIDI入力モード | パッド / キーボード / キーボード（シンプル）（13.2 参照） | パッド |
+| MIDI入力モード | パッド, キーボード, キーボード（シンプル）（13.2 参照） | パッド |
 | オクターブ補正 | キーボード系モードで受信ノートをオクターブ単位でずらす（-2〜+2） | 0 |
 | 連打防止時間 | 同一パッドの連打を無視する時間 | 100 ms |
 | プリロード上限 | プリロードする最大ファイル長（変更後は再起動が必要） | 10 秒 |
@@ -521,7 +502,7 @@ MIDIコントローラー（ドラムパッドやMIDIキーボードなど）を
 |:---|:---|:---------|
 | パッド（初期値） | 16 パッド（4×4）＋フェーダー型 | すべて（13.3〜13.5） |
 | キーボード | MIDI キーボード（25 鍵・49 鍵など） | すべて（13.5・13.6） |
-| キーボード（シンプル） | MIDI キーボード | パッド 1〜16、ALL CUT、ALL FADE、PAUSE のみ（13.7） |
+| キーボード（シンプル） | MIDI キーボード | パッド 1〜16、ALL CUT, ALL FADE, PAUSE のみ（13.7） |
 
 ---
 
@@ -564,7 +545,7 @@ MIDIコントローラーの 4×4 グリッドが、ikePon の 16 パッドに 1
 
 #### PAD BANK C：ミキサー操作（ノート 68〜83）
 
-各列が TALK / MOV/BGM / SE / MASTER の各フェーダーに対応します。上から M1 / M2 / M3、一番下が MU（TALK 列は TALK ボタン）です。
+各列が TALK, MOV/BGM, SE, MASTER の各フェーダーに対応します。上から M1, M2, M3、一番下が MU（TALK 列は TALK ボタン）です。
 
 ![PAD BANK C](pic/midi_pad_c.png){width=72%}
 
@@ -590,7 +571,7 @@ CC の値（0〜127）がそのままフェーダー値に反映されます（C
 
 **ピックアップ方式：** 手元のフェーダーが画面のフェーダー位置に追いつく（またはまたぐ）まで、入力は無視されます。手元と画面の位置がズレていても、音量が急に飛ぶことはありません。MIDI モニター（13.8）に「ピックアップ待ち」と表示されている間は、画面の値に向かってフェーダーを動かしてください。
 
-> **設定のヒント：** コントローラーのフェーダー 1〜4 を CC 16〜19 に割り当てると、図のとおり TALK / MOV/BGM / SE / MASTER を手元のフェーダーで操作できます。割り当ての変更方法は、各コントローラーの説明書を参照してください。
+> **設定のヒント：** コントローラーのフェーダー 1〜4 を CC 16〜19 に割り当てると、図のとおり TALK, MOV/BGM, SE, MASTER を手元のフェーダーで操作できます。割り当ての変更方法は、各コントローラーの説明書を参照してください。
 
 ---
 
@@ -603,15 +584,15 @@ MIDI キーボードの鍵盤に ikePon の機能を割り当てます。白鍵�
 ![MIDIキーボード 25鍵](pic/midi_kb25.png)
 
 - 白鍵 = パッド 1〜15。パッド 16 は A#4（黒鍵）
-- 黒鍵 = バンク前 / 次（PREV / NEXT BANK）、ALL CUT / ALL FADE / PAUSE、FULL SCR / DISPLAY、TALK
-- バンクの直接指定、ミキサーのメモリ / MU は 25 鍵の範囲外です。バンクは前 / 次で切り替えます（8 の次は 1、1 の前は 8）
+- 黒鍵 = バンク前・次（PREV BANK, NEXT BANK）、ALL CUT, ALL FADE, PAUSE、FULL SCR, DISPLAY、TALK
+- バンクの直接指定、ミキサーのメモリ・MU は 25 鍵の範囲外です。バンクは前・次で切り替えます（8 の次は 1、1 の前は 8）
 
 #### 49 鍵（C3〜C7）
 
 ![MIDIキーボード 49鍵](pic/midi_kb49.png)
 
 - 25 鍵の範囲に加えて、D5 = パッド 16、E5 = TALK
-- F5〜C7 の白鍵 = ミキサーの M1 / M2 / M3 / MU（MOV/BGM・SE・MASTER の順）
+- F5〜C7 の白鍵 = ミキサーの M1, M2, M3, MU（MOV/BGM, SE, MASTER の順）
 - F#5〜A#6 の黒鍵 = バンク 1〜8（A〜H）
 
 #### オクターブ補正
@@ -622,7 +603,7 @@ MIDI キーボードの鍵盤に ikePon の機能を割り当てます。白鍵�
 |:---|:---|:---|
 | 25 鍵（C3〜C5） | C3 | 0 |
 | 49 鍵（C2〜C6） | C2 | +1 |
-| 61 鍵（C1〜C7） | C1 | 0（左の 2 オクターブは未使用） |
+| 61 鍵（C2〜C7） | C2 | 0（左の 1 オクターブは未使用） |
 
 > **ヒント：** 鍵盤本体のオクターブボタンでずらしても同じ効果がありますが、本番中に誤って押してしまうことのないよう、ikePon 側の「オクターブ補正」で合わせておくのがおすすめです。
 
@@ -630,7 +611,7 @@ MIDI キーボードの鍵盤に ikePon の機能を割り当てます。白鍵�
 
 ### 13.7 キーボード（シンプル）モード
 
-鍵盤の割り当てはキーボードモードと同じですが、**パッド 1〜16（A#4 を含む）と ALL CUT / ALL FADE / PAUSE だけ** が反応します。それ以外の鍵、フェーダー・ノブ・フットスイッチ（CC）はすべて無視されます。
+鍵盤の割り当てはキーボードモードと同じですが、**パッド 1〜16（A#4 を含む）と ALL CUT, ALL FADE, PAUSE だけ** が反応します。それ以外の鍵、フェーダー・ノブ・フットスイッチ（CC）はすべて無視されます。
 
 ![キーボード（シンプル） 25鍵](pic/midi_kb25_simple.png)
 
@@ -654,7 +635,7 @@ MIDI キーボードの鍵盤に ikePon の機能を割り当てます。白鍵�
 
 | バージョン | 日付 | 内容 |
 |:---|:------|:--------------------|
-| v1.8.0 | 2026-12-11 | TALK 機能を追加（BGM・動画の声の帯域を下げて MC を聞き取りやすくする。`L` キー・フットスイッチ対応、トークボタンモード選択可）。<br>ミキサーを TALK / MOV/BGM / SE / MASTER の 4 本に変更（MOVIE と BGM を MOV/BGM に一本化）。<br>MIDI入力モードに「キーボード」「キーボード（シンプル）」を追加し、オクターブ補正を追加。<br>MIDI の CC 1 / 7 / 64 に対応し、フェーダーをピックアップ方式に変更。<br>MIDI CC でフェーダーを動かしても音量が変わらなかった不具合を修正。<br>パッドモードの MIDI ノート 55 / 68 に TALK を割り当て。<br>メニューバー右端に MIDI モニターを追加。<br>ファイルメニューに「最近使ったファイル」を追加。<br>スタンバイ画像のフェードインを復活。<br>ALL FADE / PAUSE ボタンの文字サイズを他のボタンと統一。<br>音声出力をデバイス本来のサンプルレートで処理するよう変更し、リアルタイムの変換処理を廃止。 |
+| v1.8.0 | 2026-12-11 | TALK 機能を追加（BGM・動画の声の帯域を下げて MC を聞き取りやすくする。`L` キー・フットスイッチ対応、トークボタンモード選択可）。<br>ミキサーを TALK, MOV/BGM, SE, MASTER の 4 本に変更（MOVIE と BGM を MOV/BGM に一本化）。<br>MIDI入力モードに「キーボード」「キーボード（シンプル）」を追加し、オクターブ補正を追加。<br>MIDI の CC 1, 7, 64 に対応し、フェーダーをピックアップ方式に変更。<br>MIDI CC でフェーダーを動かしても音量が変わらなかった不具合を修正。<br>パッドモードの MIDI ノート 55, 68 に TALK を割り当て。<br>メニューバー右端に MIDI モニターを追加。<br>ファイルメニューに「最近使ったファイル」を追加。<br>スタンバイ画像のフェードインを復活。<br>ALL FADE, PAUSE ボタンの文字サイズを他のボタンと統一。<br>音声出力をデバイス本来のサンプルレートで処理するよう変更し、リアルタイムの変換処理を廃止。 |
 | v1.7.0 | 2026-07-24 | 動画ウィンドウのリサイズ時に 16:9 アスペクト比を自動維持。<br>連打防止時間のデフォルトを 500 ms から 100 ms に変更。<br>設定ダイアログの「WASAPI レイテンシ」項目を削除（内部自動設定に変更）。<br>MOV「最終フレームで停止」状態の操作を改善：右クリック「フェードアウト」「カットアウト」が正しく動作するよう修正、右クリック「一時停止/再開」でフリーズ解除が可能に、ALL CUT でフリーズ確実解除。<br>DISPLAY OFF→ON 時の映像・音声の復元安定性を向上。<br>その他安定性・信頼性の向上。 |
 | v1.6.0 | 2026-07-14 | 映像ウィンドウのレターボックス・ピラーボックス白フラッシュを根本修正（VideoView 常時表示化）。<br>DISPLAY ON 時に映像が白くフラッシュする問題を修正。<br>ループ再生・音声同期の安定性向上。<br>DISPLAY OFF 状態で動画パッドをトリガーした際の音声即時再生を修正。<br>カットアウト実行時は連打防止（インターロック）の対象外に変更。<br>DISPLAY は毎回 OFF 状態で起動するよう変更（前回状態の引き継ぎを廃止）。<br>アプリ終了確認をポップアップからインフォメーションエリア表示に変更。<br>二重起動防止機能を追加。<br>バンク詳細設定ダイアログのエラーを修正。<br>映像フェードアウト中に DISPLAY / FULL SCR を操作すると映像が止まらなくなる問題を修正。<br>DISPLAY OFF 中にフェードアウト完了 → DISPLAY ON した際に映像が止まらなくなる問題を修正。<br>ALL FADE または PAUSE 中にパッドをタップした際、有効状態を即座に解除するよう変更。<br>DISPLAY ボタンの操作後グレーアウト時間を 1 秒に短縮。 |
 | v1.3.0 | 2026-07-11 | 初版リリース。 |
@@ -700,10 +681,10 @@ The screen is divided into **5 areas**:
 | Area | Location | Content |
 |:---|:---|:---------|
 | Menu Bar | Top | File, Edit, Settings menus. MIDI monitor at the right end (see 13.8) |
-| Global Area | Below menu | ALL CUT / ALL FADE / PAUSE / LOCK / FULL SCR / DISPLAY buttons + information display |
+| Global Area | Below menu | ALL CUT, ALL FADE, PAUSE, LOCK, FULL SCR, DISPLAY buttons + information display |
 | KEYPAD | Left | 4×4 pad buttons (16 pads per bank) |
 | BANK | Upper right | Bank A–H selection buttons |
-| MIXER | Lower right | TALK / MOV/BGM / SE / MASTER faders |
+| MIXER | Lower right | TALK, MOV/BGM, SE, MASTER faders |
 
 <div style="page-break-before: always;"></div>
 
@@ -753,15 +734,15 @@ Open by right-clicking a pad and selecting **Details...**
 | Item | Description |
 |:---|:----------|
 | File Path | Path of the registered file. Drag & drop to change; `×` to clear |
-| Category | Select `BGM` / `SE` / `MOV` |
+| Category | Select `BGM`, `SE`, or `MOV` |
 | Display Name | Name shown on the pad (blank = filename) |
 | Pad Color | Choose from 8 colors (default: dark gray) |
 | Volume | Per-pad volume (100% = standard, 0–500%) |
 | Start Position | Timestamp to start playback mid-file (normally `0:00:00`) |
 | End Position | Timestamp to stop playback (blank = end of file) |
 | Loop Start Position | Loop return point (blank = from beginning) |
-| After Playback | `Stop` / `Freeze Last Frame` (MOV only) / `Loop` (non-SE) |
-| Tap While Playing | `Fade Out` / `Cut Out` / `Pause/Resume` (SE not available) |
+| After Playback | `Stop`, `Freeze Last Frame` (MOV only), `Loop` (non-SE) |
+| Tap While Playing | `Fade Out`, `Cut Out`, `Pause/Resume` (SE not available) |
 
 ### 4.3 After Playback Behavior
 
@@ -777,16 +758,7 @@ Click and drag an idle pad to swap its settings with another pad. Disabled when 
 
 ### 4.5 Understanding the Pad Button
 
-```
-┌────────────────────────────────────────┐
-│ [BGM] [●]          100%            [■] │  ← Category / Tap mode / Volume / After-play
-│                                        │
-│              Display Name              │
-│                                        │
-│ 00:00/ 01:23                       [1] │  ← Time / Key badge
-│████████████████████ Progress bar  █████│  ← Click to seek
-└────────────────────────────────────────┘
-```
+![Pad button](pic/pad_anatomy.png){width=100%}
 
 The **category badge** (top-left) indicates the pad category:
 
@@ -847,20 +819,15 @@ The **after-play badge** (top-right) cycles through states when you tap the pad:
 
 ### 5.1 Keyboard Operation
 
-Pad key layout (matches keyboard position):
+Pad key layout: the 4×4 block of keys on the left side of the keyboard matches pads 1–16 on screen.
 
-```
- 1   2   3   4    ← Top row (pads 1–4)
- Q   W   E   R    ← 2nd row (pads 5–8)
- A   S   D   F    ← 3rd row (pads 9–12)
- Z   X   C   V    ← Bottom row (pads 13–16)
-```
+![Pad keys](pic/pc_keys_pad.png){width=80%}
 
 ### 5.2 Tap While Playing
 
 The **Tap While Playing** setting in pad details controls what happens when you press a playing pad again:
 
-| Setting | MOVIE / BGM |
+| Setting | MOV, BGM |
 |:---|:--------------------|
 | Fade Out (default) | Fade out and stop |
 | Cut Out | Stop immediately |
@@ -894,7 +861,7 @@ Fades out all playing pads. Also works when a MOV pad is in "Freeze Last Frame" 
 
 ### 6.3 PAUSE (Green button / `Enter`)
 
-Pauses all playing MOVIE and BGM pads (SE is not affected).
+Pauses the playing MOV pad and BGM pad (SE is not affected). Only one pad per category plays at a time, so this affects at most one MOV pad and one BGM pad.
 
 - While paused: the PAUSE button border turns yellow; each paused pad shows a slow yellow blink
 - Press again to resume all pads (button border returns to green)
@@ -929,14 +896,9 @@ Shows or hides the video window. Grays out for 1 second after use. Disabled when
 
 ### 7.1 Bank Layout
 
-8 banks (A–H), each with 16 pads. Bank key layout:
+8 banks (A–H), each with 16 pads. Bank key layout (same 2 columns × 4 rows as the bank buttons on screen; H is the comma key):
 
-```
- 7   8    ← Banks A, E
- U   I    ← Banks B, F
- J   K    ← Banks C, G
- M   ,    ← Banks D, H  (comma key)
-```
+![Bank keys](pic/pc_keys_bank.png){width=80%}
 
 The currently selected bank is highlighted with a **yellow border**.
 
@@ -976,9 +938,9 @@ Right-click a bank button and select **Details...**
 4 vertical faders for per-category control.
 
 | Fader | Category | Label Color |
-|:---|:---------|:---|
-| TALK | Vocal-range cut for BGM/video (see 8.4) | Blue (knob and TALK button) |
-| MOV/BGM | Video / still image & BGM | MOV = purple / BGM = blue |
+|:---|:---------|:------|
+| TALK | Vocal-range cut for BGM/video (see 8.4) | Blue (knob, button) |
+| MOV/BGM | Video, still image & BGM | MOV purple, BGM blue |
 | SE | SE | Green |
 | MASTER | Overall | Gray |
 
@@ -1002,7 +964,7 @@ Each fader has 3 memory buttons (M1–M3).
 |:---|:---------|
 | Click (empty) | Store current fader value |
 | Click (stored) | Fade to stored value |
-| Right-click | Fade / Instant move / Overwrite / Delete |
+| Right-click | Fade, Instant move, Overwrite, Delete |
 
 ### 8.3 MU Button (Mute)
 
@@ -1014,7 +976,7 @@ During MCs or announcements, TALK **reduces only the vocal range (approx. 600 Hz
 
 | Action | Result |
 |:---|:---------|
-| TALK button (click / `L` key) | Turn TALK ON / OFF (yellow border while ON) |
+| TALK button<br>(click, `L` key) | Turn TALK ON / OFF (yellow border while ON) |
 | TALK fader | Sets how much to cut while ON (0–127; 127 ≈ -15 dB) |
 | Right-click the TALK button | Select the talk button mode (below) |
 
@@ -1099,7 +1061,7 @@ Pads that could not be re-linked are shown with a **red blinking border** and a 
 | Fade In Duration | Fade-in time for the standby image | 1.0 sec |
 | PA Separate Mode | ON routes BGM+MOV → Left channel, SE → Right channel | OFF |
 | MIDI Input Device | Select a MIDI controller (see section 13 for details) | None |
-| MIDI Input Mode | Pad / Keyboard / Keyboard (Simple) (see 13.2) | Pad |
+| MIDI Input Mode | Pad, Keyboard, Keyboard (Simple) (see 13.2) | Pad |
 | Octave Offset | Shifts received notes by octaves in keyboard modes (-2 to +2) | 0 |
 | Rapid Fire Prevention | Ignore interval for repeated presses on the same pad | 100 ms |
 | Preload Limit | Maximum file length to preload (restart required after change) | 10 sec |
@@ -1221,7 +1183,7 @@ Hitting a pad behaves the same as pressing the corresponding keyboard key. Veloc
 
 #### PAD BANK C: Mixer Operations (Notes 68–83)
 
-Each column corresponds to TALK / MOV/BGM / SE / MASTER. From the top: M1 / M2 / M3, and MU at the bottom (the TALK button in the TALK column).
+Each column corresponds to TALK, MOV/BGM, SE, MASTER. From the top: M1, M2, M3, and MU at the bottom (the TALK button in the TALK column).
 
 ![PAD BANK C](pic/midi_pad_c.png){width=72%}
 
@@ -1247,7 +1209,7 @@ CC values (0–127) map directly to fader values (CC 100 = ±0 dB).
 
 **Pickup mode:** Input is ignored until your physical fader reaches (or crosses) the on-screen fader position, so the volume never jumps even if the controller and the screen are out of sync. While the MIDI monitor (13.8) shows "pickup wait", move the fader toward the on-screen value.
 
-> **Setup tip:** Assign your controller's faders 1–4 to CC 16–19 to control TALK / MOV/BGM / SE / MASTER with physical faders, as shown in the diagrams. See your controller's manual for how to change assignments.
+> **Setup tip:** Assign your controller's faders 1–4 to CC 16–19 to control TALK, MOV/BGM, SE, MASTER with physical faders, as shown in the diagrams. See your controller's manual for how to change assignments.
 
 ---
 
@@ -1260,15 +1222,15 @@ ikePon functions are assigned to the keys of a MIDI keyboard. White keys trigger
 ![MIDI keyboard 25 keys](pic/midi_kb25.png)
 
 - White keys = pads 1–15. Pad 16 is A#4 (black key)
-- Black keys = previous / next bank (PREV / NEXT BANK), ALL CUT / ALL FADE / PAUSE, FULL SCR / DISPLAY, TALK
-- Direct bank selection and mixer memory / MU are outside the 25-key range. Use previous / next to switch banks (wraps from 8 to 1 and from 1 to 8)
+- Black keys = previous and next bank (PREV BANK, NEXT BANK), ALL CUT, ALL FADE, PAUSE, FULL SCR, DISPLAY, TALK
+- Direct bank selection and mixer memory and MU are outside the 25-key range. Use previous and next to switch banks (wraps from 8 to 1 and from 1 to 8)
 
 #### 49 keys (C3–C7)
 
 ![MIDI keyboard 49 keys](pic/midi_kb49.png)
 
 - In addition to the 25-key range: D5 = pad 16, E5 = TALK
-- White keys F5–C7 = mixer M1 / M2 / M3 / MU (MOV/BGM, SE, MASTER in that order)
+- White keys F5–C7 = mixer M1, M2, M3, MU (MOV/BGM, SE, MASTER in that order)
 - Black keys F#5–A#6 = banks 1–8 (A–H)
 
 #### Octave Offset
@@ -1279,7 +1241,7 @@ Depending on the keyboard, the same key position may send a different octave. **
 |:---|:---|:---|
 | 25 keys (C3–C5) | C3 | 0 |
 | 49 keys (C2–C6) | C2 | +1 |
-| 61 keys (C1–C7) | C1 | 0 (lowest 2 octaves unused) |
+| 61 keys (C2–C7) | C2 | 0 (lowest octave unused) |
 
 > **Tip:** The keyboard's own octave buttons have the same effect, but we recommend using ikePon's "Octave Offset" so the setting can't be changed by an accidental button press during a show.
 
@@ -1287,7 +1249,7 @@ Depending on the keyboard, the same key position may send a different octave. **
 
 ### 13.7 Keyboard (Simple) Mode
 
-The key layout is the same as Keyboard mode, but **only pads 1–16 (including A#4) and ALL CUT / ALL FADE / PAUSE** respond. All other keys, and faders / knobs / foot switches (CC), are ignored.
+The key layout is the same as Keyboard mode, but **only pads 1–16 (including A#4) and ALL CUT, ALL FADE, PAUSE** respond. All other keys, as well as faders, knobs, and foot switches (CC), are ignored.
 
 ![Keyboard (Simple) 25 keys](pic/midi_kb25_simple.png)
 
@@ -1311,7 +1273,7 @@ The right end of the menu bar shows the incoming MIDI message and the function a
 
 | Version | Date | Notes |
 |:---|:------|:--------------------|
-| v1.8.0 | 2026-12-11 | Added TALK (lowers the vocal range of BGM/video so MCs are easier to hear; works with the `L` key and foot switch; talk button mode selectable).<br>Mixer is now TALK / MOV/BGM / SE / MASTER (MOVIE and BGM merged into MOV/BGM).<br>Added "Keyboard" and "Keyboard (Simple)" MIDI input modes, plus Octave Offset.<br>Added support for MIDI CC 1 / 7 / 64; faders now use pickup mode.<br>Fixed: moving a fader via MIDI CC did not change the volume.<br>Assigned TALK to MIDI notes 55 / 68 in Pad mode.<br>Added a MIDI monitor at the right end of the menu bar.<br>Added "Recent Files" to the File menu.<br>Restored the standby image fade-in.<br>ALL FADE / PAUSE button text size now matches the other buttons.<br>Audio is now processed at the output device's native sample rate, removing real-time resampling. |
+| v1.8.0 | 2026-12-11 | Added TALK (lowers the vocal range of BGM/video so MCs are easier to hear; works with the `L` key and foot switch; talk button mode selectable).<br>Mixer is now TALK, MOV/BGM, SE, MASTER (MOVIE and BGM merged into MOV/BGM).<br>Added "Keyboard" and "Keyboard (Simple)" MIDI input modes, plus Octave Offset.<br>Added support for MIDI CC 1, 7, 64; faders now use pickup mode.<br>Fixed: moving a fader via MIDI CC did not change the volume.<br>Assigned TALK to MIDI notes 55, 68 in Pad mode.<br>Added a MIDI monitor at the right end of the menu bar.<br>Added "Recent Files" to the File menu.<br>Restored the standby image fade-in.<br>ALL FADE, PAUSE button text size now matches the other buttons.<br>Audio is now processed at the output device's native sample rate, removing real-time resampling. |
 | v1.7.0 | 2026-07-24 | Video window now automatically maintains 16:9 aspect ratio when resized.<br>Changed default rapid-fire prevention time from 500 ms to 100 ms.<br>Removed WASAPI Latency setting from the Settings dialog (now auto-configured internally).<br>Improved MOV "Freeze Last Frame" operation: Fade Out and Cut Out in the right-click menu now work correctly; Pause/Resume is now available to clear the freeze state; ALL CUT reliably clears the freeze state.<br>Improved video/audio restoration when DISPLAY is turned back ON.<br>General stability improvements. |
 | v1.6.0 | 2026-07-14 | Fundamentally fixed letterbox/pillarbox white flash (VideoView always-on approach).<br>Fixed: white flash when DISPLAY is turned ON while video is playing.<br>Improved loop playback and audio sync stability.<br>Fixed: audio now plays immediately when a video pad is triggered while DISPLAY is OFF.<br>Cut Out actions are now exempt from interlock (rapid-fire prevention).<br>DISPLAY always starts in OFF state (previous state no longer carried over).<br>App-quit confirmation moved from popup dialog to info area.<br>Added double-launch prevention.<br>Fixed: Bank Details dialog crash.<br>Fixed: video continuing to play when DISPLAY or FULL SCR is operated during a fade-out.<br>Fixed: video failing to stop when DISPLAY is turned ON before a fade-out completes.<br>ALL FADE and PAUSE active state is now immediately cancelled when a pad is tapped.<br>DISPLAY button gray-out time reduced to 1 second. |
 | v1.3.0 | 2026-07-11 | Initial release. |
