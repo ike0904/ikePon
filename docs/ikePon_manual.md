@@ -32,7 +32,7 @@
 | プロジェクトファイル | `.ikp`（JSON 形式） |
 | 設定ファイル | `%APPDATA%\ikePon\settings.json` |
 
----
+<div style="page-break-before: always;"></div>
 
 ## 2. 画面構成
 
@@ -48,7 +48,7 @@
 | BANK | 右上 | バンク A〜H の切り替えボタン |
 | MIXER | 右下 | TALK / MOV/BGM / SE / MASTER の 4 本フェーダー |
 
----
+<div style="page-break-before: always;"></div>
 
 ## 3. メニュー操作
 
@@ -69,7 +69,7 @@
 
 **ヒント：** `.ikp` ファイルをメインウィンドウにドラッグ＆ドロップして開くことができます。また、拡張子ikpを関連付けすることにより、`.ikp` ファイルのダブルクリックで ikePon が起動してプロジェクトを直接読み込めます。
 
----
+<div style="page-break-before: always;"></div>
 
 ## 4. パッドの設定と登録
 
@@ -184,7 +184,7 @@
 | カットアウト | 即座に停止 |
 | 一時停止／再開 | 一時停止・再開（SE カテゴリは無効）。最終フレーム停止中に選択するとフリーズを解除してアイドルに戻します（再生はパッドをタップ） |
 
----
+<div style="page-break-before: always;"></div>
 
 ## 5. 再生操作
 
@@ -223,7 +223,7 @@
 
 同一パッドへの連打（デフォルト 100 ms 以内）は無視されます（設定で変更可）。
 
----
+<div style="page-break-before: always;"></div>
 
 ## 6. グローバル操作
 
@@ -266,7 +266,7 @@ MOVIE・BGM カテゴリの全再生中パッドを一時停止します（SE �
 
 - DISPLAY が **OFF** の状態でも動画・静止画パッドをトリガーできます（音声は通常通り再生）。DISPLAY を ON にすると映像が即座に表示されます
 
----
+<div style="page-break-before: always;"></div>
 
 ## 7. バンク（BANK）の使い方
 
@@ -312,7 +312,7 @@ MOVIE・BGM カテゴリの全再生中パッドを一時停止します（SE �
 | ペースト | バンク詳細設定およびバンク内 16 パッドの全設定を貼り付け |
 | 削除 | バンク詳細設定およびバンク内の全パッドを初期化（確認あり） |
 
----
+<div style="page-break-before: always;"></div>
 
 ## 8. ミキサー（MIXER）の使い方
 
@@ -371,7 +371,7 @@ MC やアナウンスの最中に、BGM・動画の音から **声の帯域（�
 - プロジェクトにはフェーダー位置のみ保存されます（ON / OFF 状態は保存されません）
 - v1.7 以前のプロジェクトを開くと、旧 BGM フェーダーの値が MOV/BGM に使われ、TALK は 0 になります
 
----
+<div style="page-break-before: always;"></div>
 
 ## 9. 動画ウィンドウ
 
@@ -393,7 +393,7 @@ DISPLAY ON 中に、何らかのトラブルで映像もスタンバイ画像も
 
 映像再生中にウィンドウの端をドラッグしてサイズを変更すると、一瞬白い背景が見えることがあります。映像エンジン（LibVLC）の D3D11 バッファ更新タイミングによるもので、仕様の範囲です。イベント本番中にウィンドウサイズを変更することは通常ないため、実用上の影響はありません。
 
----
+<div style="page-break-before: always;"></div>
 
 ## 10. スマートリロケート（自動ファイル再リンク）
 
@@ -428,7 +428,7 @@ DISPLAY ON 中に、何らかのトラブルで映像もスタンバイ画像も
 
 最終的に再リンクできなかったパッドは **赤点滅のボーダー** と **[未リンク] バッジ** で表示され、再生は無効になります。
 
----
+<div style="page-break-before: always;"></div>
 
 ## 11. 全体設定ダイアログ（`Ctrl+E`）
 
@@ -449,7 +449,7 @@ DISPLAY ON 中に、何らかのトラブルで映像もスタンバイ画像も
 
 **注意：** 言語・プリロード上限を変更して OK を押すと、再起動確認が表示されます。`Y` で即座にアプリを再起動します。
 
----
+<div style="page-break-before: always;"></div>
 
 ## 12. キーボードショートカット一覧
 
@@ -496,7 +496,7 @@ DISPLAY ON 中に、何らかのトラブルで映像もスタンバイ画像も
 | `Ctrl+Y` | やり直し |
 | `Ctrl+E` | 全体設定ダイアログを開く |
 
----
+<div style="page-break-before: always;"></div>
 
 ## 13. MIDIコントロール機能
 
@@ -648,7 +648,7 @@ MIDI キーボードの鍵盤に ikePon の機能を割り当てます。白鍵�
 - オクターブ補正中は `MIDI C2 (36) +1oct → パッド1` のように補正値も表示されます
 - 最後の受信から 5 秒で消えます
 
----
+<div style="page-break-before: always;"></div>
 
 ## 14. 更新履歴
 
@@ -689,7 +689,7 @@ MIDI キーボードの鍵盤に ikePon の機能を割り当てます。白鍵�
 | Project File | `.ikp` (JSON format) |
 | Settings File | `%APPDATA%\ikePon\settings.json` |
 
----
+<div style="page-break-before: always;"></div>
 
 ## 2. Screen Layout
 
@@ -705,7 +705,7 @@ The screen is divided into **5 areas**:
 | BANK | Upper right | Bank A–H selection buttons |
 | MIXER | Lower right | TALK / MOV/BGM / SE / MASTER faders |
 
----
+<div style="page-break-before: always;"></div>
 
 ## 3. Menu Operations
 
@@ -726,7 +726,7 @@ Project files (`.ikp`) store all pad file assignments, bank settings, and mixer 
 
 **Tip:** You can open `.ikp` files by dragging them onto the main window. You can also associate the `.ikp` extension with ikePon so that double-clicking an `.ikp` file launches the app and loads the project directly.
 
----
+<div style="page-break-before: always;"></div>
 
 ## 4. Pad Settings and Registration
 
@@ -841,7 +841,7 @@ The **after-play badge** (top-right) cycles through states when you tap the pad:
 | Cut Out | Stop immediately |
 | Pause/Resume | Pause or resume (SE not available). When selected on a frozen pad, clears the freeze and returns to idle (tap the pad to replay) |
 
----
+<div style="page-break-before: always;"></div>
 
 ## 5. Playback Operations
 
@@ -880,7 +880,7 @@ You can also **drag or scroll the time display** (bottom-left) to seek.
 
 Rapid re-triggering of the same pad (within 100 ms by default) is ignored. This duration can be changed in Settings.
 
----
+<div style="page-break-before: always;"></div>
 
 ## 6. Global Operations
 
@@ -923,7 +923,7 @@ Shows or hides the video window. Grays out for 1 second after use. Disabled when
 
 - You can trigger video/image pads even when DISPLAY is **OFF** (audio plays normally). Turning DISPLAY ON will immediately show the video.
 
----
+<div style="page-break-before: always;"></div>
 
 ## 7. Banks
 
@@ -969,7 +969,7 @@ Right-click a bank button and select **Details...**
 | Paste | Paste bank settings and all 16 pad settings |
 | Delete | Reset bank settings and all pads (with confirmation) |
 
----
+<div style="page-break-before: always;"></div>
 
 ## 8. Mixer
 
@@ -1028,7 +1028,7 @@ During MCs or announcements, TALK **reduces only the vocal range (approx. 600 Hz
 - Only the fader position is saved in the project (the ON / OFF state is not saved)
 - When opening a v1.7 or earlier project, the old BGM fader value is used for MOV/BGM and TALK is set to 0
 
----
+<div style="page-break-before: always;"></div>
 
 ## 9. Video Window
 
@@ -1050,7 +1050,7 @@ If the DISPLAY is ON but neither video nor a standby image is visible (black scr
 
 When dragging the window border to resize while video is playing, a brief white background may flash. This is caused by the video engine (LibVLC) D3D11 buffer update timing and is within expected behavior. Since window resizing is not typically performed during a live event, this has no practical impact.
 
----
+<div style="page-break-before: always;"></div>
 
 ## 10. Smart Relocate (Auto Re-link)
 
@@ -1085,7 +1085,7 @@ If files remain missing after auto-search, a dialog prompts you to **manually sp
 
 Pads that could not be re-linked are shown with a **red blinking border** and a **[Missing]** badge; playback is disabled.
 
----
+<div style="page-break-before: always;"></div>
 
 ## 11. Settings Dialog (`Ctrl+E`)
 
@@ -1106,7 +1106,7 @@ Pads that could not be re-linked are shown with a **red blinking border** and a 
 
 **Note:** If you change the Language or Preload Limit and press OK, a restart confirmation appears. Press `Y` to restart the app immediately.
 
----
+<div style="page-break-before: always;"></div>
 
 ## 12. Keyboard Shortcuts
 
@@ -1153,7 +1153,7 @@ Pads that could not be re-linked are shown with a **red blinking border** and a 
 | `Ctrl+Y` | Redo |
 | `Ctrl+E` | Open Settings dialog |
 
----
+<div style="page-break-before: always;"></div>
 
 ## 13. MIDI Control
 
@@ -1305,7 +1305,7 @@ The right end of the menu bar shows the incoming MIDI message and the function a
 - When an octave offset is active, it is also shown, e.g. `MIDI C2 (36) +1oct → Pad 1`
 - The display clears 5 seconds after the last message
 
----
+<div style="page-break-before: always;"></div>
 
 ## 14. Update History
 
