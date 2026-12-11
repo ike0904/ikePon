@@ -93,6 +93,7 @@ public partial class VFaderControl : UserControl
             _isTalkMode = value;
             MemGrid.Visibility   = value ? Visibility.Hidden : Visibility.Visible; // 高さは確保して他フェーダーと揃える
             TalkPanel.Visibility = value ? Visibility.Visible : Visibility.Collapsed;
+            FaderLabel.Visibility = value ? Visibility.Hidden : Visibility.Visible;  // ボタンに TALK 表記があるためラベルは非表示（高さは確保）
             FaderSlider.Width    = value ? 32 : 40;
             FaderSlider.Tag      = value ? 28.0 : 36.0;
             FaderSlider.Margin   = value ? new Thickness(0, 18, 0, 18) : new Thickness(0);  // 上下均等に縮めて中央寄せ
@@ -280,6 +281,7 @@ public partial class VFaderControl : UserControl
         double trackH   = h - ThumbHalf * 2;
         double trackTop = ThumbHalf + FaderSlider.Margin.Top;
         double cw       = ScaleCanvas.ActualWidth > 0 ? ScaleCanvas.ActualWidth : 24;
+        double tickLen  = _isTalkMode ? 4.5 : 9;  // TALK は他フェーダーの半分の長さ
 
         foreach (int m in ScaleMarkValues)
         {
@@ -289,7 +291,7 @@ public partial class VFaderControl : UserControl
 
             var line = new Line
             {
-                X1 = cw - 10, X2 = cw - 1,
+                X1 = cw - 1 - tickLen, X2 = cw - 1,
                 Y1 = y, Y2 = y,
                 Stroke = isZero ? BrushScaleWhite : BrushScaleGray,
                 StrokeThickness = isZero ? 2 : 1
