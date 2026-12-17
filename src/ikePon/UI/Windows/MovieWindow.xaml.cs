@@ -130,6 +130,10 @@ public partial class MovieWindow : Window
 
     public bool IsFullScreen => _isFullScreen;
     public bool IsFading     => _fadeTimer != null;
+
+    // 静止画を表示中（静止画は _fgStandbyImage に載せているため、フェードは画像の Opacity で行う）
+    private bool _imageShown;
+    private bool _fadingImage;
     public event Action<bool>? FullScreenChanged;
     // 動画がループ終端に達したとき（AfterPlayback=Loop）に発火。再起動はMainWindowが担う。
     public event Action? LoopEndReached;
@@ -339,6 +343,7 @@ public partial class MovieWindow : Window
         // VideoView は常に Visible（Collapsed にすると D3D11 スワップチェーンが再作成され白フラッシュが発生）
         // Stop() は呼ばない。直後の _mediaPlayer.Play(newMedia) が内部で旧メディアを停止する。
         // Task.Run(Stop) + Play() の並列実行による VLC 内部デッドロックを回避。
+        _imageShown          = false;
         StandbyImage.Source = null;
         if (_fgStandbyImage != null) _fgStandbyImage.Source = null;
         ShowFgStandby(1.0); // 黒画面で即時覆う（スタンバイ画像なし）
@@ -368,6 +373,7 @@ public partial class MovieWindow : Window
             SetStandbyImageOpacity(1.0);
             _afterPlayback = afterPlayback;
             _videoVisible  = true;
+            _imageShown    = true;
             Debug.WriteLine("[MW]   static image displayed");
             return;
         }
@@ -428,9 +434,20 @@ public partial class MovieWindow : Window
         _fadeDurationSec = Math.Max(durationSec, 0.01);
         _fadeStartTick   = Environment.TickCount64;
 
-        // _fgStandbyLayer を黒のみ（画像なし）で Opacity=0 から表示してフェードイン
-        if (_fgStandbyImage != null) _fgStandbyImage.Source = null;
-        ShowFgStandby(0.0);
+        _fadingImage = _imageShown;
+        if (_fadingImage)
+        {
+            // 静止画: 画像自体が _fgStandbyLayer 上にあるため、レイヤー（黒）は不透明のまま画像を 1→0 で消す
+            // （旧処理は画像を即消去してから黒を重ねていたため、背後の映像面が一瞬見えていた）
+            ShowFgStandby(1.0);
+            SetStandbyImageOpacity(1.0);
+        }
+        else
+        {
+            // _fgStandbyLayer を黒のみ（画像なし）で Opacity=0 から表示してフェードイン
+            if (_fgStandbyImage != null) _fgStandbyImage.Source = null;
+            ShowFgStandby(0.0);
+        }
 
         _fadeTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
         _fadeTimer.Tick += FadeTimer_Tick;
@@ -441,7 +458,10 @@ public partial class MovieWindow : Window
     {
         double elapsed  = (Environment.TickCount64 - _fadeStartTick) / 1000.0;
         double progress = elapsed / _fadeDurationSec;
-        SetFgStandbyOpacity(Math.Clamp(progress, 0.0, 1.0));
+        if (_fadingImage)
+            SetStandbyImageOpacity(1.0 - Math.Clamp(progress, 0.0, 1.0));
+        else
+            SetFgStandbyOpacity(Math.Clamp(progress, 0.0, 1.0));
 
         if (progress < 1.0) return;
 
@@ -451,6 +471,8 @@ public partial class MovieWindow : Window
         _fadeTimer = null;
 
         _videoVisible = false;
+        _imageShown   = false;
+        _fadingImage  = false;
 
         // スタンバイ画像をセット（_fgStandbyLayer は opacity=1 のまま即座に見える）
         LoadStandbyImage(_settings.MovieStandbyImagePath);
@@ -469,6 +491,7 @@ public partial class MovieWindow : Window
         _fadeTimer.Stop();
         _fadeTimer.Tick -= FadeTimer_Tick;
         _fadeTimer = null;
+        _fadingImage = false;
         SetFgStandbyOpacity(1.0);
         Debug.WriteLine("[MW] StopFadeTimer: interrupted");
     }
@@ -531,6 +554,7 @@ public partial class MovieWindow : Window
         StopStandbyFadeIn();
         _playSession++;
         _videoVisible = false;
+        _imageShown   = false;
         // VideoView は常に Visible（スワップチェーン維持）
         Task.Run(() => { try { _mediaPlayer.Stop(); } catch { } });
 

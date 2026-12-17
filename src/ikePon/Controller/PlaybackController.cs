@@ -14,8 +14,16 @@ public sealed class PlaybackController
     private readonly AppSettings _settings;
     private readonly FileGainDatabase _gainDb;
 
-    // カテゴリごとに現在再生中のパッドインデックス（-1=なし）
-    private readonly int[] _activePad = [-1, -1, -1]; // [BGM, SE, Movie]
+    // 排他スロットごとに現在再生中のパッドインデックス（-1=なし）
+    // MOV と BGM は同じスロット（同時に鳴らさない）。PIC は音声を持たないため BGM と共存できる
+    private readonly int[] _activePad = [-1, -1, -1]; // [MOV/BGM, SE, PIC]
+
+    private static int SlotOf(AudioCategory cat) => cat switch
+    {
+        AudioCategory.SE      => 1,
+        AudioCategory.Picture => 2,
+        _                     => 0 // BGM / Movie
+    };
 
     // インターロック: 前回トリガー時刻 [bank, pad]
     private readonly long[,] _lastTick = new long[ProjectData.BankCount, BankData.PadCount];
@@ -51,7 +59,10 @@ public sealed class PlaybackController
 
         // カテゴリ設定を先に更新（同期）
         for (int p = 0; p < BankData.PadCount; p++)
+        {
+            bank.Pads[p].NormalizeCategory();
             _engine.SetPadCategory(bankIndex, p, bank.Pads[p].Category);
+        }
 
         bool isActive = bankIndex == _engine.ActiveBank;
         if (isActive)
@@ -121,9 +132,9 @@ public sealed class PlaybackController
             return;
         }
 
-        int catIdx = (int)pad.Category;
+        int catIdx = SlotOf(pad.Category);
 
-        // 同カテゴリの別パッドが再生中/フェードアウト中なら即座に停止
+        // 同スロット（MOV/BGM は共通）の別パッドが再生中/フェードアウト中なら即座に停止
         int prev = _activePad[catIdx];
         if (prev >= 0 && prev != padIndex)
         {
@@ -131,15 +142,8 @@ public sealed class PlaybackController
             prevSrc.StopImmediate();
         }
 
-        // _activePad 管理外でフェードアウト中の同カテゴリパッドも即座に停止
-        for (int p = 0; p < BankData.PadCount; p++)
-        {
-            if (p == padIndex) continue;
-            var ps = _engine.GetSource(bank, p);
-            if (ps.State == PadPlayState.FadingOut &&
-                (int)(_project!.Banks[bank].Pads[p].Category) == catIdx)
-                ps.StopImmediate();
-        }
+        // _activePad 管理外でフェードアウト中の同スロットパッドも即座に停止
+        StopFadingInSlot(bank, padIndex, catIdx);
 
         _activePad[catIdx] = padIndex;
 
@@ -278,22 +282,27 @@ public sealed class PlaybackController
         if (now - _lastTick[bank, padIndex] < (long)_settings.InterLockMs) return false;
         _lastTick[bank, padIndex] = now;
 
-        int catIdx = (int)AudioCategory.Movie;
+        int catIdx = SlotOf(AudioCategory.Movie); // BGM と共通スロット → 再生中の BGM も停止
         int prev   = _activePad[catIdx];
         if (prev >= 0 && prev != padIndex)
             _engine.GetSource(bank, prev).StopImmediate();
 
-        for (int p = 0; p < BankData.PadCount; p++)
-        {
-            if (p == padIndex) continue;
-            var ps = _engine.GetSource(bank, p);
-            if (ps.State == PadPlayState.FadingOut &&
-                (int)(_project!.Banks[bank].Pads[p].Category) == catIdx)
-                ps.StopImmediate();
-        }
+        StopFadingInSlot(bank, padIndex, catIdx);
 
         _activePad[catIdx] = padIndex;
         return true;
+    }
+
+    private void StopFadingInSlot(int bank, int exceptPad, int slot)
+    {
+        for (int p = 0; p < BankData.PadCount; p++)
+        {
+            if (p == exceptPad) continue;
+            var ps = _engine.GetSource(bank, p);
+            if (ps.State == PadPlayState.FadingOut &&
+                SlotOf(_project!.Banks[bank].Pads[p].Category) == slot)
+                ps.StopImmediate();
+        }
     }
 
     public void StopMovieAudioPads()
@@ -307,7 +316,7 @@ public sealed class PlaybackController
                 _project.Banks[bank].Pads[p].Category == AudioCategory.Movie)
             {
                 src.StopImmediate();
-                _activePad[(int)AudioCategory.Movie] = -1;
+                _activePad[SlotOf(AudioCategory.Movie)] = -1;
             }
         }
     }
