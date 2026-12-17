@@ -485,6 +485,15 @@ public partial class MovieWindow : Window
         Logger.Log("[MW] FadeOut complete");
     }
 
+    /// <summary>映像フェードアウト中なら、残りを飛ばして即座にフェード完了状態（スタンバイ表示）にする。</summary>
+    public void CompleteFade()
+    {
+        if (_fadeTimer == null) return;
+        Logger.Log("[MW] CompleteFade: finishing fade immediately");
+        _fadeStartTick = Environment.TickCount64 - (long)(_fadeDurationSec * 1000) - 1;
+        FadeTimer_Tick(null, EventArgs.Empty);
+    }
+
     private void StopFadeTimer()
     {
         if (_fadeTimer == null) return;

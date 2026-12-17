@@ -1619,8 +1619,9 @@ public partial class MainWindow : Window
 
         if (movieWasActive && _playback.GetPadState(padIndex) == PadPlayState.Playing)
         {
-            // MOV の音声は TriggerPad 内で停止済み。映像も停止してスタンバイへ
-            Logger.Log($"[MW] BGM pad={padIndex} started: stopping movie video");
+            // MOV の音声は TriggerPad 内で停止済み（フェードアウト中の音声も即停止）。映像も停止してスタンバイへ
+            bool movieFading = IsMovieVideoFading();
+            Logger.Log($"[MW] BGM pad={padIndex} started: stopping movie video (fading={movieFading})");
             ++_movieLoopSession;
             _currentMoviePadIndex    = -1;
             _pendingAudioPadIndex    = -1;
@@ -1628,7 +1629,8 @@ public partial class MainWindow : Window
             _videoBufferingPadIndex  = -1;
             _movieSecPaused = false;
             _movieSecTick   = -1;
-            _movieCtrl.StopVideo();
+            if (movieFading) _movieCtrl.CompleteFade(); // フェードアウトを即座に終える
+            else             _movieCtrl.StopVideo();
         }
 
         if (!isMoviePad) return;
@@ -1671,18 +1673,20 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>MOV パッドが再生中・一時停止中・映像待ち・最終フレーム静止中なら true（フェードアウト中は除く）。</summary>
+    /// <summary>MOV パッドが再生中・一時停止中・フェードアウト中・映像待ち・最終フレーム静止中なら true。</summary>
     private bool IsMovieSlotBusy()
     {
-        if (_freezeLastFramePadIndex >= 0 || _pendingAudioPadIndex >= 0) return true;
+        if (_freezeLastFramePadIndex >= 0 || _pendingAudioPadIndex >= 0 || IsMovieVideoFading()) return true;
         for (int i = 0; i < BankData.PadCount; i++)
         {
-            var st = _playback.GetPadState(i);
-            if (st != PadPlayState.Playing && st != PadPlayState.Paused) continue;
+            if (_playback.GetPadState(i) == PadPlayState.Idle) continue;
             if (_playback.GetPadSettings(i)?.Category == AudioCategory.Movie) return true;
         }
         return false;
     }
+
+    /// <summary>映像ウィンドウが MOV（静止画ではない）のフェードアウト中なら true。</summary>
+    private bool IsMovieVideoFading() => _movieCtrl.IsFading && _imageFadingPadIndex < 0;
 
     private void PastePadSettings(int padIndex)
     {
