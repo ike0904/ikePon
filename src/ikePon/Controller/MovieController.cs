@@ -159,6 +159,11 @@ public sealed class MovieController : IDisposable
         _window?.FadeVideo(durationSec);
     }
 
+    public void CompleteFade()
+    {
+        _window?.CompleteFade();
+    }
+
     public void PanicFade(double durationSec)
     {
         _window?.FadeVideo(durationSec);
