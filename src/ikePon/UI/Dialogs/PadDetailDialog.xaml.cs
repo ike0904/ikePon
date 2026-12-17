@@ -99,9 +99,10 @@ public partial class PadDetailDialog : Window
     {
         CbCategory.SelectedIndex = _padSettings.Category switch
         {
-            AudioCategory.Movie => 0,
-            AudioCategory.BGM   => 1,
-            _                   => 2
+            AudioCategory.Movie   => 0,
+            AudioCategory.BGM     => 1,
+            AudioCategory.Picture => 3,
+            _                     => 2
         };
 
         CbAfterPlayback.SelectedIndex = _padSettings.AfterPlayback switch
@@ -146,6 +147,8 @@ public partial class PadDetailDialog : Window
         if (string.IsNullOrEmpty(_padSettings.FilePath)) return;
         if (!ImageExts.Contains(Path.GetExtension(_padSettings.FilePath))) return;
 
+        CbCatPicture.IsEnabled   = true;
+        CbCategory.SelectedIndex = 3; // PICTURE 固定
         CbCategory.IsEnabled = false;
         CbCategory.Opacity   = 0.4;
 
@@ -207,12 +210,7 @@ public partial class PadDetailDialog : Window
 
     private void BtnOk_Click(object sender, RoutedEventArgs e)
     {
-        var cat = CbCategory.SelectedIndex switch
-        {
-            0 => AudioCategory.Movie,
-            1 => AudioCategory.BGM,
-            _ => AudioCategory.SE
-        };
+        var cat = SelectedCategory();
 
         if (!TryParseGainInt(TbPadGain.Text, out int padGainInt))
         { ShowError(TbPadGain, L.S("Str_Dlg_Pad_GainError")); return; }
@@ -283,9 +281,9 @@ public partial class PadDetailDialog : Window
     private void UpdateAfterPlaybackItemStates()
     {
         if (CbAfterFreeze == null || CbAfterLoop == null) return;
-        var cat = CbCategory.SelectedIndex switch { 0 => AudioCategory.Movie, 1 => AudioCategory.BGM, _ => AudioCategory.SE };
+        var cat = SelectedCategory();
         CbAfterFreeze.IsEnabled = (cat == AudioCategory.Movie);
-        CbAfterLoop.IsEnabled   = (cat != AudioCategory.SE);
+        CbAfterLoop.IsEnabled   = (cat != AudioCategory.SE && cat != AudioCategory.Picture);
 
         if (!CbAfterFreeze.IsEnabled && CbAfterPlayback.SelectedIndex == 1)
             CbAfterPlayback.SelectedIndex = 0;
@@ -293,13 +291,23 @@ public partial class PadDetailDialog : Window
             CbAfterPlayback.SelectedIndex = 0;
     }
 
+    private AudioCategory SelectedCategory() => CbCategory.SelectedIndex switch
+    {
+        0 => AudioCategory.Movie,
+        1 => AudioCategory.BGM,
+        3 => AudioCategory.Picture,
+        _ => AudioCategory.SE
+    };
+
     private void UpdateTapBehaviorState()
     {
         if (CbTapBehavior == null || CbTapPauseResume == null) return;
-        bool isSE = CbCategory.SelectedIndex == 2;
+        bool isSE  = CbCategory.SelectedIndex == 2;
+        bool isPic = CbCategory.SelectedIndex == 3;
         TapBehaviorRow.IsEnabled = !isSE;
         TapBehaviorRow.Opacity   = isSE ? 0.4 : 1.0;
-        if (isSE && CbTapBehavior.SelectedIndex == 2)
+        CbTapPauseResume.IsEnabled = !isSE && !isPic; // 静止画は一時停止なし
+        if ((isSE || isPic) && CbTapBehavior.SelectedIndex == 2)
             CbTapBehavior.SelectedIndex = 0;
     }
 
@@ -556,8 +564,12 @@ public partial class PadDetailDialog : Window
         if (file == null) return;
 
         TbFilePath.Text = file;
-        // 動画・画像ファイルは自動的に MOV カテゴリに設定
-        if (VideoImageExts.Contains(Path.GetExtension(file)))
+        // 静止画は PIC、動画は MOV カテゴリに自動設定（静止画以外で PIC が選ばれていれば MOV に戻す）
+        bool isImage = PadSettings.IsImagePath(file);
+        CbCatPicture.IsEnabled = isImage;
+        if (isImage)
+            CbCategory.SelectedIndex = 3; // PICTURE
+        else if (VideoImageExts.Contains(Path.GetExtension(file)) || CbCategory.SelectedIndex == 3)
             CbCategory.SelectedIndex = 0; // MOVIE
         if (string.IsNullOrWhiteSpace(TbDisplayName.Text))
             TbDisplayName.Text = Path.GetFileNameWithoutExtension(file);

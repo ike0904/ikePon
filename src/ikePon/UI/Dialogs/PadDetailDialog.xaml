@@ -167,6 +167,7 @@
                 <ComboBoxItem Content="MOVIE"/>
                 <ComboBoxItem Content="BGM"/>
                 <ComboBoxItem Content="SE"/>
+                <ComboBoxItem x:Name="CbCatPicture" Content="PICTURE" IsEnabled="False"/>
             </ComboBox>
         </Grid>
 

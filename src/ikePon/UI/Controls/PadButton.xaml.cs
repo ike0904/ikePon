@@ -620,14 +620,15 @@ public partial class PadButton : UserControl
             CategoryLabel.Text = settings.Category switch
             {
                 AudioCategory.BGM   => "BGM",
-                AudioCategory.SE    => "SE",
-                _                   => "MOV"
+                AudioCategory.SE      => "SE",
+                AudioCategory.Picture => "PIC",
+                _                     => "MOV"
             };
             CategoryLabel.Foreground = settings.Category switch
             {
                 AudioCategory.BGM   => BrushCatBgm,
                 AudioCategory.SE    => BrushCatSe,
-                _                   => BrushCatMovie
+                _                   => BrushCatMovie // MOV・PIC 共通
             };
 
             if (_padBgColor != settings.PadBackgroundColor)

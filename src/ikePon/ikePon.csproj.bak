@@ -8,13 +8,16 @@
     <UseWPF>true</UseWPF>
     <PlatformTarget>x64</PlatformTarget>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <Version>1.3.0</Version>
+    <Version>1.8.0</Version>
     <AssemblyName>ikePon</AssemblyName>
     <ApplicationIcon>Assets\ikepon_icon.ico</ApplicationIcon>
     <PublishSingleFile>true</PublishSingleFile>
     <SelfContained>false</SelfContained>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+    <OutputPath>..\..\dist\</OutputPath>
+    <PublishDir>..\..\dist\</PublishDir>
   </PropertyGroup>
 
   <ItemGroup>
@@ -27,21 +30,37 @@
   </ItemGroup>
 
 
+  <!-- ビルド後: dist\ と bin\ 内の win-x86 libvlc を削除 -->
   <Target Name="RemoveX86LibVLC" AfterTargets="Build">
+    <RemoveDir Directories="$(OutputPath)libvlc\win-x86" />
     <RemoveDir Directories="$(ProjectDir)bin\$(Configuration)\$(TargetFramework)\libvlc\win-x86" />
   </Target>
 
+  <!-- publish後: dist\ 内の win-x86 libvlc を削除 -->
   <Target Name="RemoveX86LibVLCPublish" AfterTargets="Publish">
     <RemoveDir Directories="$(PublishDir)libvlc\win-x86" />
   </Target>
 
-  <!-- Release publish後: bin\Release\net9.0-windows 直下の loose ファイルと libvlc を削除 -->
-  <Target Name="CleanReleaseOutputDir" AfterTargets="Publish" Condition="'$(Configuration)' == 'Release'">
+  <!-- Release publish後: bin\ の中間ファイルを削除 -->
+  <Target Name="CleanIntermediateAfterPublish" AfterTargets="Publish" Condition="'$(Configuration)' == 'Release'">
     <ItemGroup>
       <_LooseOutputFiles Include="$(ProjectDir)bin\$(Configuration)\$(TargetFramework)\*.*" />
     </ItemGroup>
     <Delete Files="@(_LooseOutputFiles)" />
     <RemoveDir Directories="$(ProjectDir)bin\$(Configuration)\$(TargetFramework)\libvlc" />
+  </Target>
+
+  <!-- Release publish後: 不要ファイルを dist\ から削除 -->
+  <!-- 残すもの: ikePon.exe / ikePon.dll / ikePon.runtimeconfig.json / libvlc\ / ikePon_manual.pdf -->
+  <!-- ikePon.deps.json は single-file バンドル内に埋め込み済みのため不要 -->
+  <Target Name="CleanBundledDllsAfterPublish" AfterTargets="Publish" Condition="'$(Configuration)' == 'Release'">
+    <ItemGroup>
+      <_BundledDlls Include="$(PublishDir)*.dll" Exclude="$(PublishDir)ikePon.dll" />
+      <_PdbFiles    Include="$(PublishDir)*.pdb" />
+      <_DepsFiles   Include="$(PublishDir)*.deps.json" />
+    </ItemGroup>
+    <Delete Files="@(_BundledDlls);@(_PdbFiles);@(_DepsFiles)" />
+    <Message Text="[CleanBundledDlls] Removed bundled DLLs, PDB, and deps.json from $(PublishDir)" Importance="high" />
   </Target>
 
 </Project>

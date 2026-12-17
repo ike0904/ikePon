@@ -57,6 +57,9 @@ public class ProjectData
                 if (!doc.RootElement.TryGetProperty(nameof(MixerLayout), out _))
                     data.MixerLayout = 0;
             data.MigrateMixerLayout();
+            foreach (var bank in data.Banks)
+                foreach (var pad in bank.Pads)
+                    pad.NormalizeCategory(); // 旧版で MOV として保存された静止画パッドを PIC へ
             return data;
         }
         catch { return null; }
