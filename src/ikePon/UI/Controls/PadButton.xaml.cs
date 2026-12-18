@@ -564,6 +564,14 @@ public partial class PadButton : UserControl
         }
     }
 
+    // 枠の太さを変えても中身の位置・大きさが変わらないよう、太くなった分は外側（BorderRoot の Margin）に広げる
+    private const double BorderOuterSpace = 3.5; // Margin + 通常時の枠（2 + 1.5）
+    private void SetBorderThickness(Thickness t)
+    {
+        BorderRoot.BorderThickness = t;
+        BorderRoot.Margin = new Thickness(BorderOuterSpace - t.Left);
+    }
+
     public void SetKey(string label) => KeyLabel.Text = label;
 
     public void UpdateState(PadPlayState state, float progress, PadSettings? settings, float fadeGain = 1f, float totalSec = 0f, bool imageDisplaying = false, float imageFadeGain = -1f, bool isMissing = false, bool isPreparingVideo = false)
@@ -678,7 +686,7 @@ public partial class PadButton : UserControl
         {
             // 動画バッファリング中: グレーボーダー（準備中）
             BorderRoot.BorderBrush     = BrushBorderNormal;
-            BorderRoot.BorderThickness = new Thickness(1.5);
+            SetBorderThickness(new Thickness(1.5));
             FileNameLabel.Foreground   = BrushTextNormal;
             KeyLabel.Foreground        = BrushKeyGray;
             KeyBadge.BorderBrush       = BrushKeyGray;
@@ -687,7 +695,7 @@ public partial class PadButton : UserControl
         {
             // 未リンク: 赤点滅
             BorderRoot.BorderBrush     = newBlinkPhase ? BrushBorderMissing : BrushBorderNormal;
-            BorderRoot.BorderThickness = newBlinkPhase ? new Thickness(2.5) : new Thickness(1.5);
+            SetBorderThickness(newBlinkPhase ? new Thickness(2.5) : new Thickness(1.5));
             FileNameLabel.Foreground   = BrushTextNormal;
             KeyLabel.Foreground        = BrushKeyGray;
             KeyBadge.BorderBrush       = BrushKeyGray;
@@ -698,7 +706,7 @@ public partial class PadButton : UserControl
             float g = Math.Clamp(imageFadeGain, 0f, 1f);
             byte br = Lerp(0x55, 0xFF, g); byte bg2 = Lerp(0x55, 0xD7, g); byte bb = Lerp(0x55, 0x00, g);
             BorderRoot.BorderBrush = new SolidColorBrush(Color.FromRgb(br, bg2, bb));
-            BorderRoot.BorderThickness = new Thickness(2.5);
+            SetBorderThickness(new Thickness(2.5));
             FileNameLabel.Foreground = BrushTextNormal;
             KeyLabel.Foreground  = BrushKeyGray;
             KeyBadge.BorderBrush = BrushKeyGray;
@@ -707,7 +715,7 @@ public partial class PadButton : UserControl
         {
             // 静止画表示中: 黄色ボーダー
             BorderRoot.BorderBrush = BrushBorderPlay;
-            BorderRoot.BorderThickness = new Thickness(2.5);
+            SetBorderThickness(new Thickness(2.5));
             FileNameLabel.Foreground = BrushTextNormal;
             KeyLabel.Foreground  = BrushKeyGray;
             KeyBadge.BorderBrush = BrushKeyGray;
@@ -717,7 +725,7 @@ public partial class PadButton : UserControl
             float g = Math.Clamp(fadeGain, 0f, 1f);
             byte br = Lerp(0x55, 0xFF, g); byte bg2 = Lerp(0x55, 0xD7, g); byte bb = Lerp(0x55, 0x00, g);
             BorderRoot.BorderBrush = new SolidColorBrush(Color.FromRgb(br, bg2, bb));
-            BorderRoot.BorderThickness = new Thickness(2.5);
+            SetBorderThickness(new Thickness(2.5));
             FileNameLabel.Foreground = BrushTextNormal;
             KeyLabel.Foreground  = BrushKeyGray;
             KeyBadge.BorderBrush = BrushKeyGray;
@@ -731,7 +739,7 @@ public partial class PadButton : UserControl
             byte bg2 = Lerp(0x55, 0xD7, gain);
             byte bb = Lerp(0x55, 0x00, gain);
             BorderRoot.BorderBrush     = new SolidColorBrush(Color.FromRgb(br, bg2, bb));
-            BorderRoot.BorderThickness = new Thickness(2.5);
+            SetBorderThickness(new Thickness(2.5));
             FileNameLabel.Foreground   = BrushTextNormal;
             KeyLabel.Foreground        = BrushKeyGray;
             KeyBadge.BorderBrush       = BrushKeyGray;
@@ -739,7 +747,7 @@ public partial class PadButton : UserControl
         else
         {
             BorderRoot.BorderBrush = playing ? BrushBorderPlay : BrushBorderNormal;
-            BorderRoot.BorderThickness = playing ? new Thickness(2.5) : new Thickness(1.5);
+            SetBorderThickness(playing ? new Thickness(2.5) : new Thickness(1.5));
             FileNameLabel.Foreground = BrushTextNormal;
             KeyLabel.Foreground  = BrushKeyGray;
             KeyBadge.BorderBrush = BrushKeyGray;
@@ -818,7 +826,7 @@ public partial class PadButton : UserControl
         ContentBg.Background = BrushPadDefault;
         DeadZone.Background = BrushPadDefault;
         BorderRoot.BorderBrush = BrushBorderNormal;
-        BorderRoot.BorderThickness = new Thickness(1.5);
+        SetBorderThickness(new Thickness(1.5));
         FileNameLabel.Text = "---";
         FileNameLabel.Foreground = BrushTextNormal;
         KeyLabel.Foreground  = BrushKeyGray;

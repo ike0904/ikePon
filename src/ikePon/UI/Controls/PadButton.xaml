@@ -25,7 +25,7 @@
     <Border x:Name="BorderRoot"
             Background="#3C3C3C"
             BorderBrush="#555555"
-            BorderThickness="2"
+            BorderThickness="1.5"
             CornerRadius="4"
             Margin="2">
         <Grid>
