@@ -597,13 +597,13 @@ MIDI キーボードの鍵盤に ikePon の機能を割り当てます。白鍵�
 
 #### オクターブ補正
 
-鍵盤によって、同じ位置の鍵でも送られる音の高さ（オクターブ）が違います。**一番左の鍵を押して、メニューバー右端の MIDI モニターに `→ パッド1` と表示されるように**、設定ダイアログの「オクターブ補正」を合わせてください。
+鍵盤によって、同じ位置の鍵でも送られる音の高さ（オクターブ）が違います。**下の表の「パッド 1 にする鍵」を押して、メニューバー右端の MIDI モニターに `→ パッド1` と表示されるように**、設定ダイアログの「オクターブ補正」を合わせてください。
 
-| 鍵盤の例 | 一番左の鍵が送る音 | オクターブ補正 |
-|:---|:---|:---|
-| 25 鍵（C3〜C5） | C3 | 0 |
-| 49 鍵（C2〜C6） | C2 | +1 |
-| 61 鍵（C2〜C7） | C2 | 0（左の 1 オクターブは未使用） |
+| 鍵盤の例 | パッド 1 にする鍵 | オクターブ補正 |
+|:---|:-------|:---|
+| 25 鍵（C3〜C5） | 一番左の鍵（C3） | 0 |
+| 49 鍵（C2〜C6） | 一番左の鍵（C2） | +1 |
+| 61 鍵（C2〜C7） | 左から 2 つ目の C（C3）<br>※左の 1 オクターブは使いません | 0 |
 
 > **ヒント：** 鍵盤本体のオクターブボタンでずらしても同じ効果がありますが、本番中に誤って押してしまうことのないよう、ikePon 側の「オクターブ補正」で合わせておくのがおすすめです。
 
@@ -1235,13 +1235,13 @@ ikePon functions are assigned to the keys of a MIDI keyboard. White keys trigger
 
 #### Octave Offset
 
-Depending on the keyboard, the same key position may send a different octave. **Press the leftmost key and adjust "Octave Offset" in the Settings dialog until the MIDI monitor at the right end of the menu bar shows `→ Pad 1`.**
+Depending on the keyboard, the same key position may send a different octave. **Press the "Key for Pad 1" in the table below and adjust "Octave Offset" in the Settings dialog until the MIDI monitor at the right end of the menu bar shows `→ Pad 1`.**
 
-| Keyboard Example | Note Sent by Leftmost Key | Octave Offset |
-|:---|:---|:---|
-| 25 keys (C3–C5) | C3 | 0 |
-| 49 keys (C2–C6) | C2 | +1 |
-| 61 keys (C2–C7) | C2 | 0 (lowest octave unused) |
+| Keyboard Example | Key for Pad 1 | Octave Offset |
+|:---|:-------|:---|
+| 25 keys (C3–C5) | Leftmost key (C3) | 0 |
+| 49 keys (C2–C6) | Leftmost key (C2) | +1 |
+| 61 keys (C2–C7) | Second C from the left (C3)<br>* The lowest octave is not used | 0 |
 
 > **Tip:** The keyboard's own octave buttons have the same effect, but we recommend using ikePon's "Octave Offset" so the setting can't be changed by an accidental button press during a show.
 
