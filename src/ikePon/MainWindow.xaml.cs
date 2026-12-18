@@ -1256,7 +1256,7 @@ public partial class MainWindow : Window
                     _currentMoviePadIndex = -1; // フェード開始時にクリア: FreezeLastFrame が再起動しないよう防止
                     _movieSecPaused = false;    // 一時停止状態を強制解除（フェード後に黄色点滅が残らないようにする）
                     _movieSecTick = -1;
-                    ++_movieLoopSession;
+                    CancelVideoLoop();
                     _movieCtrl.FadeVideo(_settings.LongFadeDuration);
                     if (duringPauseAll)
                         Dispatcher.InvokeAsync(CheckReleasePauseAll, System.Windows.Threading.DispatcherPriority.Background);
@@ -1282,7 +1282,7 @@ public partial class MainWindow : Window
                     _freezeLastFramePadIndex = -1;
                     _movieSecPaused = false;
                     _movieSecTick = -1;
-                    ++_movieLoopSession;
+                    CancelVideoLoop();
                     _movieCtrl.StopVideo();
                 }
                 else
@@ -1313,7 +1313,7 @@ public partial class MainWindow : Window
                     _freezeLastFramePadIndex = -1;
                     _movieSecPaused = false;
                     _movieSecTick = -1;
-                    ++_movieLoopSession;
+                    CancelVideoLoop();
                     _currentMoviePadIndex = -1;
                     _pendingAudioPadIndex = -1;
                     _movieCtrl.StopVideo();
@@ -1442,6 +1442,8 @@ public partial class MainWindow : Window
         t.Tick += (_, _) =>
         {
             t.Stop();
+            // 停止・別パッド再生などでループがキャンセルされた（CancelVideoLoop）→ 再起動しない
+            if (_videoLoopingPadIndex != capturedPad) return;
             // _videoLoopingPadIndex は通常ループ時は VideoShown まで保持（黄色枠維持）
 
             bool displayOn      = _movieCtrl.DisplayActive;
@@ -1524,7 +1526,7 @@ public partial class MainWindow : Window
             {
                 // 新規表示の前に同カテゴリの音声再生を停止（音声→静止画の順で操作したとき）
                 _playback.StopMovieAudioPads();
-                ++_movieLoopSession; _currentMoviePadIndex = -1; // 動画ループ再起動をキャンセル
+                CancelVideoLoop(); _currentMoviePadIndex = -1; // 動画ループ再起動をキャンセル
                 _freezeLastFramePadIndex = -1; // MOV の最終フレーム静止も PIC で置き換える
                 _pendingAudioPadIndex    = -1;
                 _currentVideoIsPic       = false;
@@ -1576,7 +1578,7 @@ public partial class MainWindow : Window
         if (_freezeLastFramePadIndex == padIndex && !fadeOut && !stopImmediate)
         {
             _freezeLastFramePadIndex = -1;
-            ++_movieLoopSession;
+            CancelVideoLoop();
             _currentMoviePadIndex = -1;
             _pendingAudioPadIndex = -1;
             if (pad?.TapBehavior == TapBehavior.FadeOut)
@@ -1598,7 +1600,7 @@ public partial class MainWindow : Window
             _pendingAudioLoopStartSec = pad.LoopStartSec;
             _pendingAudioShouldLoop   = pad.AfterPlayback == AfterPlaybackBehavior.Loop;
             _freezeLastFramePadIndex  = -1;
-            ++_movieLoopSession; _currentMoviePadIndex = padIndex;
+            CancelVideoLoop(); _currentMoviePadIndex = padIndex;
             _currentVideoIsPic = pad.Category == AudioCategory.Picture;
             if (_movieCtrl.DisplayActive)
             {
@@ -1631,7 +1633,7 @@ public partial class MainWindow : Window
             // MOV の音声は TriggerPad 内で停止済み（フェードアウト中の音声も即停止）。映像も停止してスタンバイへ
             bool movieFading = IsMovieVideoFading();
             Logger.Log($"[MW] BGM pad={padIndex} started: stopping movie video (fading={movieFading})");
-            ++_movieLoopSession;
+            CancelVideoLoop();
             _currentMoviePadIndex    = -1;
             _pendingAudioPadIndex    = -1;
             _freezeLastFramePadIndex = -1;
@@ -1646,14 +1648,14 @@ public partial class MainWindow : Window
 
         if (stopImmediate)
         {
-            ++_movieLoopSession; _currentMoviePadIndex = -1;
+            CancelVideoLoop(); _currentMoviePadIndex = -1;
             _pendingAudioPadIndex = -1;
             _movieCtrl.StopVideo();
             _imageDisplayingPadIndex = -1;
         }
         else if (fadeOut)
         {
-            ++_movieLoopSession;
+            CancelVideoLoop();
             _currentMoviePadIndex = -1; // フェード開始時にクリア: FreezeLastFrame が再起動しないよう防止
             _pendingAudioPadIndex = -1;
             _movieSecPaused = false;    // 一時停止状態を強制解除
@@ -1672,7 +1674,7 @@ public partial class MainWindow : Window
         {
             // 同パッド再押し → 音声停止済み → 映像も同様に停止（TapBehavior準拠）
             bool cutOut = pad?.TapBehavior == TapBehavior.CutOut;
-            ++_movieLoopSession; _currentMoviePadIndex = -1;
+            CancelVideoLoop(); _currentMoviePadIndex = -1;
             _pendingAudioPadIndex = -1;
             if (cutOut)
                 _movieCtrl.StopVideo();
@@ -1680,6 +1682,17 @@ public partial class MainWindow : Window
                 _movieCtrl.FadeVideo(_settings.LongFadeDuration);
             _imageDisplayingPadIndex = -1;
         }
+    }
+
+    /// <summary>動画の音声がまだ始まっていない区間（新規再生の初回フレーム待ち・ループ間の黒画面）なら true。
+    /// この間は音声が Idle のため、ALL CUT / ALL FADE の「再生中なし」判定から漏れないようにする。</summary>
+    private bool IsVideoStarting() => _pendingAudioPadIndex >= 0 || _videoLoopingPadIndex >= 0;
+
+    /// <summary>動画ループ再起動（300ms 黒画面後の再開）をキャンセルし、ループ中の黄色枠維持も解除する。</summary>
+    private void CancelVideoLoop()
+    {
+        ++_movieLoopSession;
+        _videoLoopingPadIndex = -1;
     }
 
     /// <summary>MOV パッドが再生中・一時停止中・フェードアウト中・映像待ち・最終フレーム静止中なら true。</summary>
@@ -2465,7 +2478,7 @@ public partial class MainWindow : Window
 
     private void ExecuteAllFade()
     {
-        if (!_playback.HasAnyPlaying() && _imageDisplayingPadIndex < 0 && _freezeLastFramePadIndex < 0) return;
+        if (!_playback.HasAnyPlaying() && _imageDisplayingPadIndex < 0 && _freezeLastFramePadIndex < 0 && !IsVideoStarting()) return;
 
         _fadeCutBd ??= FadeCutButton.Template.FindName("FadeCutBd", FadeCutButton) as System.Windows.Controls.Border;
         if (_fadeCutBd != null)
@@ -2496,7 +2509,8 @@ public partial class MainWindow : Window
             _imageFadeDuration   = _settings.LongFadeDuration;
         }
         _imageDisplayingPadIndex = -1;
-        ++_movieLoopSession; // ALL FADE中にループ再起動が始まらないようキャンセル
+        CancelVideoLoop(); // ALL FADE中にループ再起動が始まらないようキャンセル
+        _pendingAudioPadIndex = -1; // 映像の初回フレーム待ちの音声開始もキャンセル
         _playback.PanicFadeAll();
         if (allFadeWasPaused)
         {
@@ -2518,7 +2532,8 @@ public partial class MainWindow : Window
 
     private void ExecutePanic()
     {
-        if (!_playback.HasAnyPlaying() && _imageDisplayingPadIndex < 0 && _freezeLastFramePadIndex < 0 && !_movieCtrl.IsFading) return;
+        if (!_playback.HasAnyPlaying() && _imageDisplayingPadIndex < 0 && _freezeLastFramePadIndex < 0 && !_movieCtrl.IsFading
+            && !IsVideoStarting()) return;
 
         _panicBd ??= PanicButton.Template.FindName("Bd", PanicButton) as System.Windows.Controls.Border;
         if (_panicBd != null)
@@ -2550,7 +2565,7 @@ public partial class MainWindow : Window
         _imageDisplayingPadIndex = -1;
         _imageFadingPadIndex = -1;
         _freezeLastFramePadIndex = -1; // FreezeLastFrame フリーズ状態を解除
-        ++_movieLoopSession; _currentMoviePadIndex = -1; // ループ再起動キャンセル
+        CancelVideoLoop(); _currentMoviePadIndex = -1; _pendingAudioPadIndex = -1; // ループ再起動・映像待ちの音声開始をキャンセル
         _movieSecPaused = false;       // 一時停止状態を強制解除（ALL CUT後に続行しないよう）
         _movieSecTick = -1;
         _playback.PanicStopAll();
@@ -2602,7 +2617,7 @@ public partial class MainWindow : Window
             SetInfo2(L.S("Str_Info_SwitchPlaying"));
             return;
         }
-        ++_movieLoopSession; _currentMoviePadIndex = -1; // ループ再起動キャンセル
+        CancelVideoLoop(); _currentMoviePadIndex = -1; // ループ再起動キャンセル
         _playback.SwitchBank(bankIndex);
         UpdateBankHighlight();
         _pendingBankSwitchMsg = L.F("Str_Info_BankSwitched", BankNames[bankIndex]);
