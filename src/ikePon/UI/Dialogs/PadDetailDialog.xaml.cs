@@ -26,6 +26,10 @@ public partial class PadDetailDialog : Window
     public float               ResultLoopStartSec      { get; private set; }
 
     private string? _selectedBgColor;
+
+    // カテゴリごとの「最後まで再生した後」「再生中タップ」の選択（ダイアログ内で切り替えて戻したときに復元）
+    private readonly Dictionary<AudioCategory, (int after, int tap)> _catMemory = new();
+    private AudioCategory? _lastCat;
     private readonly Dictionary<TextBox, string> _savedTexts = new();
 
     private static readonly HashSet<string> ImageExts = new(StringComparer.OrdinalIgnoreCase)
@@ -97,6 +101,7 @@ public partial class PadDetailDialog : Window
 
     private void LoadValues()
     {
+        CbCatPicture.IsEnabled = CanSelectPicture(_padSettings.FilePath);
         CbCategory.SelectedIndex = _padSettings.Category switch
         {
             AudioCategory.Movie   => 0,
@@ -140,7 +145,24 @@ public partial class PadDetailDialog : Window
         _selectedBgColor = _padSettings.PadBackgroundColor;
         BuildBgColorSwatches();
         ApplyImagePadConstraints();
+        UpdateGainState();
+        _lastCat = SelectedCategory();
     }
+
+    // PICTURE を選べるのは静止画・動画ファイルのみ
+    private static bool CanSelectPicture(string? path) =>
+        PadSettings.IsImagePath(path) || PadSettings.IsVideoPath(path);
+
+    // PIC（静止画・音無し動画）は音が出ないため音量は無効
+    private void UpdateGainState()
+    {
+        if (TbPadGain == null) return;
+        bool enabled = SelectedCategory() != AudioCategory.Picture;
+        TbPadGain.IsEnabled = enabled;
+        TbPadGain.Opacity   = enabled ? 1.0 : 0.4;
+    }
+
+    private bool IsVideoFileSelected() => PadSettings.IsVideoPath(TbFilePath?.Text.Trim());
 
     private void ApplyImagePadConstraints()
     {
@@ -269,8 +291,41 @@ public partial class PadDetailDialog : Window
 
     private void CbCategory_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
+        if (CbAfterPlayback == null || CbTapBehavior == null) return;
+        var cat = SelectedCategory();
+        if (_lastCat is AudioCategory prev && prev != cat)
+        {
+            // 切り替え前カテゴリの選択を覚え、切り替え先の選択を復元（初めての PIC 動画は Loop）
+            _catMemory[prev] = (CbAfterPlayback.SelectedIndex, CbTapBehavior.SelectedIndex);
+            if (_catMemory.TryGetValue(cat, out var mem))
+            {
+                CbAfterPlayback.SelectedIndex = mem.after;
+                CbTapBehavior.SelectedIndex   = mem.tap;
+            }
+            else if (_padSettings.TryGetCategoryMemory(cat, out var after, out var tap))
+            {
+                CbAfterPlayback.SelectedIndex = after switch
+                {
+                    AfterPlaybackBehavior.FreezeLastFrame => 1,
+                    AfterPlaybackBehavior.Loop            => 2,
+                    _                                     => 0
+                };
+                CbTapBehavior.SelectedIndex = tap switch
+                {
+                    TapBehavior.CutOut      => 1,
+                    TapBehavior.PauseResume => 2,
+                    _                       => 0
+                };
+            }
+            else if (cat == AudioCategory.Picture && IsVideoFileSelected())
+            {
+                CbAfterPlayback.SelectedIndex = 2; // Loop
+            }
+        }
+        _lastCat = cat;
         UpdateAfterPlaybackItemStates();
         UpdateTapBehaviorState();
+        UpdateGainState();
     }
 
     private void CbAfterPlayback_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -282,8 +337,9 @@ public partial class PadDetailDialog : Window
     {
         if (CbAfterFreeze == null || CbAfterLoop == null) return;
         var cat = SelectedCategory();
-        CbAfterFreeze.IsEnabled = (cat == AudioCategory.Movie);
-        CbAfterLoop.IsEnabled   = (cat != AudioCategory.SE && cat != AudioCategory.Picture);
+        bool picVideo = cat == AudioCategory.Picture && IsVideoFileSelected();
+        CbAfterFreeze.IsEnabled = cat == AudioCategory.Movie || picVideo;
+        CbAfterLoop.IsEnabled   = cat != AudioCategory.SE && (cat != AudioCategory.Picture || picVideo);
 
         if (!CbAfterFreeze.IsEnabled && CbAfterPlayback.SelectedIndex == 1)
             CbAfterPlayback.SelectedIndex = 0;
@@ -303,7 +359,7 @@ public partial class PadDetailDialog : Window
     {
         if (CbTapBehavior == null || CbTapPauseResume == null) return;
         bool isSE  = CbCategory.SelectedIndex == 2;
-        bool isPic = CbCategory.SelectedIndex == 3;
+        bool isPic = CbCategory.SelectedIndex == 3 && !IsVideoFileSelected(); // 静止画のみ（PIC 動画は一時停止可）
         TapBehaviorRow.IsEnabled = !isSE;
         TapBehaviorRow.Opacity   = isSE ? 0.4 : 1.0;
         CbTapPauseResume.IsEnabled = !isSE && !isPic; // 静止画は一時停止なし
@@ -566,13 +622,15 @@ public partial class PadDetailDialog : Window
         TbFilePath.Text = file;
         // 静止画は PIC、動画は MOV カテゴリに自動設定（静止画以外で PIC が選ばれていれば MOV に戻す）
         bool isImage = PadSettings.IsImagePath(file);
-        CbCatPicture.IsEnabled = isImage;
+        CbCatPicture.IsEnabled = CanSelectPicture(file);
         if (isImage)
             CbCategory.SelectedIndex = 3; // PICTURE
         else if (VideoImageExts.Contains(Path.GetExtension(file)) || CbCategory.SelectedIndex == 3)
             CbCategory.SelectedIndex = 0; // MOVIE
         if (string.IsNullOrWhiteSpace(TbDisplayName.Text))
             TbDisplayName.Text = Path.GetFileNameWithoutExtension(file);
+        UpdateAfterPlaybackItemStates();
+        UpdateTapBehaviorState();
         e.Handled = true;
     }
 

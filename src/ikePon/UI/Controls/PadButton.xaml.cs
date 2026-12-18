@@ -540,7 +540,8 @@ public partial class PadButton : UserControl
             AfterPlaybackBehavior.Loop            => AfterPlaybackBehavior.Stop,
             _                                     => AfterPlaybackBehavior.Stop
         };
-        if (next == AfterPlaybackBehavior.FreezeLastFrame && _category != AudioCategory.Movie)
+        bool isVideo = !_isImagePad && (_category == AudioCategory.Movie || _category == AudioCategory.Picture);
+        if (next == AfterPlaybackBehavior.FreezeLastFrame && !isVideo)
             return GetNextAfterPlayback(next);
         if (next == AfterPlaybackBehavior.Loop && _category == AudioCategory.SE)
             return GetNextAfterPlayback(next);
@@ -582,7 +583,7 @@ public partial class PadButton : UserControl
                        Math.Abs(_imageFadeGain - imageFadeGain) > 0.01f ||
                        (settings != null && _category != settings.Category) ||
                        (settings != null && _afterPlayback != settings.AfterPlayback) ||
-                       (settings?.Category == AudioCategory.Movie && totalSec > 0f
+                       (settings?.IsVideo == true && totalSec > 0f
                            ? (int)(progress * totalSec) != (int)(_progress * _totalSec)
                            : Math.Abs(_progress - progress) > 0.001f) ||
                        Math.Abs(_totalSec - totalSec) > 0.5f ||
