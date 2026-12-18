@@ -6,7 +6,7 @@ MIDI パッドモード（16 パッド＋4 フェーダー型コントローラ�
 出力:
   pic/midi_pad_a.png … PAD BANK A（ノート 36〜51: パッド 1〜16）
   pic/midi_pad_b.png … PAD BANK B（ノート 52〜67: グローバル操作・バンク）
-  pic/midi_pad_c.png … PAD BANK C（ノート 68〜83: ミキサー・TALK）
+  pic/midi_pad_c.png … PAD BANK C（ノート 68〜83: ミキサー・TALK。左列は ALL CUT / ALL FADE / PAUSE）
 各図の右側に 4 本のフェーダー（CC 16〜19）を描く。ラベルは英語表記で日英共通。
 割り当ては src/ikePon/Controller/MidiController.cs のパッドモードと一致させること。
 """
@@ -51,17 +51,18 @@ def bank_b():
     return [
         [(64 + i, ["BANK", "ABCD"[i]], C_BANK, WHITE) for i in range(4)],
         [(60 + i, ["BANK", "EFGH"[i]], C_BANK, WHITE) for i in range(4)],
-        [(56, ["LOCK"], C_LOCK, WHITE), (57, ["FULL", "SCR"], C_SCREEN, WHITE),
-         (58, ["DISPLAY"], C_SCREEN, WHITE), (59, ["\u2014"], C_NONE, (150, 150, 150))],
+        [(56, ["\u2014"], C_NONE, (150, 150, 150)), (57, ["LOCK"], C_LOCK, WHITE),
+         (58, ["FULL", "SCR"], C_SCREEN, WHITE), (59, ["DISPLAY"], C_SCREEN, WHITE)],
         [(52, ["ALL", "CUT"], C_CUT, WHITE), (53, ["ALL", "FADE"], C_FADE, WHITE),
          (54, ["PAUSE"], C_PAUSE, WHITE), (55, ["TALK"], C_TALK, WHITE)],
     ]
 
 def bank_c():
     rows = []
+    left = [(["ALL", "CUT"], C_CUT), (["ALL", "FADE"], C_FADE), (["PAUSE"], C_PAUSE)]  # TALK \u5217\uff08\u5de6\u7aef\uff09
     for r, mem in enumerate(["M1", "M2", "M3"]):
         base = 80 - r * 4
-        rows.append([(base, ["\u2014"], C_NONE, (150, 150, 150)),
+        rows.append([(base, left[r][0], left[r][1], WHITE),
                      (base + 1, ["MOV/BGM", mem], C_MOV, WHITE),
                      (base + 2, ["SE", mem], C_SE, WHITE),
                      (base + 3, ["MASTER", mem], C_MASTER, WHITE)])
