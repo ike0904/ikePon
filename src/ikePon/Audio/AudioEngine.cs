@@ -220,6 +220,9 @@ public sealed class AudioEngine : ISampleProvider, IDisposable
                 Array.Clear(_tempBuf, 0, count);
                 src.Read(_tempBuf, 0, count);
 
+                // PIC（音無し動画）: 再生位置・ループ・終端検出のため読み進めるが、音は出さない
+                if (cat == AudioCategory.Picture) continue;
+
                 if (cat != AudioCategory.SE)
                 {
                     // BGM / MOVIE は音楽バスに集約し、後段で TALK EQ を通す

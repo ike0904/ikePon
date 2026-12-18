@@ -55,6 +55,13 @@ public partial class MainWindow : Window
     private static bool IsImageFile(string? path) =>
         !string.IsNullOrEmpty(path) && ImageExtensions.Contains(System.IO.Path.GetExtension(path));
 
+    // 動画パッド（MOV、または PIC＝音無し動画）。静止画は含まない
+    private static bool IsVideoPad(PadSettings? pad) => pad?.IsVideo == true;
+
+    // 現在映像面に出ている（または最後に出した）動画が PIC（音無し動画）なら true。
+    // PIC 動画は BGM と共存するため、BGM 再生時の MOV 停止判定から除外する
+    private bool _currentVideoIsPic;
+
     private int _imageDisplayingPadIndex = -1;
     private int _imageFadingPadIndex = -1;
     private int _videoBufferingPadIndex = -1;
@@ -263,7 +270,7 @@ public partial class MainWindow : Window
                 bool shouldLoop = behavior == AfterPlaybackBehavior.Loop
                                && padSettings.Category != AudioCategory.SE;
                 _engine.GetSource(_playback.ActiveBank, captured).SetLoop(shouldLoop);
-                if (padSettings.Category == AudioCategory.Movie)
+                if (IsVideoPad(padSettings))
                     _movieCtrl.UpdateAfterPlayback(behavior);
                 MarkDirty();
             };
@@ -782,9 +789,9 @@ public partial class MainWindow : Window
             // FreezeLastFrame 遷移検出: 動画パッドが再生中→Idle に変化したとき
             if (i == _currentMoviePadIndex && _movieSecTick >= 0
                 && state == PadPlayState.Idle
-                && pad?.Category == AudioCategory.Movie && !IsImageFile(pad.FilePath))
+                && IsVideoPad(pad))
             {
-                if (pad.AfterPlayback == AfterPlaybackBehavior.FreezeLastFrame)
+                if (pad!.AfterPlayback == AfterPlaybackBehavior.FreezeLastFrame)
                 {
                     _freezeLastFramePadIndex = i;
                     _freezeLastFrameDisplayedSec = _movieDisplayedSec;
@@ -796,7 +803,7 @@ public partial class MainWindow : Window
 
             // 動画パッドは整数秒カウンタで位置表示（VLC更新ラグ回避・長尺動画対応）
             if (i == _currentMoviePadIndex && _movieSecTick >= 0
-                && pad?.Category == AudioCategory.Movie && !IsImageFile(pad.FilePath) && totalSec > 0)
+                && IsVideoPad(pad) && totalSec > 0)
             {
                 if (!_movieSecPaused)
                 {
@@ -1187,7 +1194,7 @@ public partial class MainWindow : Window
             // 動画バッファリング中はMOVIEカテゴリパッドの操作を無視（静止画は除外）
             var padSets0 = _playback.GetPadSettings(padIdx.Value);
             var padCat = padSets0?.Category;
-            if (padCat == AudioCategory.Movie && !IsImageFile(padSets0?.FilePath) && _movieCtrl.IsBuffering)
+            if (IsVideoPad(padSets0) && _movieCtrl.IsBuffering)
             {
                 Logger.Log($"[MW] Pad{padIdx.Value + 1} blocked: buffering");
                 SetInfo2(L.S("Str_Info_Buffering"));
@@ -1227,7 +1234,7 @@ public partial class MainWindow : Window
         }
         var pad0 = _playback.GetPadSettings(padIndex);
         bool isImagePad = pad0 != null && IsImageFile(pad0.FilePath);
-        bool isMovPad   = pad0?.Category == AudioCategory.Movie && !isImagePad;
+        bool isMovPad   = IsVideoPad(pad0);
         var cm = new ContextMenu();
 
         if (state != PadPlayState.Idle || imageActive || isFrozen)
@@ -1401,7 +1408,7 @@ public partial class MainWindow : Window
         for (int i = 0; i < BankData.PadCount; i++)
         {
             if (_playback.GetPadState(i) != PadPlayState.FadingOut) continue;
-            if (_playback.GetPadSettings(i)?.Category == AudioCategory.Movie) return i;
+            if (IsVideoPad(_playback.GetPadSettings(i))) return i;
         }
         return -1;
     }
@@ -1485,8 +1492,8 @@ public partial class MainWindow : Window
     {
         Logger.Log($"[MW] TriggerPad idx={padIndex} fadeOut={fadeOut} stopImmediate={stopImmediate}");
         var pad = _playback.GetPadSettings(padIndex);
-        bool isImagePad = pad?.Category == AudioCategory.Picture || IsImageFile(pad?.FilePath);
-        bool isMoviePad = pad?.Category == AudioCategory.Movie && !isImagePad;
+        bool isImagePad = IsImageFile(pad?.FilePath);
+        bool isMoviePad = IsVideoPad(pad);
 
         if (isImagePad)
         {
@@ -1520,6 +1527,7 @@ public partial class MainWindow : Window
                 ++_movieLoopSession; _currentMoviePadIndex = -1; // 動画ループ再起動をキャンセル
                 _freezeLastFramePadIndex = -1; // MOV の最終フレーム静止も PIC で置き換える
                 _pendingAudioPadIndex    = -1;
+                _currentVideoIsPic       = false;
                 _movieCtrl.PlayVideo(pad!.FilePath!, pad.StartPositionSec, pad.EndPositionSec, pad.AfterPlayback);
                 _imageDisplayingPadIndex = padIndex;
             }
@@ -1591,6 +1599,7 @@ public partial class MainWindow : Window
             _pendingAudioShouldLoop   = pad.AfterPlayback == AfterPlaybackBehavior.Loop;
             _freezeLastFramePadIndex  = -1;
             ++_movieLoopSession; _currentMoviePadIndex = padIndex;
+            _currentVideoIsPic = pad.Category == AudioCategory.Picture;
             if (_movieCtrl.DisplayActive)
             {
                 // DISPLAY ON: VideoShown 発火まで音声を保留
@@ -1676,6 +1685,7 @@ public partial class MainWindow : Window
     /// <summary>MOV パッドが再生中・一時停止中・フェードアウト中・映像待ち・最終フレーム静止中なら true。</summary>
     private bool IsMovieSlotBusy()
     {
+        if (_currentVideoIsPic) return false; // 映像面は PIC 動画（BGM と共存）
         if (_freezeLastFramePadIndex >= 0 || _pendingAudioPadIndex >= 0 || IsMovieVideoFading()) return true;
         for (int i = 0; i < BankData.PadCount; i++)
         {
@@ -1686,7 +1696,7 @@ public partial class MainWindow : Window
     }
 
     /// <summary>映像ウィンドウが MOV（静止画ではない）のフェードアウト中なら true。</summary>
-    private bool IsMovieVideoFading() => _movieCtrl.IsFading && _imageFadingPadIndex < 0;
+    private bool IsMovieVideoFading() => _movieCtrl.IsFading && _imageFadingPadIndex < 0 && !_currentVideoIsPic;
 
     private void PastePadSettings(int padIndex)
     {
@@ -1717,7 +1727,7 @@ public partial class MainWindow : Window
         if (state == PadPlayState.Idle) return;
         _playback.ForcePauseResumePad(padIndex);
         var pad = _playback.GetPadSettings(padIndex);
-        if (pad?.Category == AudioCategory.Movie)
+        if (IsVideoPad(pad))
         {
             var newState = _playback.GetPadState(padIndex);
             if (newState == PadPlayState.Paused)  { _movieCtrl.PauseVideo(); PauseMovieWallClock(); }
@@ -1729,7 +1739,7 @@ public partial class MainWindow : Window
     {
         _engine.GetSource(_playback.ActiveBank, padIndex).SeekToFraction(fraction);
         var pad = _playback.GetPadSettings(padIndex);
-        if (pad?.Category == AudioCategory.Movie)
+        if (IsVideoPad(pad))
         {
             _movieCtrl.SeekVideo(fraction);
             bool wasPaused = _movieSecPaused;
@@ -1741,24 +1751,19 @@ public partial class MainWindow : Window
     private void CyclePadCategory(int padIndex)
     {
         var pad = _project.Banks[_playback.ActiveBank].Pads[padIndex];
-        if (pad.Category == AudioCategory.Picture || IsImageFile(pad.FilePath)) return; // 静止画は PIC 固定
+        if (IsImageFile(pad.FilePath)) return; // 静止画は PIC 固定
         PushUndo();
-        pad.Category = pad.Category switch
+        // 動画ファイル: MOV → PIC（音無し動画）→ BGM → SE → MOV。それ以外: MOV → BGM → SE → MOV
+        bool isVideoFile = PadSettings.IsVideoPath(pad.FilePath);
+        var next = pad.Category switch
         {
-            AudioCategory.Movie => AudioCategory.BGM,
-            AudioCategory.BGM   => AudioCategory.SE,
-            _                   => AudioCategory.Movie
+            AudioCategory.Movie   => isVideoFile ? AudioCategory.Picture : AudioCategory.BGM,
+            AudioCategory.Picture => AudioCategory.BGM,
+            AudioCategory.BGM     => AudioCategory.SE,
+            _                     => AudioCategory.Movie
         };
-
-        // 新カテゴリで無効なAfterPlaybackをStopにリセット
-        if (pad.AfterPlayback == AfterPlaybackBehavior.FreezeLastFrame && pad.Category != AudioCategory.Movie)
-            pad.AfterPlayback = AfterPlaybackBehavior.Stop;
-        if (pad.AfterPlayback == AfterPlaybackBehavior.Loop && pad.Category == AudioCategory.SE)
-            pad.AfterPlayback = AfterPlaybackBehavior.Stop;
-
-        // SEカテゴリ変更時にPauseResumeは使用不可→FadeOutに強制変換
-        if (pad.TapBehavior == TapBehavior.PauseResume && pad.Category == AudioCategory.SE)
-            pad.TapBehavior = TapBehavior.FadeOut;
+        // カテゴリごとに「最後まで再生した後」「再生中タップ」を記憶・復元し、使えない設定は補正する
+        pad.SwitchCategory(next);
 
         bool shouldLoop = pad.AfterPlayback == AfterPlaybackBehavior.Loop;
         _engine.GetSource(_playback.ActiveBank, padIndex).SetLoop(shouldLoop);
@@ -1801,7 +1806,7 @@ public partial class MainWindow : Window
 
         bool fileChanged = dlg.ResultFilePath != pad.FilePath;
 
-        pad.Category             = dlg.ResultCategory;
+        pad.SwitchCategory(dlg.ResultCategory); // 切り替え前カテゴリの再生設定を記憶（値は直後にダイアログの選択で上書き）
         pad.CustomLabel          = dlg.ResultLabel;
         pad.FilePath             = dlg.ResultFilePath;
         pad.PadGain              = dlg.ResultPadGain;
@@ -2019,7 +2024,7 @@ public partial class MainWindow : Window
         {
             var padSets1 = _playback.GetPadSettings(idx);
             var padCat1 = padSets1?.Category;
-            if (padCat1 == AudioCategory.Movie && !IsImageFile(padSets1?.FilePath) && _movieCtrl.IsBuffering)
+            if (IsVideoPad(padSets1) && _movieCtrl.IsBuffering)
             { SetInfo2(L.S("Str_Info_Buffering")); return; }
             TriggerPadWithMovie(idx);
         };
@@ -2277,7 +2282,7 @@ public partial class MainWindow : Window
         {
             if (_playback.GetPadState(i) == PadPlayState.Idle) continue;
             var cat = _playback.GetPadSettings(i)?.Category;
-            if (cat == AudioCategory.Movie || cat == AudioCategory.BGM) return;
+            if (cat is AudioCategory.Movie or AudioCategory.BGM or AudioCategory.Picture) return;
         }
         _isPauseAllActive = false;
         UpdateActionButtons();
@@ -2366,8 +2371,7 @@ public partial class MainWindow : Window
         if (_freezeLastFramePadIndex >= 0)
         {
             var frozenPad = _playback.GetPadSettings(_freezeLastFramePadIndex);
-            if (frozenPad?.Category == AudioCategory.Movie && !IsImageFile(frozenPad.FilePath)
-                && !string.IsNullOrEmpty(frozenPad.FilePath))
+            if (IsVideoPad(frozenPad) && !string.IsNullOrEmpty(frozenPad!.FilePath))
             {
                 double frozenSec = _freezeLastFrameDisplayedSec > 0 ? (double)_freezeLastFrameDisplayedSec : 0;
                 double endSec    = frozenPad.EndPositionSec;
@@ -2377,6 +2381,7 @@ public partial class MainWindow : Window
                     frozenSec = Math.Max(0, endSec - 2.0);
                 Logger.Log($"[Main] ResumeMovieIfPlaying: frozen pad={_freezeLastFramePadIndex} frozenSec={frozenSec:F1} endSec={endSec:F1} rawDisplayed={_freezeLastFrameDisplayedSec}");
                 ++_movieLoopSession;
+                _currentVideoIsPic = frozenPad.Category == AudioCategory.Picture;
                 _movieCtrl.PlayVideo(frozenPad.FilePath, frozenSec, endSec, AfterPlaybackBehavior.FreezeLastFrame);
             }
             return;
@@ -2388,13 +2393,14 @@ public partial class MainWindow : Window
             var state = _playback.GetPadState(i);
             if (state == PadPlayState.Idle || state == PadPlayState.FadingOut) continue; // フェード中は映像を再起動しない
             var pad = _playback.GetPadSettings(i);
-            if (pad?.Category != AudioCategory.Movie) continue;
-            if (string.IsNullOrEmpty(pad.FilePath)) continue;
+            if (!IsVideoPad(pad)) continue;
+            if (string.IsNullOrEmpty(pad!.FilePath)) continue;
             float pos       = _playback.GetPadPosition(i);
             float totalSec  = _playback.GetPadTotalTime(i);
             double startSec = pos * totalSec;
             ++_movieLoopSession;
             _currentMoviePadIndex = i;
+            _currentVideoIsPic = pad.Category == AudioCategory.Picture;
             StartMovieWallClock(startSec);
             if (state == PadPlayState.Paused)
             {

@@ -149,7 +149,7 @@ public sealed class PlaybackController
 
         // MOVIE/BGM: 同パッドを再押しした場合はTapBehaviorによる処理
         bool isSamePad = prev == padIndex;
-        bool isMovieBgm = pad.Category == AudioCategory.Movie || pad.Category == AudioCategory.BGM;
+        bool isMovieBgm = pad.Category != AudioCategory.SE; // MOV / BGM / PIC（音無し動画）
         if (isSamePad && isMovieBgm && src.State != PadPlayState.Idle)
         {
             if (pad.TapBehavior == TapBehavior.PauseResume)
@@ -182,7 +182,7 @@ public sealed class PlaybackController
             if (src.State == PadPlayState.Playing)
             {
                 var cat = _project?.Banks[bank].Pads[p].Category;
-                if (cat == AudioCategory.Movie || cat == AudioCategory.BGM)
+                if (cat is AudioCategory.Movie or AudioCategory.BGM or AudioCategory.Picture)
                     src.Pause();
             }
         }
@@ -227,7 +227,7 @@ public sealed class PlaybackController
         {
             if (_engine.GetSource(bank, p).State != PadPlayState.Paused) continue;
             var cat = _project?.Banks[bank].Pads[p].Category;
-            if (cat == AudioCategory.Movie || cat == AudioCategory.BGM) return true;
+            if (cat is AudioCategory.Movie or AudioCategory.BGM or AudioCategory.Picture) return true;
         }
         return false;
     }
@@ -241,7 +241,7 @@ public sealed class PlaybackController
             var st = _engine.GetSource(bank, p).State;
             if (st != PadPlayState.Playing && st != PadPlayState.Paused) continue;
             var cat = _project?.Banks[bank].Pads[p].Category;
-            if (cat == AudioCategory.Movie || cat == AudioCategory.BGM) return true;
+            if (cat is AudioCategory.Movie or AudioCategory.BGM or AudioCategory.Picture) return true;
         }
         return false;
     }
@@ -282,12 +282,16 @@ public sealed class PlaybackController
         if (now - _lastTick[bank, padIndex] < (long)_settings.InterLockMs) return false;
         _lastTick[bank, padIndex] = now;
 
-        int catIdx = SlotOf(AudioCategory.Movie); // BGM と共通スロット → 再生中の BGM も停止
+        // MOV は BGM と共通スロット → 再生中の BGM も停止。PIC（音無し動画）は BGM と共存
+        int catIdx = SlotOf(_project.Banks[bank].Pads[padIndex].Category);
         int prev   = _activePad[catIdx];
         if (prev >= 0 && prev != padIndex)
             _engine.GetSource(bank, prev).StopImmediate();
 
         StopFadingInSlot(bank, padIndex, catIdx);
+
+        // 映像面は 1 つ: 別スロットの動画パッド（MOV ⇔ PIC 動画）も停止
+        StopVideoPads(bank, padIndex);
 
         _activePad[catIdx] = padIndex;
         return true;
@@ -305,18 +309,25 @@ public sealed class PlaybackController
         }
     }
 
+    /// <summary>動画パッド（MOV / PIC 動画）の音声ソースをすべて即停止する（静止画表示時）。</summary>
     public void StopMovieAudioPads()
     {
         if (_project == null) return;
-        int bank = _engine.ActiveBank;
+        StopVideoPads(_engine.ActiveBank, -1);
+    }
+
+    private void StopVideoPads(int bank, int exceptPad)
+    {
         for (int p = 0; p < BankData.PadCount; p++)
         {
+            if (p == exceptPad) continue;
             var src = _engine.GetSource(bank, p);
-            if (src.State != PadPlayState.Idle &&
-                _project.Banks[bank].Pads[p].Category == AudioCategory.Movie)
+            var ps  = _project!.Banks[bank].Pads[p];
+            if (src.State != PadPlayState.Idle && ps.IsVideo)
             {
                 src.StopImmediate();
-                _activePad[SlotOf(AudioCategory.Movie)] = -1;
+                int slot = SlotOf(ps.Category);
+                if (_activePad[slot] == p) _activePad[slot] = -1;
             }
         }
     }

@@ -16,16 +16,73 @@ public class PadSettings
     private static readonly HashSet<string> ImageExts = new(StringComparer.OrdinalIgnoreCase)
         { ".jpg", ".jpeg", ".png", ".bmp", ".gif", ".webp", ".tiff", ".tif" };
 
+    private static readonly HashSet<string> VideoExts = new(StringComparer.OrdinalIgnoreCase)
+        { ".mp4", ".mov", ".mkv", ".avi", ".wmv" };
+
     public static bool IsImagePath(string? path) =>
         !string.IsNullOrEmpty(path) && ImageExts.Contains(System.IO.Path.GetExtension(path));
 
-    /// <summary>静止画ファイルは PIC、静止画以外のファイルが PIC になっていれば MOV に補正する。</summary>
+    public static bool IsVideoPath(string? path) =>
+        !string.IsNullOrEmpty(path) && VideoExts.Contains(System.IO.Path.GetExtension(path));
+
+    /// <summary>動画パッド（MOV、または PIC＝音無し動画）なら true。静止画は含まない。</summary>
+    public bool IsVideo =>
+        !IsImagePath(FilePath) && (Category == AudioCategory.Movie || Category == AudioCategory.Picture);
+
+    /// <summary>静止画ファイルは PIC、動画・静止画以外のファイルが PIC になっていれば MOV に補正する。
+    /// 動画ファイルは PIC（音無し動画）も可。</summary>
     public void NormalizeCategory()
     {
         if (IsImagePath(FilePath))
             Category = AudioCategory.Picture;
-        else if (Category == AudioCategory.Picture && !string.IsNullOrEmpty(FilePath))
+        else if (Category == AudioCategory.Picture && !string.IsNullOrEmpty(FilePath) && !IsVideoPath(FilePath))
             Category = AudioCategory.Movie;
+    }
+
+    // カテゴリ切り替え時に、切り替え前カテゴリの「最後まで再生した後」「再生中タップ」を覚えておく（保存しない）。
+    // 一周して戻ってきたときに元の状態を復元するため。
+    private Dictionary<AudioCategory, (AfterPlaybackBehavior after, TapBehavior tap)>? _categoryMemory;
+
+    /// <summary>カテゴリを切り替え、カテゴリごとの再生設定を保存・復元する。
+    /// 初めてのカテゴリでは、そのカテゴリで使えない設定のみ既定値に補正する（PIC 動画は Loop が既定）。</summary>
+    public void SwitchCategory(AudioCategory newCat)
+    {
+        if (newCat == Category) return;
+        _categoryMemory ??= new();
+        _categoryMemory[Category] = (AfterPlayback, TapBehavior);
+        Category = newCat;
+
+        if (_categoryMemory.TryGetValue(newCat, out var mem))
+        {
+            AfterPlayback = mem.after;
+            TapBehavior   = mem.tap;
+        }
+        else if (newCat == AudioCategory.Picture && !IsImagePath(FilePath))
+        {
+            AfterPlayback = AfterPlaybackBehavior.Loop;
+        }
+        FixForCategory();
+    }
+
+    /// <summary>指定カテゴリで最後に使っていた「最後まで再生した後」「再生中タップ」を返す（記憶がなければ false）。</summary>
+    public bool TryGetCategoryMemory(AudioCategory cat, out AfterPlaybackBehavior after, out TapBehavior tap)
+    {
+        after = AfterPlaybackBehavior.Stop; tap = TapBehavior.FadeOut;
+        if (_categoryMemory == null || !_categoryMemory.TryGetValue(cat, out var mem)) return false;
+        (after, tap) = mem;
+        return true;
+    }
+
+    /// <summary>現在のカテゴリで選択できない「最後まで再生した後」「再生中タップ」を補正する。</summary>
+    public void FixForCategory()
+    {
+        bool isVideo = IsVideo;
+        if (AfterPlayback == AfterPlaybackBehavior.FreezeLastFrame && !isVideo)
+            AfterPlayback = AfterPlaybackBehavior.Stop;
+        if (AfterPlayback == AfterPlaybackBehavior.Loop && Category == AudioCategory.SE)
+            AfterPlayback = AfterPlaybackBehavior.Stop;
+        if (TapBehavior == TapBehavior.PauseResume && Category == AudioCategory.SE)
+            TapBehavior = TapBehavior.FadeOut;
     }
 
     public PadSettings Clone() => new()
@@ -40,5 +97,6 @@ public class PadSettings
         PadBackgroundColor = PadBackgroundColor,
         TapBehavior = TapBehavior,
         LoopStartSec = LoopStartSec,
+        _categoryMemory = _categoryMemory == null ? null : new(_categoryMemory),
     };
 }
