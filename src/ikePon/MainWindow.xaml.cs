@@ -2044,7 +2044,6 @@ public partial class MainWindow : Window
         _midi.AllCutTriggered    += ExecutePanic;
         _midi.AllFadeTriggered   += ExecuteAllFade;
         _midi.PauseTriggered     += ExecutePauseAll;
-        _midi.LockTriggered      += () => SetLocked(!_isLocked);
         _midi.FullScreenTriggered += () =>
         {
             if (_isLocked) return;
