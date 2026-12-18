@@ -488,7 +488,7 @@ public partial class PadDetailDialog : Window
         }
         else
         {
-            double stepSize = shift ? 1.0 : 0.1;
+            double stepSize = shift ? 10.0 : 1.0;
             float newVal = (float)Math.Max(0, _dragStartVal + steps * stepSize);
             if (_fileTotalSec > 0) newVal = Math.Min(newVal, _fileTotalSec);
             tb.Text = SecsToTimestamp(newVal);
@@ -522,7 +522,7 @@ public partial class PadDetailDialog : Window
     {
         if (sender is not TextBox tb) return;
         bool shift = Keyboard.IsKeyDown(Key.LeftShift) || Keyboard.IsKeyDown(Key.RightShift);
-        float step = e.Delta > 0 ? (shift ? 1.0f : 0.1f) : (shift ? -1.0f : -0.1f);
+        float step = e.Delta > 0 ? (shift ? 10.0f : 1.0f) : (shift ? -10.0f : -1.0f);
 
         float val;
         if (!TryParseTimestampLenient(tb.Text, out val))
