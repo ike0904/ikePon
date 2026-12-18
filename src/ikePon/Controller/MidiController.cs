@@ -17,8 +17,6 @@ public class MidiController : IDisposable
     public event Action? AllFadeTriggered;
     /// <summary>PAUSE</summary>
     public event Action? PauseTriggered;
-    /// <summary>ロックトグル</summary>
-    public event Action? LockTriggered;
     /// <summary>全画面トグル</summary>
     public event Action? FullScreenTriggered;
     /// <summary>DISPLAY表示切り替え</summary>
@@ -60,8 +58,7 @@ public class MidiController : IDisposable
     private const int NoteAllFade   = 53;
     private const int NotePause     = 54;
     private const int NoteTalk      = 55;  // TALK トグル（ノート 68 と同じ動作）
-    // 56 は予備（LOCK/FULL SCR/DISPLAY は右寄せで 57〜59。v1.8.7〜）
-    private const int NoteLock      = 57;
+    // 56/57 は予備（FULL SCR/DISPLAY は右寄せで 58/59。LOCK は誤操作防止のため MIDI 非対応。v1.8.8〜）
     private const int NoteFullScr   = 58;
     private const int NoteDisplay   = 59;
     // BANK E/F/G/H: 60-63, BANK A/B/C/D: 64-67
@@ -232,7 +229,6 @@ public class MidiController : IDisposable
             case NoteAllFade: AllFadeTriggered?.Invoke();    return "ALL FADE";
             case NotePause:   PauseTriggered?.Invoke();      return "PAUSE";
             case NoteTalk:    TalkTriggered?.Invoke();       return "TALK";
-            case NoteLock:    LockTriggered?.Invoke();       return "LOCK";
             case NoteFullScr: FullScreenTriggered?.Invoke(); return "FULL SCR";
             case NoteDisplay: DisplayTriggered?.Invoke();    return "DISPLAY";
         }

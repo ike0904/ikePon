@@ -31,7 +31,6 @@ C_CUT    = (210, 45, 40)
 C_FADE   = (40, 100, 200)
 C_PAUSE  = (40, 150, 75)
 C_SCREEN = (35, 95, 65)
-C_LOCK   = (120, 30, 30)
 C_TALK   = (20, 160, 200)
 C_BANK   = (225, 135, 25)
 C_MOV    = (154, 74, 204)
@@ -51,7 +50,7 @@ def bank_b():
     return [
         [(64 + i, ["BANK", "ABCD"[i]], C_BANK, WHITE) for i in range(4)],
         [(60 + i, ["BANK", "EFGH"[i]], C_BANK, WHITE) for i in range(4)],
-        [(56, ["\u2014"], C_NONE, (150, 150, 150)), (57, ["LOCK"], C_LOCK, WHITE),
+        [(56, ["\u2014"], C_NONE, (150, 150, 150)), (57, ["—"], C_NONE, (150, 150, 150)),
          (58, ["FULL", "SCR"], C_SCREEN, WHITE), (59, ["DISPLAY"], C_SCREEN, WHITE)],
         [(52, ["ALL", "CUT"], C_CUT, WHITE), (53, ["ALL", "FADE"], C_FADE, WHITE),
          (54, ["PAUSE"], C_PAUSE, WHITE), (55, ["TALK"], C_TALK, WHITE)],
