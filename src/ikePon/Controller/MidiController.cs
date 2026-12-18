@@ -60,14 +60,16 @@ public class MidiController : IDisposable
     private const int NoteAllFade   = 53;
     private const int NotePause     = 54;
     private const int NoteTalk      = 55;  // TALK トグル（ノート 68 と同じ動作）
-    private const int NoteLock       = 56;
-    private const int NoteFullScr   = 57;
-    private const int NoteDisplay   = 58;
+    // 56 は予備（LOCK/FULL SCR/DISPLAY は右寄せで 57〜59。v1.8.7〜）
+    private const int NoteLock      = 57;
+    private const int NoteFullScr   = 58;
+    private const int NoteDisplay   = 59;
     // BANK E/F/G/H: 60-63, BANK A/B/C/D: 64-67
     private const int BankBase  = 60; // 60→E(4), 61→F(5), 62→G(6), 63→H(7), 64→A(0), 65→B(1), 66→C(2), 67→D(3)
     private const int BankEnd   = 67;
     // Mixer MU/Memory: 68-83
-    // 68-71: MU (TALK/MOV-BGM/SE/MASTER)  ※68 は TALK ボタンのトグル、72/76/80 (TALK の M1-M3) は無効
+    // 68-71: MU (TALK/MOV-BGM/SE/MASTER)  ※68 は TALK ボタンのトグル
+    // TALK 列の 80/76/72（上から）は ALL CUT / ALL FADE / PAUSE（v1.8.7〜）
     // 72-75: M3, 76-79: M2, 80-83: M1
     private const int MixerBase = 68;
     private const int MixerEnd  = 83;
@@ -254,7 +256,16 @@ public class MidiController : IDisposable
                 MuTriggered?.Invoke(faderIndex);
                 return MuLabel(faderIndex);
             }
-            if (faderIndex == 0) return null;  // 72/76/80（TALK の M1-M3）は無効
+            if (faderIndex == 0)
+            {
+                // TALK 列（左端）は上から ALL CUT(80) / ALL FADE(76) / PAUSE(72)
+                switch (row)
+                {
+                    case 3: AllCutTriggered?.Invoke();  return "ALL CUT";
+                    case 2: AllFadeTriggered?.Invoke(); return "ALL FADE";
+                    default: PauseTriggered?.Invoke();  return "PAUSE";
+                }
+            }
             int slot = 3 - row; // row1→slot2(M3), row2→slot1(M2), row3→slot0(M1)
             MemTriggered?.Invoke(faderIndex, slot);
             return MemLabel(faderIndex, slot);
