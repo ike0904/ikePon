@@ -1,12 +1,12 @@
 <div style="page-break-after: always; text-align: center; padding-top: 55mm;">
 <p style="font-size: 26pt; font-weight: bold; color: #1a1a2e; margin: 0 0 24px;">ikePon</p>
 <p style="font-size: 13pt; color: #333; margin: 0 0 16px;">ユーザーマニュアル / User Manual</p>
-<p style="font-size: 11pt; color: #888; margin: 0 0 32px;">v1.8.0</p>
+<p style="font-size: 11pt; color: #888; margin: 0 0 32px;">v1.9.0</p>
 <p style="font-size: 10pt; color: #555; margin: 0;">日本語マニュアルは次のページから始まります。</p>
 <p style="font-size: 10pt; color: #555; margin: 0;">English manual starts on the second half of this document.</p>
 </div>
 
-# ikePon v1.8 ユーザーマニュアル
+# ikePon v1.9 ユーザーマニュアル
 
 ---
 
@@ -15,7 +15,7 @@
 **ikePon** は、イベント・ステージ現場向けのポン出しアプリです。
 
 - 最大 8 バンク × 16 パッド（計 128 ファイル）の登録に対応
-- 動画・静止画の表示に対応
+- 動画・静止画の表示に対応（動画を音無しで流し、BGM と同時に使うことも可能）
 - パッド個別の音量設定・ループ設定が可能
 - MOV/BGM（動画・BGM）、SE で個別に音量調整が可能
 - TALK 機能で BGM・動画の声の帯域を下げ、MC やアナウンスを聞き取りやすくできる
@@ -85,7 +85,18 @@
 | 動画 | `.mp4` `.mov` `.mkv` `.avi` `.wmv` |
 | 静止画 | `.jpg` `.jpeg` `.png` `.bmp` `.gif` `.webp` `.tiff` `.tif` |
 
-動画・静止画ファイルを登録すると、カテゴリが自動的に **MOV** に設定されます。
+動画ファイルを登録するとカテゴリが自動的に **MOV**、静止画ファイルを登録すると **PIC** に設定されます。
+
+| カテゴリ | 内容 |
+|:---|:---------|
+| MOV | 動画（映像と音声） |
+| PIC | 静止画、または音無しの動画（映像のみ）。BGM と同時に出せる |
+| BGM | 音楽・環境音など |
+| SE | 効果音 |
+
+- 静止画は PIC 固定です（変更できません）
+- 動画は MOV, PIC, BGM, SE のどれにでも変更できます。PIC にすると音を出さずに映像だけを流すので、BGM を流しながら背景映像を出す、といった使い方ができます
+- 音声ファイルは BGM, SE, MOV から選べます
 
 ### 4.2 パッド詳細設定ダイアログ
 
@@ -96,23 +107,25 @@
 | 項目 | 説明 |
 |:---|:----------|
 | ファイル名（フルパス） | 登録されているファイルのパス。別ファイルへの変更は D&D で可。`×` でクリア |
-| カテゴリ | `BGM`, `SE`, `MOV` から選択 |
+| カテゴリ | `MOV`, `BGM`, `SE`, `PIC` から選択（PIC は静止画・動画のみ。静止画は PIC 固定）。カテゴリを切り替えて戻すと、「最後まで再生した後」「再生中タップ」の選択も元に戻ります |
 | 表示名 | パッド上に表示する名前（空欄ならファイル名） |
 | パッド背景色 | 8 色から選択（初期値：ダークグレー） |
-| 音量 | このパッドのみの音量（100% = 標準、0〜500%） |
+| 音量 | このパッドのみの音量（100% = 標準、0〜500%）。PIC は音が出ないため設定不可 |
 | 再生開始位置 | 途中から再生する場合の開始タイムスタンプ。通常時は `0.00.00`  |
 | 再生終了位置 | 途中で終了する場合のタイムスタンプ（空欄 = ファイル末尾） |
 | ループ再生開始位置 | ループ時の折り返し先（空欄 = 先頭から） |
-| 最後まで再生した後 | `そのまま終了`, `最終フレームで停止`（MOV のみ）, `ループ`（SE 以外） |
+| 最後まで再生した後 | `そのまま終了`, `最終フレームで停止`（MOV, PIC の動画のみ）, `ループ`（SE・静止画以外） |
 | 再生中タップ | `フェードアウト`, `カットアウト`, `一時停止・再開`（SE は選択不可） |
+
+再生開始位置・再生終了位置・ループ再生開始位置は、マウスのドラッグ・ホイールで **1 秒単位**（`Shift` を押しながらで **10 秒単位**）で調整できます。
 
 ### 4.3「最後まで再生した後」の動作
 
 | 設定 | 動作 |
 |:---|:---------|
 | そのまま終了 | 再生終了後、スタンバイ画像に戻る（BGM は無音になる） |
-| 最終フレームで停止 | 最終フレームで静止して映像を表示し続ける（MOV のみ）。パッドは黄色点滅状態になる |
-| ループ | ループ再生開始位置（または先頭）に戻って繰り返す（SE 以外で有効） |
+| 最終フレームで停止 | 最終フレームで静止して映像を表示し続ける（MOV, PIC の動画のみ）。パッドは黄色点滅状態になる |
+| ループ | ループ再生開始位置（または先頭）に戻って繰り返す（SE・静止画以外で有効）。動画を PIC にしたときの初期値 |
 
 ### 4.4 パッドの並べ替え（D&D 入れ替え）
 
@@ -122,13 +135,16 @@
 
 ![パッドボタンの見方](pic/pad_anatomy.png){width=100%}
 
-左上の **カテゴリバッジ** はパッドのカテゴリを示します：
+左上の **カテゴリバッジ** はパッドのカテゴリを示します（待機中にタップするとカテゴリが切り替わります）：
 
 | バッジ | カテゴリ |
 |:---|:---------|
-| MOV | MOVIE（動画・静止画） |
+| MOV | MOVIE（動画） |
+| PIC | PICTURE（静止画、または音無しの動画） |
 | BGM | BGM（音楽・環境音など） |
 | SE | SE（効果音：常に最初から再再生） |
+
+バッジのタップでの切り替え順は、動画が MOV → PIC → BGM → SE → MOV、音声ファイルが MOV → BGM → SE → MOV です（静止画は PIC のまま変わりません）。カテゴリごとに「最後まで再生した後」「再生中タップ」の設定を覚えていて、一周して戻ると元の設定に戻ります（アプリ起動中のみ）。
 
 カテゴリバッジの右の **●** は再生中タップ設定を示します（SE カテゴリ時は非表示）：
 
@@ -143,8 +159,8 @@
 | アイコン | 再生後動作 |
 |:---|:---------|
 | ■（グレー四角） | そのまま終了（デフォルト） |
-| ‖（縦 2 本線） | 最終フレームで停止（MOV のみ有効） |
-| ↻（ループ矢印） | ループ再生（SE 以外で有効） |
+| ‖（縦 2 本線） | 最終フレームで停止（MOV, PIC の動画のみ有効） |
+| ↻（ループ矢印） | ループ再生（SE・静止画以外で有効） |
 
 #### パッド枠のカラー状態
 
@@ -153,7 +169,7 @@
 | 待機中（Idle） | グレー | 再生待機 |
 | 再生中（Playing） | 黄色 | 再生中 |
 | フェードアウト中 | 黄色 → グレー補間 | フェードアウト中 |
-| 一時停止中 | 黄色（じんわり点滅） | PAUSE 中、または MOV の最終フレームで停止中 |
+| 一時停止中 | 黄色（じんわり点滅） | PAUSE 中、または動画の最終フレームで停止中 |
 | 行方不明（Missing） | 赤点滅 | ファイルが見つからない |
 
 #### 右クリックメニュー
@@ -189,7 +205,7 @@
 
 パッド詳細設定の **「再生中タップ」** によって、再生中のパッドを再度押したときの挙動が変わります。
 
-| 設定 | MOV, BGM |
+| 設定 | MOV, PIC（動画）, BGM |
 |:---|:--------------------|
 | フェードアウト（デフォルト） | フェードアウトして停止 |
 | カットアウト | 即座に停止 |
@@ -198,6 +214,10 @@
 **SE カテゴリ：** 再生中タップの設定は選択不可です。SE は再生中に再度タップすると常に最初から再再生されます。
 
 **同カテゴリの別パッドを再生した場合：** 旧パッドを即座に停止して新パッドを再生します。
+
+**MOV と BGM は同時に鳴らしません。** MOV の再生中に BGM を出すと MOV（音声・映像）を停止し、BGM の再生中に MOV を出すと BGM を停止します。MOV のフェードアウト中に BGM や MOV を出した場合は、フェードアウトを打ち切って新しいパッドを再生します。
+
+**PIC は BGM と同時に出せます。** 映像は 1 つしか出せないため、PIC と MOV は後から出した方に切り替わります（前の映像には戻りません）。
 
 ### 5.3 プログレスバーによるシーク
 
@@ -223,7 +243,7 @@
 
 ### 6.3 PAUSE（緑ボタン / `Enter`）
 
-再生中の MOV パッドと BGM パッドを一時停止します（SE は対象外）。同じカテゴリのパッドは同時に 1 つしか再生されないため、対象は最大で MOV 1 つと BGM 1 つです。
+再生中の MOV, PIC（動画）, BGM のパッドを一時停止します（SE は対象外）。MOV と BGM は同時に鳴らないため、対象は最大で「MOV または BGM の 1 つ」と「PIC の動画 1 つ」です。
 
 - 一時停止中：PAUSEボタンのボーダーが黄色になり、一時停止中の各パッドがじんわり点滅
 - もう一度押すと全パッドを再開（PAUSEボタンのボーダーが緑に戻る）
@@ -458,7 +478,7 @@ DISPLAY ON 中に、何らかのトラブルで映像もスタンバイ画像も
 |:---|:---|
 | `ESC` | ALL CUT（全パッドを即座に停止） |
 | `Space` | ALL FADE（全パッドをフェードアウト） |
-| `Enter` | PAUSE ALL（MOVIE/BGM を一時停止・再開） |
+| `Enter` | PAUSE ALL（MOV, PIC（動画）, BGM を一時停止・再開） |
 | `9` | LOCK トグル |
 | `0` | FULL SCR トグル |
 | `-` | DISPLAY トグル |
@@ -514,7 +534,7 @@ MIDIコントローラー（ドラムパッドやMIDIキーボードなど）を
 |:---|:---|:---|
 | **PAD BANK A** | パッド 1〜16 のトリガー | 36〜51 |
 | **PAD BANK B** | グローバル操作 ＆ バンク切り替え | 52〜67 |
-| **PAD BANK C** | ミキサーのメモリ呼び出し ＆ ミュート ＆ TALK | 68〜83 |
+| **PAD BANK C** | ミキサーのメモリ呼び出し ＆ ミュート ＆ TALK ＆ ALL CUT, ALL FADE, PAUSE | 68〜83 |
 
 ---
 
@@ -536,19 +556,21 @@ MIDIコントローラーの 4×4 グリッドが、ikePon の 16 パッドに 1
 |:---|:---|
 | ALL CUT（52） | 全パッドを即座に停止 |
 | ALL FADE（53） | 全パッドをフェードアウトで停止 |
-| PAUSE（54） | MOVIE/BGM を一時停止・再開 |
+| PAUSE（54） | MOV, PIC（動画）, BGM を一時停止・再開 |
 | TALK（55） | TALK の ON / OFF |
-| LOCK（56） | 操作ロックのトグル |
-| FULL SCR（57） | 動画ウィンドウの全画面トグル |
-| DISPLAY（58） | 動画ウィンドウの表示／非表示トグル |
+| FULL SCR（58） | 動画ウィンドウの全画面トグル |
+| DISPLAY（59） | 動画ウィンドウの表示／非表示トグル |
 | BANK A〜H（64〜67, 60〜63） | バンクを切り替え |
+
+LOCK は MIDI からは操作できません（本番前に PC で設定するボタンのため。押し間違いでロックが切り替わる事故を防ぎます）。
 
 #### PAD BANK C：ミキサー操作（ノート 68〜83）
 
-各列が TALK, MOV/BGM, SE, MASTER の各フェーダーに対応します。上から M1, M2, M3、一番下が MU（TALK 列は TALK ボタン）です。
+各列が TALK, MOV/BGM, SE, MASTER の各フェーダーに対応します。上から M1, M2, M3、一番下が MU です。左端の列だけは、上から ALL CUT, ALL FADE, PAUSE, TALK です。
 
 ![PAD BANK C](pic/midi_pad_c.png){width=72%}
 
+- **ALL CUT（80）, ALL FADE（76）, PAUSE（72）：** PAD BANK B の 52〜54 と同じ動作です。PAD BANK を切り替えずに止められます
 - **TALK（68）：** TALK の ON / OFF（55 と同じ）
 - **MU（ミュート）：** 該当チャンネルをミュート ON/OFF します
 - **M1〜M3（メモリ）：** ミキサーの M1〜M3 ボタンと同じ動作をします（値を登録、または呼び出し）
@@ -585,7 +607,7 @@ MIDI キーボードの鍵盤に ikePon の機能を割り当てます。白鍵�
 
 - 白鍵 = パッド 1〜15。パッド 16 は A#4（黒鍵）
 - 黒鍵 = バンク前・次（PREV BANK, NEXT BANK）、ALL CUT, ALL FADE, PAUSE、FULL SCR, DISPLAY、TALK
-- バンクの直接指定、ミキサーのメモリ・MU は 25 鍵の範囲外です。バンクは前・次で切り替えます（8 の次は 1、1 の前は 8）
+- バンクの直接指定、ミキサーのメモリ・MU は 25 鍵の範囲外です。バンクは前・次で切り替え可能です（8 の次は 1、1 の前は 8）
 
 #### 49 鍵（C3〜C7）
 
@@ -625,7 +647,7 @@ MIDI キーボードの鍵盤に ikePon の機能を割り当てます。白鍵�
 
 メニューバーの右端に、受信した MIDI 信号と、それに割り当てられた機能を表示します（例：`MIDI C3 (48) → パッド1`、`MIDI CC7 = 100 → MASTER`）。
 
-- 割り当てのない鍵・CC は `→ 割り当てなし` と表示されます
+- 割り当てのない鍵盤・CC は `→ 割り当てなし` と表示されます
 - オクターブ補正中は `MIDI C2 (36) +1oct → パッド1` のように補正値も表示されます
 - 最後の受信から 5 秒で消えます
 
@@ -635,7 +657,7 @@ MIDI キーボードの鍵盤に ikePon の機能を割り当てます。白鍵�
 
 | バージョン | 日付 | 内容 |
 |:---|:------|:--------------------|
-| v1.8.0 | 2026-12-11 | TALK 機能を追加（BGM・動画の声の帯域を下げて MC を聞き取りやすくする。`L` キー・フットスイッチ対応、トークボタンモード選択可）。<br>ミキサーを TALK, MOV/BGM, SE, MASTER の 4 本に変更（MOVIE と BGM を MOV/BGM に一本化）。<br>MIDI入力モードに「キーボード」「キーボード（シンプル）」を追加し、オクターブ補正を追加。<br>MIDI の CC 1, 7, 64 に対応し、フェーダーをピックアップ方式に変更。<br>MIDI CC でフェーダーを動かしても音量が変わらなかった不具合を修正。<br>パッドモードの MIDI ノート 55, 68 に TALK を割り当て。<br>メニューバー右端に MIDI モニターを追加。<br>ファイルメニューに「最近使ったファイル」を追加。<br>スタンバイ画像のフェードインを復活。<br>ALL FADE, PAUSE ボタンの文字サイズを他のボタンと統一。<br>音声出力をデバイス本来のサンプルレートで処理するよう変更し、リアルタイムの変換処理を廃止。 |
+| v1.9.0 | 2026-12-19 | 動画を PIC カテゴリにすると音無しで映像だけを流せるようにし、BGM と同時に使えるように変更（静止画は PIC カテゴリに分離）。<br>MOV と BGM を同時に鳴らさないよう変更。<br>カテゴリを切り替えて一周したとき、カテゴリごとの「最後まで再生した後」「再生中タップ」の設定を元に戻すよう変更。<br>パッド詳細設定の再生開始位置・再生終了位置・ループ再生開始位置のドラッグ・ホイールを 1 秒単位（Shift で 10 秒単位）に変更。<br>再生中にパッドの枠が太くなっても、パッド内の表示が縮まないよう変更。<br>静止画のフェードアウトが正しく行われない不具合を修正。<br>動画のループの切り替わり中などに ALL CUT, ALL FADE が効かない不具合を修正。<br>TALK 機能を追加（BGM・動画の声の帯域を下げて MC を聞き取りやすくする。`L` キー・フットスイッチ対応、トークボタンモード選択可）。<br>ミキサーを TALK, MOV/BGM, SE, MASTER の 4 本に変更（MOVIE と BGM を MOV/BGM に一本化）。<br>MIDI入力モードに「キーボード」「キーボード（シンプル）」を追加し、オクターブ補正を追加。<br>MIDI の CC 1, 7, 64 に対応し、フェーダーをピックアップ方式に変更。<br>MIDI CC でフェーダーを動かしても音量が変わらなかった不具合を修正。<br>パッドモードの MIDI ノート 55, 68 に TALK を割り当て。<br>メニューバー右端に MIDI モニターを追加。<br>ファイルメニューに「最近使ったファイル」を追加。<br>スタンバイ画像のフェードインを復活。<br>ALL FADE, PAUSE ボタンの文字サイズを他のボタンと統一。<br>音声出力をデバイス本来のサンプルレートで処理するよう変更し、リアルタイムの変換処理を廃止。<br>パッドモードの MIDI ノート 80, 76, 72 に ALL CUT, ALL FADE, PAUSE を割り当て、FULL SCR, DISPLAY を 58, 59 に移動（LOCK は MIDI 非対応に変更）。 |
 | v1.7.0 | 2026-07-24 | 動画ウィンドウのリサイズ時に 16:9 アスペクト比を自動維持。<br>連打防止時間のデフォルトを 500 ms から 100 ms に変更。<br>設定ダイアログの「WASAPI レイテンシ」項目を削除（内部自動設定に変更）。<br>MOV「最終フレームで停止」状態の操作を改善：右クリック「フェードアウト」「カットアウト」が正しく動作するよう修正、右クリック「一時停止/再開」でフリーズ解除が可能に、ALL CUT でフリーズ確実解除。<br>DISPLAY OFF→ON 時の映像・音声の復元安定性を向上。<br>その他安定性・信頼性の向上。 |
 | v1.6.0 | 2026-07-14 | 映像ウィンドウのレターボックス・ピラーボックス白フラッシュを根本修正（VideoView 常時表示化）。<br>DISPLAY ON 時に映像が白くフラッシュする問題を修正。<br>ループ再生・音声同期の安定性向上。<br>DISPLAY OFF 状態で動画パッドをトリガーした際の音声即時再生を修正。<br>カットアウト実行時は連打防止（インターロック）の対象外に変更。<br>DISPLAY は毎回 OFF 状態で起動するよう変更（前回状態の引き継ぎを廃止）。<br>アプリ終了確認をポップアップからインフォメーションエリア表示に変更。<br>二重起動防止機能を追加。<br>バンク詳細設定ダイアログのエラーを修正。<br>映像フェードアウト中に DISPLAY / FULL SCR を操作すると映像が止まらなくなる問題を修正。<br>DISPLAY OFF 中にフェードアウト完了 → DISPLAY ON した際に映像が止まらなくなる問題を修正。<br>ALL FADE または PAUSE 中にパッドをタップした際、有効状態を即座に解除するよう変更。<br>DISPLAY ボタンの操作後グレーアウト時間を 1 秒に短縮。 |
 | v1.3.0 | 2026-07-11 | 初版リリース。 |
@@ -644,7 +666,7 @@ MIDI キーボードの鍵盤に ikePon の機能を割り当てます。白鍵�
 
 <!-- EN_START -->
 
-# ikePon v1.8 User Manual
+# ikePon v1.9 User Manual
 
 ---
 
@@ -653,7 +675,7 @@ MIDI キーボードの鍵盤に ikePon の機能を割り当てます。白鍵�
 **ikePon** is a sound/video cue player designed for events and stage productions.
 
 - Supports up to 8 banks × 16 pads (128 files total)
-- Supports video and still-image display
+- Supports video and still-image display (video can also be played without sound alongside BGM)
 - Per-pad volume and loop settings
 - Independent volume control for MOV/BGM (video and BGM) and SE
 - TALK function: reduces the vocal range of BGM/video so MCs and announcements are easier to hear
@@ -723,7 +745,18 @@ Supported formats:
 | Video | `.mp4` `.mov` `.mkv` `.avi` `.wmv` |
 | Image | `.jpg` `.jpeg` `.png` `.bmp` `.gif` `.webp` `.tiff` `.tif` |
 
-When a video or image file is registered, the category is automatically set to **MOV**.
+When a video file is registered, the category is automatically set to **MOV**; when a still-image file is registered, it is set to **PIC**.
+
+| Category | Content |
+|:---|:---------|
+| MOV | Video (picture and sound) |
+| PIC | Still image, or video without sound (picture only). Can be used at the same time as BGM |
+| BGM | Music, ambient sound, etc. |
+| SE | Sound effects |
+
+- Still images are always PIC (cannot be changed)
+- Video can be set to any of MOV, PIC, BGM, SE. As PIC, only the picture is shown without sound, so you can show background video while BGM is playing
+- Audio files can be set to BGM, SE, MOV
 
 ### 4.2 Pad Details Dialog
 
@@ -734,23 +767,25 @@ Open by right-clicking a pad and selecting **Details...**
 | Item | Description |
 |:---|:----------|
 | File Path | Path of the registered file. Drag & drop to change; `×` to clear |
-| Category | Select `BGM`, `SE`, or `MOV` |
+| Category | Select `MOV`, `BGM`, `SE`, or `PIC` (PIC is for still images and video only; still images are always PIC). If you switch the category and then switch back, the "After Playback" and "Tap While Playing" selections are restored |
 | Display Name | Name shown on the pad (blank = filename) |
 | Pad Color | Choose from 8 colors (default: dark gray) |
-| Volume | Per-pad volume (100% = standard, 0–500%) |
+| Volume | Per-pad volume (100% = standard, 0–500%). Not available for PIC, which has no sound |
 | Start Position | Timestamp to start playback mid-file (normally `0:00:00`) |
 | End Position | Timestamp to stop playback (blank = end of file) |
 | Loop Start Position | Loop return point (blank = from beginning) |
-| After Playback | `Stop`, `Freeze Last Frame` (MOV only), `Loop` (non-SE) |
+| After Playback | `Stop`, `Freeze Last Frame` (MOV and PIC video only), `Loop` (not for SE or still images) |
 | Tap While Playing | `Fade Out`, `Cut Out`, `Pause/Resume` (SE not available) |
+
+Start Position, End Position, and Loop Start Position can be adjusted by mouse drag or wheel in **1-second steps** (**10-second steps** while holding `Shift`).
 
 ### 4.3 After Playback Behavior
 
 | Setting | Behavior |
 |:---|:---------|
 | Stop | Returns to standby image after playback ends |
-| Freeze Last Frame | Freezes and holds the last video frame (MOV only). The pad shows yellow blinking |
-| Loop | Loops from the loop start position (or beginning) (non-SE only) |
+| Freeze Last Frame | Freezes and holds the last video frame (MOV and PIC video only). The pad shows yellow blinking |
+| Loop | Loops from the loop start position (or beginning) (not for SE or still images). Default when a video is set to PIC |
 
 ### 4.4 Rearranging Pads (Drag & Drop Swap)
 
@@ -760,13 +795,16 @@ Click and drag an idle pad to swap its settings with another pad. Disabled when 
 
 ![Pad button](pic/pad_anatomy.png){width=100%}
 
-The **category badge** (top-left) indicates the pad category:
+The **category badge** (top-left) indicates the pad category (tap it on an idle pad to change the category):
 
 | Badge | Category |
 |:---|:---------|
-| MOV | MOVIE (video / still image) |
+| MOV | MOVIE (video) |
+| PIC | PICTURE (still image, or video without sound) |
 | BGM | BGM (music, ambient sound, etc.) |
 | SE | SE (sound effect: always plays from the beginning) |
+
+Tapping the badge cycles MOV → PIC → BGM → SE → MOV for video, and MOV → BGM → SE → MOV for audio files (still images stay PIC). The "After Playback" and "Tap While Playing" settings are remembered per category and restored when you cycle back (while the app is running).
 
 The **●** next to the category badge shows the tap behavior (hidden for SE):
 
@@ -781,8 +819,8 @@ The **after-play badge** (top-right) cycles through states when you tap the pad:
 | Icon | After Playback |
 |:---|:---------|
 | ■ (gray square) | Stop (default) |
-| ‖ (two lines) | Freeze Last Frame (MOV only) |
-| ↻ (loop arrow) | Loop (non-SE only) |
+| ‖ (two lines) | Freeze Last Frame (MOV and PIC video only) |
+| ↻ (loop arrow) | Loop (not for SE or still images) |
 
 #### Pad Border States
 
@@ -791,7 +829,7 @@ The **after-play badge** (top-right) cycles through states when you tap the pad:
 | Idle | Gray | Ready to play |
 | Playing | Yellow | Currently playing |
 | Fading Out | Yellow → Gray blend | Fading out |
-| Paused / Frozen | Yellow (slow blink) | Paused, or MOV frozen on last frame |
+| Paused / Frozen | Yellow (slow blink) | Paused, or video frozen on last frame |
 | Missing | Red blink | File not found |
 
 #### Right-Click Menu
@@ -827,7 +865,7 @@ Pad key layout: the 4×4 block of keys on the left side of the keyboard matches 
 
 The **Tap While Playing** setting in pad details controls what happens when you press a playing pad again:
 
-| Setting | MOV, BGM |
+| Setting | MOV, PIC (video), BGM |
 |:---|:--------------------|
 | Fade Out (default) | Fade out and stop |
 | Cut Out | Stop immediately |
@@ -836,6 +874,10 @@ The **Tap While Playing** setting in pad details controls what happens when you 
 **SE Category:** Tap while playing cannot be set. Tapping an SE pad while it's playing always restarts from the beginning.
 
 **Playing a different pad in the same category:** The previous pad is stopped immediately and the new pad begins.
+
+**MOV and BGM never play at the same time.** Starting BGM while MOV is playing stops the MOV (sound and picture), and starting MOV while BGM is playing stops the BGM. If you start BGM or MOV while a MOV is fading out, the fade-out ends immediately and the new pad starts.
+
+**PIC can be used at the same time as BGM.** Only one picture can be shown, so between PIC and MOV, whichever you start later replaces the other (the previous picture does not come back).
 
 ### 5.3 Seeking with the Progress Bar
 
@@ -861,7 +903,7 @@ Fades out all playing pads. Also works when a MOV pad is in "Freeze Last Frame" 
 
 ### 6.3 PAUSE (Green button / `Enter`)
 
-Pauses the playing MOV pad and BGM pad (SE is not affected). Only one pad per category plays at a time, so this affects at most one MOV pad and one BGM pad.
+Pauses the playing MOV, PIC (video), and BGM pads (SE is not affected). Since MOV and BGM never play together, this affects at most "one MOV or BGM pad" and "one PIC video pad".
 
 - While paused: the PAUSE button border turns yellow; each paused pad shows a slow yellow blink
 - Press again to resume all pads (button border returns to green)
@@ -1096,7 +1138,7 @@ Pads that could not be re-linked are shown with a **red blinking border** and a 
 |:---|:---|
 | `ESC` | ALL CUT (stop all pads instantly) |
 | `Space` | ALL FADE (fade out all pads) |
-| `Enter` | PAUSE ALL (pause/resume MOVIE/BGM) |
+| `Enter` | PAUSE ALL (pause/resume MOV, PIC (video), BGM) |
 | `9` | Toggle LOCK |
 | `0` | Toggle FULL SCR |
 | `-` | Toggle DISPLAY |
@@ -1152,7 +1194,7 @@ Controllers with 16 pads (4×4) and 4 faders work exceptionally well with ikePon
 |:---|:---|:---|
 | **PAD BANK A** | Trigger pads 1–16 | 36–51 |
 | **PAD BANK B** | Global operations & bank selection | 52–67 |
-| **PAD BANK C** | Mixer memory recall, mute & TALK | 68–83 |
+| **PAD BANK C** | Mixer memory recall, mute, TALK & ALL CUT, ALL FADE, PAUSE | 68–83 |
 
 ---
 
@@ -1174,19 +1216,21 @@ Hitting a pad behaves the same as pressing the corresponding keyboard key. Veloc
 |:---|:---|
 | ALL CUT (52) | Stop all pads instantly |
 | ALL FADE (53) | Fade out all pads |
-| PAUSE (54) | Pause/resume MOVIE/BGM |
+| PAUSE (54) | Pause/resume MOV, PIC (video), BGM |
 | TALK (55) | Turn TALK ON / OFF |
-| LOCK (56) | Toggle operation lock |
-| FULL SCR (57) | Toggle video window full-screen |
-| DISPLAY (58) | Toggle video window visibility |
+| FULL SCR (58) | Toggle video window full-screen |
+| DISPLAY (59) | Toggle video window visibility |
 | BANK A–H (64–67, 60–63) | Switch bank |
+
+LOCK cannot be operated via MIDI (it is a button you set on the PC before the show; this prevents the lock from being toggled by a mis-hit).
 
 #### PAD BANK C: Mixer Operations (Notes 68–83)
 
-Each column corresponds to TALK, MOV/BGM, SE, MASTER. From the top: M1, M2, M3, and MU at the bottom (the TALK button in the TALK column).
+Each column corresponds to TALK, MOV/BGM, SE, MASTER. From the top: M1, M2, M3, and MU at the bottom. Only the leftmost column is, from the top, ALL CUT, ALL FADE, PAUSE, TALK.
 
 ![PAD BANK C](pic/midi_pad_c.png){width=72%}
 
+- **ALL CUT (80), ALL FADE (76), PAUSE (72):** Same as 52–54 in PAD BANK B, so you can stop playback without switching PAD BANK
 - **TALK (68):** Turn TALK ON / OFF (same as 55)
 - **MU (Mute):** Toggle mute for that channel
 - **M1–M3 (Memory):** Same as the M1–M3 buttons in the mixer (store or recall a value)
@@ -1223,7 +1267,7 @@ ikePon functions are assigned to the keys of a MIDI keyboard. White keys trigger
 
 - White keys = pads 1–15. Pad 16 is A#4 (black key)
 - Black keys = previous and next bank (PREV BANK, NEXT BANK), ALL CUT, ALL FADE, PAUSE, FULL SCR, DISPLAY, TALK
-- Direct bank selection and mixer memory and MU are outside the 25-key range. Use previous and next to switch banks (wraps from 8 to 1 and from 1 to 8)
+- Direct bank selection and mixer memory and MU are outside the 25-key range. Banks can be switched with previous and next (wraps from 8 to 1 and from 1 to 8)
 
 #### 49 keys (C3–C7)
 
@@ -1273,7 +1317,7 @@ The right end of the menu bar shows the incoming MIDI message and the function a
 
 | Version | Date | Notes |
 |:---|:------|:--------------------|
-| v1.8.0 | 2026-12-11 | Added TALK (lowers the vocal range of BGM/video so MCs are easier to hear; works with the `L` key and foot switch; talk button mode selectable).<br>Mixer is now TALK, MOV/BGM, SE, MASTER (MOVIE and BGM merged into MOV/BGM).<br>Added "Keyboard" and "Keyboard (Simple)" MIDI input modes, plus Octave Offset.<br>Added support for MIDI CC 1, 7, 64; faders now use pickup mode.<br>Fixed: moving a fader via MIDI CC did not change the volume.<br>Assigned TALK to MIDI notes 55, 68 in Pad mode.<br>Added a MIDI monitor at the right end of the menu bar.<br>Added "Recent Files" to the File menu.<br>Restored the standby image fade-in.<br>ALL FADE, PAUSE button text size now matches the other buttons.<br>Audio is now processed at the output device's native sample rate, removing real-time resampling. |
+| v1.9.0 | 2026-12-19 | Video set to the PIC category now plays picture only, without sound, and can be used at the same time as BGM (still images moved to the PIC category).<br>MOV and BGM no longer play at the same time.<br>When you cycle through categories, the "After Playback" and "Tap While Playing" settings for each category are restored.<br>Drag and wheel for Start Position, End Position, and Loop Start Position in pad details now move in 1-second steps (10 seconds with Shift).<br>The pad contents no longer shrink when the pad border becomes thicker during playback.<br>Fixed: still-image fade-out did not work correctly.<br>Fixed: ALL CUT and ALL FADE did not work while a video loop was restarting, etc.<br>Added TALK (lowers the vocal range of BGM/video so MCs are easier to hear; works with the `L` key and foot switch; talk button mode selectable).<br>Mixer is now TALK, MOV/BGM, SE, MASTER (MOVIE and BGM merged into MOV/BGM).<br>Added "Keyboard" and "Keyboard (Simple)" MIDI input modes, plus Octave Offset.<br>Added support for MIDI CC 1, 7, 64; faders now use pickup mode.<br>Fixed: moving a fader via MIDI CC did not change the volume.<br>Assigned TALK to MIDI notes 55, 68 in Pad mode.<br>Added a MIDI monitor at the right end of the menu bar.<br>Added "Recent Files" to the File menu.<br>Restored the standby image fade-in.<br>ALL FADE, PAUSE button text size now matches the other buttons.<br>Audio is now processed at the output device's native sample rate, removing real-time resampling.<br>Assigned ALL CUT, ALL FADE, PAUSE to MIDI notes 80, 76, 72 in Pad mode and moved FULL SCR, DISPLAY to 58, 59 (LOCK is no longer available via MIDI). |
 | v1.7.0 | 2026-07-24 | Video window now automatically maintains 16:9 aspect ratio when resized.<br>Changed default rapid-fire prevention time from 500 ms to 100 ms.<br>Removed WASAPI Latency setting from the Settings dialog (now auto-configured internally).<br>Improved MOV "Freeze Last Frame" operation: Fade Out and Cut Out in the right-click menu now work correctly; Pause/Resume is now available to clear the freeze state; ALL CUT reliably clears the freeze state.<br>Improved video/audio restoration when DISPLAY is turned back ON.<br>General stability improvements. |
 | v1.6.0 | 2026-07-14 | Fundamentally fixed letterbox/pillarbox white flash (VideoView always-on approach).<br>Fixed: white flash when DISPLAY is turned ON while video is playing.<br>Improved loop playback and audio sync stability.<br>Fixed: audio now plays immediately when a video pad is triggered while DISPLAY is OFF.<br>Cut Out actions are now exempt from interlock (rapid-fire prevention).<br>DISPLAY always starts in OFF state (previous state no longer carried over).<br>App-quit confirmation moved from popup dialog to info area.<br>Added double-launch prevention.<br>Fixed: Bank Details dialog crash.<br>Fixed: video continuing to play when DISPLAY or FULL SCR is operated during a fade-out.<br>Fixed: video failing to stop when DISPLAY is turned ON before a fade-out completes.<br>ALL FADE and PAUSE active state is now immediately cancelled when a pad is tapped.<br>DISPLAY button gray-out time reduced to 1 second. |
 | v1.3.0 | 2026-07-11 | Initial release. |
