@@ -36,6 +36,11 @@ public partial class MovieWindow : Window
     private bool   _contentFadeInIsImage;
     private double _pendingFadeInSec; // PlayVideo で指定され、映像の初回フレーム表示時に開始する
 
+    // 開始位置＝終了位置の動画（最終フレームで止める）: :stop-time を使わず、初回フレーム表示時に一時停止して静止画にする
+    // （start-time と stop-time が同じだと VLC がフレームを出さずに即終了し、黒画面になるため）
+    private bool   _stillFrame;
+    private double _stillFrameSec;
+
     // 最後まで再生した後「フェードアウト」: 終了位置（未指定なら末尾）から逆算した位置で映像フェードアウトを開始済みか
     private volatile bool _endFadeStarted;
 
@@ -347,6 +352,7 @@ public partial class MovieWindow : Window
         _firstFrameFallbackTimer = null;
         _loopEndHandled      = false;
         _endFadeStarted      = false;
+        _stillFrame          = false;
         StopContentFadeIn();
         _lastPosition        = 0f;
         _videoEndSec         = -1;
@@ -408,6 +414,9 @@ public partial class MovieWindow : Window
         _videoEndSec      = endSec;
         _afterPlayback    = afterPlayback;
         _currentFilePath  = filePath;
+        _stillFrame       = afterPlayback == AfterPlaybackBehavior.FreezeLastFrame
+                            && endSec > 0 && Math.Abs(endSec - startSec) < 0.05;
+        _stillFrameSec    = startSec;
 
         using var media = new Media(_libVLC, new Uri(filePath));
         // :start-time で VLC を指定位置から直接再生（PositionChanged で初回フレームを検知）
@@ -416,7 +425,7 @@ public partial class MovieWindow : Window
             media.AddOption($":start-time={startSec:F3}");
             Logger.Log($"[MW]   VLC :start-time={startSec:F3}");
         }
-        if (endSec > 0)
+        if (endSec > 0 && !_stillFrame)
         {
             media.AddOption($":stop-time={endSec:F3}");
             Logger.Log($"[MW]   VLC :stop-time={endSec:F3}");
@@ -737,6 +746,13 @@ public partial class MovieWindow : Window
             HideFgStandby(); // VideoView は常に Visible のまま → _fgStandbyLayer を外すだけで映像が見える
         _pendingFadeInSec = 0;
         _videoVisible = true;
+        if (_stillFrame)
+        {
+            // 開始位置＝終了位置: そのフレームで一時停止して静止画にする（開始位置へ戻して表示フレームを合わせる）
+            _mediaPlayer.SetPause(true);
+            _mediaPlayer.Time = (long)(_stillFrameSec * 1000);
+            Logger.Log($"[MW] Still frame: paused at {_stillFrameSec:F2}s");
+        }
         Logger.Log("[MW] ShowVideoView: _fgStandbyLayer=Collapsed → video visible");
         long vlcMs = _mediaPlayer.Time;
         if (vlcMs >= 0) VideoShown?.Invoke(vlcMs);

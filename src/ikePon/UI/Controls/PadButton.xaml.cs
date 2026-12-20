@@ -558,6 +558,10 @@ public partial class PadButton : UserControl
 
     private AfterPlaybackBehavior GetNextAfterPlayback(AfterPlaybackBehavior current)
     {
+        // 開始位置＝終了位置の動画は「最終フレームで止める」固定（静止画として表示）
+        bool isVideoPad = !_isImagePad && (_category == AudioCategory.Movie || _category == AudioCategory.Picture);
+        if (isVideoPad && PadSettings.IsStillFramePos(_syncedStartSec, _endSec))
+            return AfterPlaybackBehavior.FreezeLastFrame;
         var next = current switch
         {
             AfterPlaybackBehavior.Stop            => AfterPlaybackBehavior.FadeOut,

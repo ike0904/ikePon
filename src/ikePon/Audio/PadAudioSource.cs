@@ -211,6 +211,14 @@ public sealed class PadAudioSource : ISampleProvider, IDisposable
             }
 
             _fade.Reset();
+            // 開始位置＝終了位置（動画を静止画として表示）: 音は出さずに即終了（1 バッファ分も鳴らさない）
+            if (_endSec > 0f && _startSec >= _endSec - 0.005f)
+            {
+                _stateInt        = (int)PadPlayState.Idle;
+                PlaybackPosition = 0f;
+                _inCrossfade     = false;
+                return;
+            }
             _stateInt        = (int)PadPlayState.Playing;
             PlaybackPosition = 0f;
             _inCrossfade     = false;
