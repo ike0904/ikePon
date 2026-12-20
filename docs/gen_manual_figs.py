@@ -42,10 +42,11 @@ def draw_center(d, cx, cy, t, f, fill):
 PAD_TEXT = {
     "ja": {
         "name": "司会紹介",
-        "items": [("カテゴリ", "BGM, SE, MOV"),
-                  ("再生中タップの設定", "● の色で表示（下の表を参照）"),
+        "items": [("カテゴリ", "MOV, PIC, BGM, SE"),
+                  ("再生中タップの設定", "色と文字（C, F, P）で表示（下の表を参照）"),
                   ("音量", "パッド個別の音量"),
-                  ("再生後の動作", "クリックで切り替え（下の表を参照）"),
+                  ("フェードイン", "明るい ＜ = ON、薄い ＜ = OFF。クリックで切り替え"),
+                  ("再生終了位置での挙動", "クリックで切り替え（下の表を参照）"),
                   ("表示名", "空欄ならファイル名"),
                   ("時間表示", "現在位置と長さ。ドラッグ・ホイールでシーク"),
                   ("キーバッジ", "対応する PC キー"),
@@ -54,10 +55,11 @@ PAD_TEXT = {
     },
     "en": {
         "name": "MC Intro",
-        "items": [("Category", "BGM, SE, MOV"),
-                  ("Tap While Playing", "Shown by the dot color (see the table below)"),
+        "items": [("Category", "MOV, PIC, BGM, SE"),
+                  ("Tap While Playing", "Shown by color and letter: C, F, P (see the table below)"),
                   ("Volume", "Per-pad volume"),
-                  ("After Playback", "Click to change (see the table below)"),
+                  ("Fade In", "Bright < = ON, dim < = OFF. Click to toggle"),
+                  ("At End Position", "Click to change (see the table below)"),
                   ("Display name", "File name if left blank"),
                   ("Time display", "Position and length. Drag or use the wheel to seek"),
                   ("Key badge", "Matching PC key"),
@@ -76,12 +78,12 @@ def marker(d, cx, cy, n, r=13):
 
 def render_pad(lang):
     T = PAD_TEXT[lang]
-    W, H = 1400 * S, 330 * S
+    W, H = 1500 * S, 370 * S
     img = Image.new("RGB", (W, H), (255, 255, 255))
     d = ImageDraw.Draw(img)
 
     # パッド本体（再生中＝黄色枠）
-    pw, ph = 380 * S, 260 * S
+    pw, ph = 380 * S, 300 * S
     px, py = 30 * S, 35 * S
     d.rounded_rectangle([px, py, px + pw, py + ph], radius=8 * S, fill=(22, 58, 22), outline=(255, 210, 0), width=3 * S)
 
@@ -92,12 +94,19 @@ def render_pad(lang):
     tap = (px + 68 * S, py + 12 * S, px + 98 * S, py + 38 * S)
     d.rounded_rectangle(tap, radius=3 * S, fill=(60, 60, 60))
     tcx, tcy = (tap[0] + tap[2]) / 2, (tap[1] + tap[3]) / 2
-    d.ellipse([tcx - 7 * S, tcy - 7 * S, tcx + 7 * S, tcy + 7 * S], fill=(60, 130, 255))
+    d.ellipse([tcx - 9 * S, tcy - 9 * S, tcx + 9 * S, tcy + 9 * S], fill=(68, 136, 255))
+    draw_center(d, tcx, tcy, "F", font(FONT_UI_B, 12), (255, 255, 255))
     vol_c = (px + pw / 2, py + 25 * S)
     draw_center(d, *vol_c, "100%", font(FONT_MONO, 15), (255, 255, 255))
     aft = (px + pw - 42 * S, py + 12 * S, px + pw - 12 * S, py + 38 * S)
     d.rounded_rectangle(aft, radius=3 * S, fill=(70, 70, 70))
     draw_center(d, (aft[0] + aft[2]) / 2, (aft[1] + aft[3]) / 2, "↻", font(FONT_SYM, 18), (210, 210, 210))
+    # フェードインバッジ（＜ クレッシェンド。ON = 明るい）
+    fin = (aft[0] - 32 * S, aft[1], aft[0] - 6 * S, aft[3])
+    d.rounded_rectangle(fin, radius=3 * S, fill=(70, 70, 70))
+    fcx, fcy = (fin[0] + fin[2]) / 2, (fin[1] + fin[3]) / 2
+    d.line([(fcx + 5 * S, fcy - 6 * S), (fcx - 5 * S, fcy), (fcx + 5 * S, fcy + 6 * S)],
+           fill=(210, 210, 210), width=2 * S, joint="curve")
     name_c = (px + pw / 2, py + ph / 2 - 6 * S)
     draw_center(d, *name_c, T["name"], font(T["font_b"], 26), (255, 255, 255))
     time_c = (px + 70 * S, py + ph - 38 * S)
@@ -115,7 +124,8 @@ def render_pad(lang):
         ((cat[0] + cat[2]) / 2, cat[3] + 16 * S),          # 1 カテゴリ
         (tcx, tap[3] + 16 * S),                            # 2 タップ
         (vol_c[0] + 46 * S, vol_c[1]),                     # 3 音量
-        ((aft[0] + aft[2]) / 2, aft[3] + 16 * S),          # 4 再生後
+        (fcx, fin[3] + 16 * S),                            # 4 フェードイン
+        ((aft[0] + aft[2]) / 2, aft[3] + 16 * S + 26 * S), # 5 再生終了位置での挙動（4 と重ならないよう下げる）
         (name_c[0] - nw / 2 - 22 * S, name_c[1]),          # 5 表示名
         (time_c[0], time_c[1] - 24 * S),                   # 6 時間
         ((key[0] + key[2]) / 2, key[1] - 18 * S),          # 7 キー
