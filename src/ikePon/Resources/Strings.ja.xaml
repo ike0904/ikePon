@@ -73,7 +73,7 @@
     <sys:String x:Key="Str_Dlg_Pad_FadeIn">フェードイン</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_FadeInHint">時間は詳細設定</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_LoopHint">（空欄＝再生開始位置から）</sys:String>
-    <sys:String x:Key="Str_Dlg_Pad_AfterPlay">最後まで再生した後</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_AfterPlay">再生終了位置での挙動</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_AfterStop">そのまま終了</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_AfterFadeOut">フェードアウト</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_AfterFreeze">最終フレームで止める</sys:String>
