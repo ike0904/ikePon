@@ -15,6 +15,8 @@ public class AppSettings
     public bool AudioOutputExclusive { get; set; } = true;
     // 音声出力のバッファ長（ms）。短いほど反応が速いが、USB DAC などでは音が途切れやすい
     public int AudioBufferMs { get; set; } = 30;
+    // 排他モードの駆動方式: true = ドライバの合図（イベント）を待つ、false = 一定間隔で空きを確認（ポーリング）
+    public bool AudioEventSync { get; set; } = true;
     public bool PaSeparateMode { get; set; } = false;
     public MovieDisplayMode MovieMode { get; set; } = MovieDisplayMode.Window;
     public int MovieMonitorIndex { get; set; } = 1;
