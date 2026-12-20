@@ -61,15 +61,23 @@ public sealed class AudioEngine : ISampleProvider, IDisposable
     private long _lastReadTicks;
     private long _maxGapTicks;
     private int  _gapCount;      // 想定間隔の 2 倍を超えて空いた回数
+    private long _maxReadTicks;  // Read() 自体にかかった最大時間
+    private long _lastGapAtTicks; // 最後に間隔が空いた時刻（Stopwatch）
+    private int  _lastCount;     // 1 回あたりの要求サンプル数
+
+    /// <summary>出力方式（ログ用）。</summary>
+    public string OutputModeDescription { get; private set; } = "none";
 
     public WaveFormat WaveFormat => _format;
 
     /// <summary>前回呼び出し以降の出力コールバック最大間隔（ms）と、間隔が空きすぎた回数を返してリセットする。</summary>
-    public (double maxGapMs, int gapCount) TakeCallbackGapStats()
+    public (double maxGapMs, int gapCount, double maxReadMs, long lastGapAtTicks, int samplesPerCall) TakeCallbackGapStats()
     {
-        long max = Interlocked.Exchange(ref _maxGapTicks, 0);
-        int  cnt = Interlocked.Exchange(ref _gapCount, 0);
-        return (max * 1000.0 / System.Diagnostics.Stopwatch.Frequency, cnt);
+        double f   = 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+        long max   = Interlocked.Exchange(ref _maxGapTicks, 0);
+        int  cnt   = Interlocked.Exchange(ref _gapCount, 0);
+        long rmax  = Interlocked.Exchange(ref _maxReadTicks, 0);
+        return (max * f, cnt, rmax * f, Interlocked.Read(ref _lastGapAtTicks), _lastCount);
     }
 
     public AudioEngine()
@@ -111,6 +119,7 @@ public sealed class AudioEngine : ISampleProvider, IDisposable
             _wasapiOut = new WasapiOut(AudioClientShareMode.Exclusive, 30);
             _wasapiOut.Init(this);
             _wasapiOut.Play();
+            OutputModeDescription = $"WASAPI Exclusive 30ms out={_wasapiOut.OutputWaveFormat}";
             return;
         }
         catch
@@ -126,6 +135,7 @@ public sealed class AudioEngine : ISampleProvider, IDisposable
             _wasapiOut = new WasapiOut(AudioClientShareMode.Shared, 0);
             _wasapiOut.Init(this);
             _wasapiOut.Play();
+            OutputModeDescription = $"WASAPI Shared out={_wasapiOut.OutputWaveFormat}";
             return;
         }
         catch
@@ -143,6 +153,7 @@ public sealed class AudioEngine : ISampleProvider, IDisposable
             woe.Init(provider);
             woe.Play();
             _waveOutFallback = woe;
+            OutputModeDescription = "WaveOutEvent 200ms";
             return;
         }
         catch
@@ -158,6 +169,7 @@ public sealed class AudioEngine : ISampleProvider, IDisposable
             _wasapiOut = new WasapiOut(AudioClientShareMode.Exclusive, 100);
             _wasapiOut.Init(this);
             _wasapiOut.Play();
+            OutputModeDescription = $"WASAPI Exclusive 100ms out={_wasapiOut.OutputWaveFormat}";
         }
         catch { /* すべて失敗した場合は無音で動作継続 */ }
     }
@@ -235,9 +247,19 @@ public sealed class AudioEngine : ISampleProvider, IDisposable
             // 想定間隔 = 1 回で要求されたフレーム数ぶんの時間
             long expected = (long)((double)count / _format.Channels / _format.SampleRate * System.Diagnostics.Stopwatch.Frequency);
             if (gap > _maxGapTicks) _maxGapTicks = gap;
-            if (expected > 0 && gap > expected * 2) Interlocked.Increment(ref _gapCount);
+            if (expected > 0 && gap > expected * 2) { Interlocked.Increment(ref _gapCount); _lastGapAtTicks = now; }
         }
+        _lastCount = count;
+        try { return ReadCore(buffer, offset, count); }
+        finally
+        {
+            long spent = System.Diagnostics.Stopwatch.GetTimestamp() - now;
+            if (spent > _maxReadTicks) _maxReadTicks = spent;
+        }
+    }
 
+    private int ReadCore(float[] buffer, int offset, int count)
+    {
         try
         {
             Array.Clear(buffer, offset, count);

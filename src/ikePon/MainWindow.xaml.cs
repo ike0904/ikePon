@@ -868,15 +868,30 @@ public partial class MainWindow : Window
     // 音切れ調査用: 出力コールバックの間隔が空いたら、そのときの GC 回数と合わせて記録する（約 1 秒ごと）
     private long _gapLogTick;
     private int  _gapLogGc0, _gapLogGc1, _gapLogGc2;
+    private bool _gapLogModeLogged;
     private void LogAudioGaps()
     {
         long now = Environment.TickCount64;
         if (now - _gapLogTick < 1000) return;
         _gapLogTick = now;
-        var (maxGapMs, gapCount) = _engine.TakeCallbackGapStats();
+        if (!_gapLogModeLogged)
+        {
+            _gapLogModeLogged = true;
+            Logger.Log($"[Audio] output={_engine.OutputModeDescription} engineRate={_engine.WaveFormat.SampleRate}");
+        }
+        var (maxGapMs, gapCount, maxReadMs, lastGapAt, samplesPerCall) = _engine.TakeCallbackGapStats();
         int gc0 = GC.CollectionCount(0), gc1 = GC.CollectionCount(1), gc2 = GC.CollectionCount(2);
         if (gapCount > 0)
-            Logger.Log($"[AudioGap] count={gapCount} maxGap={maxGapMs:F1}ms gc0+{gc0 - _gapLogGc0} gc1+{gc1 - _gapLogGc1} gc2+{gc2 - _gapLogGc2} mem={GC.GetTotalMemory(false) / 1048576}MB");
+        {
+            double agoMs = (System.Diagnostics.Stopwatch.GetTimestamp() - lastGapAt) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+            var playing = new System.Text.StringBuilder();
+            for (int i = 0; i < BankData.PadCount; i++)
+                if (_playback.GetPadState(i) != PadPlayState.Idle)
+                    playing.Append($" {i}:{_playback.GetPadSettings(i)?.Category}");
+            Logger.Log($"[AudioGap] count={gapCount} maxGap={maxGapMs:F1}ms maxRead={maxReadMs:F2}ms lastGap={agoMs:F0}ms ago samplesPerCall={samplesPerCall} " +
+                       $"gc0+{gc0 - _gapLogGc0} gc1+{gc1 - _gapLogGc1} gc2+{gc2 - _gapLogGc2} mem={GC.GetTotalMemory(false) / 1048576}MB " +
+                       $"ws={Environment.WorkingSet / 1048576}MB loading={_bankLoading} playing=[{playing.ToString().Trim()}]");
+        }
         _gapLogGc0 = gc0; _gapLogGc1 = gc1; _gapLogGc2 = gc2;
     }
 #endif
