@@ -109,6 +109,10 @@ public partial class PadDetailDialog : Window
 
     private void LoadValues()
     {
+        // ファイルパスはカテゴリより先に入れる。カテゴリ選択時の判定（PIC 動画か静止画か）がファイルパス欄を見るため、
+        // 空のままだと PIC 動画が静止画扱いになり「最終フレームで止める」「ループ再生」「一時停止／再開」が選べなくなる
+        TbFilePath.Text = _padSettings.FilePath ?? "";
+
         CbCatPicture.IsEnabled = CanSelectPicture(_padSettings.FilePath);
         CbCategory.SelectedIndex = _padSettings.Category switch
         {
@@ -133,12 +137,11 @@ public partial class PadDetailDialog : Window
             _                       => 0
         };
         UpdateAfterPlaybackItemStates();
+        UpdateTapBehaviorState();
 
         string defaultName = string.IsNullOrEmpty(_padSettings.FilePath)
             ? "" : Path.GetFileNameWithoutExtension(_padSettings.FilePath);
         TbDisplayName.Text = _padSettings.CustomLabel ?? defaultName;
-
-        TbFilePath.Text = _padSettings.FilePath ?? "";
 
         TbPadGain.Text = Math.Clamp((int)Math.Round(_padSettings.PadGain * 100), 0, 500).ToString();
 
