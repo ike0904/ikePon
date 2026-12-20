@@ -29,6 +29,9 @@ public partial class App : Application
             return;
         }
 
+        // 本番中に止まる GC（ブロッキングのフル GC）を避け、音切れ・画面の引っかかりを減らす
+        System.Runtime.GCSettings.LatencyMode = System.Runtime.GCLatencyMode.SustainedLowLatency;
+
         // 言語設定を読み込んで辞書をマージ（MainWindow 生成より前に実行）
         var settings = AppSettings.Load();
         string lang = settings.Language is "en" or "ja" ? settings.Language : "ja";

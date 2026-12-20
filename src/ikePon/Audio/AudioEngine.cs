@@ -1,4 +1,5 @@
 using System.IO;
+using System.Runtime.InteropServices;
 using NAudio.Wave;
 using NAudio.CoreAudioApi;
 using NAudio.Dsp;
@@ -48,7 +49,28 @@ public sealed class AudioEngine : ISampleProvider, IDisposable
     private volatile float _talkDepth;           // 0.0〜1.0
     private float _talkCurrentDb;                // オーディオスレッド専用
 
+    // 出力スレッドを MMCSS「Pro Audio」に登録して優先度を上げる（他の処理に割り込まれて音が途切れるのを防ぐ）
+    [DllImport("avrt.dll", CharSet = CharSet.Unicode)]
+    private static extern IntPtr AvSetMmThreadCharacteristics(string taskName, ref uint taskIndex);
+    [DllImport("avrt.dll")]
+    private static extern bool AvSetMmThreadPriority(IntPtr handle, int priority);
+    private const int AVRT_PRIORITY_HIGH = 1;
+    [ThreadStatic] private static bool t_threadBoosted;
+
+    // 出力コールバックの間隔監視（音切れの確認用。オーディオスレッドで書き、UI スレッドで読む）
+    private long _lastReadTicks;
+    private long _maxGapTicks;
+    private int  _gapCount;      // 想定間隔の 2 倍を超えて空いた回数
+
     public WaveFormat WaveFormat => _format;
+
+    /// <summary>前回呼び出し以降の出力コールバック最大間隔（ms）と、間隔が空きすぎた回数を返してリセットする。</summary>
+    public (double maxGapMs, int gapCount) TakeCallbackGapStats()
+    {
+        long max = Interlocked.Exchange(ref _maxGapTicks, 0);
+        int  cnt = Interlocked.Exchange(ref _gapCount, 0);
+        return (max * 1000.0 / System.Diagnostics.Stopwatch.Frequency, cnt);
+    }
 
     public AudioEngine()
     {
@@ -191,6 +213,31 @@ public sealed class AudioEngine : ISampleProvider, IDisposable
     // ------------------------------------------------------------------
     public int Read(float[] buffer, int offset, int count)
     {
+        if (!t_threadBoosted)
+        {
+            t_threadBoosted = true;
+            try
+            {
+                uint idx = 0;
+                IntPtr h = AvSetMmThreadCharacteristics("Pro Audio", ref idx);
+                if (h != IntPtr.Zero) AvSetMmThreadPriority(h, AVRT_PRIORITY_HIGH);
+                else Thread.CurrentThread.Priority = ThreadPriority.Highest;
+            }
+            catch { }
+        }
+
+        long now  = System.Diagnostics.Stopwatch.GetTimestamp();
+        long last = _lastReadTicks;
+        _lastReadTicks = now;
+        if (last != 0)
+        {
+            long gap = now - last;
+            // 想定間隔 = 1 回で要求されたフレーム数ぶんの時間
+            long expected = (long)((double)count / _format.Channels / _format.SampleRate * System.Diagnostics.Stopwatch.Frequency);
+            if (gap > _maxGapTicks) _maxGapTicks = gap;
+            if (expected > 0 && gap > expected * 2) Interlocked.Increment(ref _gapCount);
+        }
+
         try
         {
             Array.Clear(buffer, offset, count);

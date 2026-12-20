@@ -547,19 +547,27 @@ public sealed class PadAudioSource : ISampleProvider, IDisposable
                 ? (ISampleProvider)new MonoToStereoSampleProvider(p)
                 : new StereoToMonoSampleProvider(p);
 
-        var list = new List<float>(target.SampleRate * target.Channels * 10);
-        var buf  = new float[4096];
         int maxSamples = (int)(target.SampleRate * target.Channels * MaxDurationSec); // 99:59上限
+        // ファイルの長さから最終サイズを見積もって一度に確保する（List の倍々拡張で巨大な一時配列が何度もできると、
+        // 再生中のバックグラウンド読み込みで重い GC が走り音切れ・画面の引っかかりの原因になる）
+        double estSec = 0;
+        try { estSec = reader.TotalTime.TotalSeconds; } catch { }
+        long est = (long)((estSec + 1.0) * target.SampleRate) * target.Channels;
+        var result = new float[(int)Math.Clamp(est, target.SampleRate * target.Channels, (long)maxSamples)];
+        int total = 0;
         // n==0 が連続しても即終了せずリトライ（WDL resampler warmup / MF デコーダ初期化対策）
         int zeros = 0;
-        while (zeros < 10 && list.Count < maxSamples)
+        while (zeros < 10 && total < maxSamples)
         {
-            int n = p.Read(buf, 0, buf.Length);
-            if (n > 0) { zeros = 0; for (int i = 0; i < n; i++) list.Add(buf[i]); }
+            if (total == result.Length)
+                Array.Resize(ref result, (int)Math.Min((long)result.Length + result.Length / 2, maxSamples));
+            int n = p.Read(result, total, Math.Min(4096, result.Length - total));
+            if (n > 0) { zeros = 0; total += n; }
             else zeros++;
         }
-        truncated = list.Count >= maxSamples;
-        return list.ToArray();
+        truncated = total >= maxSamples;
+        if (total != result.Length) Array.Resize(ref result, total);
+        return result;
     }
 
     public void Dispose() => Unload();
