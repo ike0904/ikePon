@@ -157,6 +157,7 @@ public partial class MainWindow : Window
     private bool _isRestarting;
     // 確認待ち（未保存の終了）
     private bool _pendingCloseConfirm;
+    private bool _closeConfirmed;
 
     // アスペクト比固定（WM_SIZING フック用）
     private double _mainAspectRatio;
@@ -168,6 +169,9 @@ public partial class MainWindow : Window
     private static readonly SolidColorBrush BrushInfoWarnBg   = new(Color.FromRgb(0x44, 0x22, 0x00));
     private static readonly SolidColorBrush BrushInfoWarnText = new(Color.FromRgb(0xFF, 0xDD, 0x00));
     private static readonly SolidColorBrush BrushInfoNormal   = new(Colors.White);
+    private static readonly SolidColorBrush BrushPauseGreen   = Frozen(Color.FromRgb(0x44, 0xCC, 0x44));
+    private static readonly SolidColorBrush BrushPauseYellow  = Frozen(Color.FromRgb(0xFF, 0xD7, 0x00));
+    private static SolidColorBrush Frozen(Color c) { var b = new SolidColorBrush(c); b.Freeze(); return b; }
 
 
     public MainWindow()
@@ -855,7 +859,27 @@ public partial class MainWindow : Window
         UpdateActionButtons();
         SyncMovieAudio();
         CheckBlackScreen();
+#if DEBUG
+        LogAudioGaps();
+#endif
     }
+
+#if DEBUG
+    // 音切れ調査用: 出力コールバックの間隔が空いたら、そのときの GC 回数と合わせて記録する（約 1 秒ごと）
+    private long _gapLogTick;
+    private int  _gapLogGc0, _gapLogGc1, _gapLogGc2;
+    private void LogAudioGaps()
+    {
+        long now = Environment.TickCount64;
+        if (now - _gapLogTick < 1000) return;
+        _gapLogTick = now;
+        var (maxGapMs, gapCount) = _engine.TakeCallbackGapStats();
+        int gc0 = GC.CollectionCount(0), gc1 = GC.CollectionCount(1), gc2 = GC.CollectionCount(2);
+        if (gapCount > 0)
+            Logger.Log($"[AudioGap] count={gapCount} maxGap={maxGapMs:F1}ms gc0+{gc0 - _gapLogGc0} gc1+{gc1 - _gapLogGc1} gc2+{gc2 - _gapLogGc2} mem={GC.GetTotalMemory(false) / 1048576}MB");
+        _gapLogGc0 = gc0; _gapLogGc1 = gc1; _gapLogGc2 = gc2;
+    }
+#endif
 
     // VLC（映像）と NAudio（音声）の再生位置を比較し、ズレが続くときだけ音声をシークして補正する。
     // VLC の Time は ~500ms ごとにしか更新されないため、値が変わったときだけ比較する。
@@ -991,15 +1015,15 @@ public partial class MainWindow : Window
             if (movieBgmPlay)
             {
                 // 黄色になるのは PAUSE ボタン自身でまとめて一時停止したときのみ
-                _pauseBd.BorderBrush = _isPauseAllActive
-                    ? new SolidColorBrush(Color.FromRgb(0xFF, 0xD7, 0x00))
-                    : new SolidColorBrush(Color.FromRgb(0x44, 0xCC, 0x44));
+                // 毎フレーム新しいブラシを入れると再描画とゴミが毎回出るため、変わったときだけ入れる
+                var brush = _isPauseAllActive ? BrushPauseYellow : BrushPauseGreen;
+                if (_pauseBd.BorderBrush != brush) _pauseBd.BorderBrush = brush;
             }
             else if (_isPauseAllActive)
             {
                 // MOV/BGM が全部止まったらフラグをリセット（バンク切り替え等）
                 _isPauseAllActive = false;
-                _pauseBd.BorderBrush = new SolidColorBrush(Color.FromRgb(0x44, 0xCC, 0x44));
+                _pauseBd.BorderBrush = BrushPauseGreen;
             }
         }
     }
@@ -2565,7 +2589,7 @@ public partial class MainWindow : Window
         {
             _playback.StopPausedPads(); // PAUSE中パッドはカットアウト扱い
             _pauseBd ??= PauseAllButton.Template.FindName("PauseBd", PauseAllButton) as System.Windows.Controls.Border;
-            if (_pauseBd != null) _pauseBd.BorderBrush = new SolidColorBrush(Color.FromRgb(0x44, 0xCC, 0x44));
+            if (_pauseBd != null) _pauseBd.BorderBrush = BrushPauseGreen;
         }
         _freezeLastFramePadIndex = -1; // FreezeLastFrame フリーズ状態を解除（映像フェード対象）
         _currentMoviePadIndex = -1;    // フェード開始時にクリア: FreezeLastFrame が再起動しないよう防止
@@ -2622,7 +2646,7 @@ public partial class MainWindow : Window
         if (wasPaused)
         {
             _pauseBd ??= PauseAllButton.Template.FindName("PauseBd", PauseAllButton) as System.Windows.Controls.Border;
-            if (_pauseBd != null) _pauseBd.BorderBrush = new SolidColorBrush(Color.FromRgb(0x44, 0xCC, 0x44));
+            if (_pauseBd != null) _pauseBd.BorderBrush = BrushPauseGreen;
             _movieCtrl.ResumeVideo(); // PAUSE状態のVLCを正常に停止させる
         }
         _movieCtrl.StopVideo(); // DISPウィンドウは閉じず映像のみ停止
@@ -2818,6 +2842,16 @@ public partial class MainWindow : Window
         InfoLine2Border.Background = Brushes.Transparent;
         BankConfirmPanel.Visibility = Visibility.Collapsed;
         _infoClearPending = !string.IsNullOrEmpty(text); // 次のアクションで消去
+    }
+
+    /// <summary>Y/N 確認を通常色で表示する（警告ではない確認用）。</summary>
+    private void SetInfo2Confirm(string text)
+    {
+        InfoLine2.Text = text;
+        InfoLine2.Foreground = BrushInfoNormal;
+        InfoLine2Border.Background = Brushes.Transparent;
+        BankConfirmPanel.Visibility = Visibility.Visible;
+        _infoClearPending = false;
     }
 
     private void SetInfo2Warning(string text)
@@ -3215,8 +3249,15 @@ public partial class MainWindow : Window
     {
         if (!_pendingCloseConfirm) return;
         _pendingCloseConfirm = false;
+        _closeConfirmed = true;
         SetInfo2("");
         Application.Current.Shutdown();
+    }
+
+    private void ShowCloseConfirm()
+    {
+        if (_projectDirty) SetInfo2Warning(L.S("Str_Info_UnsavedClose"));
+        else               SetInfo2Confirm(L.S("Str_Info_CloseConfirm"));
     }
 
     private void CancelClose()
@@ -3292,6 +3333,8 @@ public partial class MainWindow : Window
             AddRecentProject(path);
             UpdateTitle();
             SetInfo2(L.F("Str_Info_Saved", System.IO.Path.GetFileName(path)));
+            // 終了確認中に保存した場合は、保存済みの終了確認に切り替える
+            if (_pendingCloseConfirm) ShowCloseConfirm();
         }
         catch (Exception ex)
         {
@@ -3363,14 +3406,15 @@ public partial class MainWindow : Window
     // ------------------------------------------------------------------
     private void Window_Closing(object sender, System.ComponentModel.CancelEventArgs e)
     {
-        if (!_isRestarting && _projectDirty && !_pendingCloseConfirm)
+        // × ボタン・メニューの終了は常に Y/N で確認する（未保存なら警告色で保存を促す）
+        if (!_isRestarting && !_closeConfirmed)
         {
             e.Cancel = true;
             _pendingCloseConfirm = true;
-            SetInfo2Warning(L.S("Str_Info_UnsavedClose"));
+            ShowCloseConfirm();
             return;
         }
-        if (_pendingCloseConfirm) _pendingCloseConfirm = false;
+        _pendingCloseConfirm = false;
         ComponentDispatcher.ThreadPreprocessMessage -= OnGlobalKey;
         _uiTimer.Stop();
         _midi.Dispose();
