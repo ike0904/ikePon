@@ -1901,6 +1901,14 @@ public partial class MainWindow : Window
         {
             var src = _engine.GetSource(_playback.ActiveBank, padIndex);
 
+            // 音声トラックのない動画は PIC（音無し動画）を初期値にする（MOV に戻すことも可能）
+            if (src.IsSilentVideo && pad.Category == AudioCategory.Movie)
+            {
+                pad.SwitchCategory(AudioCategory.Picture);
+                src.SetLoop(pad.AfterPlayback == AfterPlaybackBehavior.Loop);
+                _engine.SetPadCategory(_playback.ActiveBank, padIndex, pad.Category);
+            }
+
             // 新ファイルの総時間を超えている位置値をデフォルトにリセット
             float total = src.FileTotalSec;
             if (total > 0)

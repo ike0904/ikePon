@@ -47,6 +47,8 @@ public sealed class PadAudioSource : ISampleProvider, IDisposable
     public string? FilePath { get; private set; }
     public float FileTotalSec { get; private set; }
     public bool WasTruncated { get; private set; }
+    /// <summary>音声トラックのない動画（無音で代用している）なら true。</summary>
+    public bool IsSilentVideo { get; private set; }
 
     private const float MaxDurationSec = 5999f; // 99:59上限
 
@@ -65,27 +67,82 @@ public sealed class PadAudioSource : ISampleProvider, IDisposable
         _fileGain = fileGain;
         _padGain  = padGain;
 
+        float[] samples;
+        bool wasTruncated;
+        bool silentVideo = false;
         try
         {
             using var reader = new AudioFileReader(filePath);
-            var resampled = ConvertToFormat(reader, _format, out bool wasTruncated);
-            lock (_lock)
-            {
-                _preloaded    = resampled;
-                _preloadTotal = resampled.Length;
-                FilePath      = filePath;
-                WasTruncated  = wasTruncated;
-                FileTotalSec  = wasTruncated
-                    ? MaxDurationSec
-                    : (_format.SampleRate > 0 && _format.Channels > 0
-                        ? (float)_preloadTotal / (_format.SampleRate * _format.Channels)
-                        : 0f);
-            }
-            return true;
+            samples = ConvertToFormat(reader, _format, out wasTruncated);
         }
         catch
         {
-            return false;
+            // 音声トラックのない動画: 動画の長さ分の無音を入れる。
+            // 動画パッドは音声ソースの再生状態で黄色枠・ALL CUT・終了検知・ループを管理しているため、無音でも再生状態を持たせる
+            if (!PadSettings.IsVideoPath(filePath)) return false;
+            double durSec = GetVideoDurationSec(filePath);
+            if (durSec <= 0) return false;
+            wasTruncated = durSec > MaxDurationSec;
+            samples      = new float[(long)(Math.Min(durSec, MaxDurationSec) * _format.SampleRate) * _format.Channels];
+            silentVideo  = true;
+        }
+
+        lock (_lock)
+        {
+            _preloaded    = samples;
+            _preloadTotal = samples.Length;
+            FilePath      = filePath;
+            WasTruncated  = wasTruncated;
+            IsSilentVideo = silentVideo;
+            FileTotalSec  = wasTruncated
+                ? MaxDurationSec
+                : (_format.SampleRate > 0 && _format.Channels > 0
+                    ? (float)_preloadTotal / (_format.SampleRate * _format.Channels)
+                    : 0f);
+        }
+        return true;
+    }
+
+    // ------------------------------------------------------------------
+    // 動画の長さ取得（音声トラックがなくても取れるよう Media Foundation のソースリーダーで直接読む）
+    // ------------------------------------------------------------------
+    [System.Runtime.InteropServices.DllImport("mfreadwrite.dll", ExactSpelling = true, PreserveSig = false)]
+    private static extern void MFCreateSourceReaderFromURL(
+        [System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.LPWStr)] string url,
+        IntPtr attributes,
+        out NAudio.MediaFoundation.IMFSourceReader reader);
+
+    [System.Runtime.InteropServices.DllImport("ole32.dll")]
+    private static extern int PropVariantClear(IntPtr pvar);
+
+    private const int MF_SOURCE_READER_MEDIASOURCE = unchecked((int)0xFFFFFFFF);
+    private static readonly Guid MF_PD_DURATION = new("6c990d33-bb8e-477a-8598-0d5d96fcd88a");
+    private const ushort VT_UI8 = 21;
+
+    /// <summary>動画ファイルの長さ（秒）。取得できなければ 0。</summary>
+    private static double GetVideoDurationSec(string filePath)
+    {
+        NAudio.MediaFoundation.MediaFoundationApi.Startup();
+        IntPtr pv = System.Runtime.InteropServices.Marshal.AllocCoTaskMem(24); // PROPVARIANT
+        NAudio.MediaFoundation.IMFSourceReader? reader = null;
+        try
+        {
+            for (int i = 0; i < 24; i++) System.Runtime.InteropServices.Marshal.WriteByte(pv, i, 0);
+            MFCreateSourceReaderFromURL(filePath, IntPtr.Zero, out reader);
+            if (reader.GetPresentationAttribute(MF_SOURCE_READER_MEDIASOURCE, MF_PD_DURATION, pv) < 0) return 0;
+            if ((ushort)System.Runtime.InteropServices.Marshal.ReadInt16(pv) != VT_UI8) return 0;
+            long hns = System.Runtime.InteropServices.Marshal.ReadInt64(pv, 8); // 100ns 単位
+            return hns / 10_000_000.0;
+        }
+        catch
+        {
+            return 0;
+        }
+        finally
+        {
+            PropVariantClear(pv);
+            System.Runtime.InteropServices.Marshal.FreeCoTaskMem(pv);
+            if (reader != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(reader);
         }
     }
 
@@ -107,6 +164,7 @@ public sealed class PadAudioSource : ISampleProvider, IDisposable
             FilePath         = null;
             FileTotalSec     = 0f;
             WasTruncated     = false;
+            IsSilentVideo    = false;
             PlaybackPosition = 0f;
             _inCrossfade     = false;
             _canCrossfade    = false;
