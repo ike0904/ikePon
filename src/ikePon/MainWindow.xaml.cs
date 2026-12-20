@@ -85,6 +85,8 @@ public partial class MainWindow : Window
     private float _pendingAudioEndSec;
     private float _pendingAudioLoopStartSec;
     private bool  _pendingAudioShouldLoop;
+    private float _pendingAudioFadeInSec;   // 新規再生のフェードイン（ループ再開では 0）
+    private float _pendingAudioEndFadeSec;  // 最後まで再生した後「フェードアウト」のフェード時間
 
     // 動画表示時間の壁掛け時計（整数秒カウンタ・VLC補正対応）
     private int  _movieDisplayedSec = 0;    // 表示用再生秒数（整数）
@@ -267,11 +269,32 @@ public partial class MainWindow : Window
                 var padSettings = _playback.GetPadSettings(captured);
                 if (padSettings == null) return;
                 padSettings.AfterPlayback = behavior;
-                bool shouldLoop = behavior == AfterPlaybackBehavior.Loop
-                               && padSettings.Category != AudioCategory.SE;
-                _engine.GetSource(_playback.ActiveBank, captured).SetLoop(shouldLoop);
+                ApplyAfterPlaybackToSource(captured, padSettings);
                 if (IsVideoPad(padSettings))
                     _movieCtrl.UpdateAfterPlayback(behavior);
+                MarkDirty();
+            };
+            pad.CanSelectFadeOut = () =>
+            {
+                var ps = _playback.GetPadSettings(captured);
+                if (ps == null || _playback.FadeOutFits(ps, ps.FadeIn, _playback.GetPadTotalTime(captured))) return true;
+                SetInfo2Warning(L.S("Str_Info_FadeOutOverlap"));
+                return false;
+            };
+            pad.CanEnableFadeIn = () =>
+            {
+                var ps = _playback.GetPadSettings(captured);
+                if (ps == null || ps.AfterPlayback != AfterPlaybackBehavior.FadeOut
+                    || _playback.FadeOutFits(ps, true, _playback.GetPadTotalTime(captured))) return true;
+                SetInfo2Warning(L.S("Str_Info_FadeOutOverlap"));
+                return false;
+            };
+            pad.FadeInChanged += (_, on) =>
+            {
+                PushUndo();
+                var padSettings = _playback.GetPadSettings(captured);
+                if (padSettings == null) return;
+                padSettings.FadeIn = on;
                 MarkDirty();
             };
             pad.TapBehaviorChanged += (_, behavior) =>
@@ -1366,7 +1389,8 @@ public partial class MainWindow : Window
             _videoLoopingPadIndex = -1; // 黄色枠の維持はここで解除（音声が Playing になるので自然に維持される）
             float vlcSec = (float)(vlcMs / 1000.0);
             _engine.GetSource(_playback.ActiveBank, pad)
-                .Trigger(vlcSec, _pendingAudioEndSec, 0f, _pendingAudioShouldLoop, _pendingAudioLoopStartSec);
+                .Trigger(vlcSec, _pendingAudioEndSec, 0f, _pendingAudioShouldLoop, _pendingAudioLoopStartSec,
+                         _pendingAudioFadeInSec, _pendingAudioEndFadeSec);
             StartMovieWallClock(vlcSec);
             Logger.Log($"[Main] VideoShown: audio triggered at vlc={vlcSec:F3}s loop={_pendingAudioShouldLoop}");
             return;
@@ -1478,6 +1502,8 @@ public partial class MainWindow : Window
             _pendingAudioEndSec       = capturedEnd;
             _pendingAudioLoopStartSec = capturedLoop;
             _pendingAudioShouldLoop   = true;
+            _pendingAudioFadeInSec    = 0f; // ループ再開はフェードインしない
+            _pendingAudioEndFadeSec   = 0f;
             // _videoLoopingPadIndex は VideoShown 後に OnMovieVideoShown でクリアする
 
             _movieCtrl.PlayVideo(capturedPath, restartSec, capturedEnd, AfterPlaybackBehavior.Loop);
@@ -1530,7 +1556,8 @@ public partial class MainWindow : Window
                 _freezeLastFramePadIndex = -1; // MOV の最終フレーム静止も PIC で置き換える
                 _pendingAudioPadIndex    = -1;
                 _currentVideoIsPic       = false;
-                _movieCtrl.PlayVideo(pad!.FilePath!, pad.StartPositionSec, pad.EndPositionSec, pad.AfterPlayback);
+                _movieCtrl.PlayVideo(pad!.FilePath!, pad.StartPositionSec, pad.EndPositionSec, pad.AfterPlayback,
+                                     _playback.FadeInSecOf(pad));
                 _imageDisplayingPadIndex = padIndex;
             }
             return;
@@ -1599,13 +1626,16 @@ public partial class MainWindow : Window
             _pendingAudioEndSec       = pad!.EndPositionSec;
             _pendingAudioLoopStartSec = pad.LoopStartSec;
             _pendingAudioShouldLoop   = pad.AfterPlayback == AfterPlaybackBehavior.Loop;
+            _pendingAudioFadeInSec    = _playback.FadeInSecOf(pad);
+            _pendingAudioEndFadeSec   = _playback.EndFadeSecOf(pad);
             _freezeLastFramePadIndex  = -1;
             CancelVideoLoop(); _currentMoviePadIndex = padIndex;
             _currentVideoIsPic = pad.Category == AudioCategory.Picture;
             if (_movieCtrl.DisplayActive)
             {
                 // DISPLAY ON: VideoShown 発火まで音声を保留
-                _movieCtrl.PlayVideo(pad.FilePath!, startSecOverride, pad.EndPositionSec, pad.AfterPlayback);
+                _movieCtrl.PlayVideo(pad.FilePath!, startSecOverride, pad.EndPositionSec, pad.AfterPlayback,
+                                     _pendingAudioFadeInSec);
                 _videoBufferingPadIndex = VideoImageExtensions.Contains(System.IO.Path.GetExtension(pad.FilePath!))
                                           && !IsImageFile(pad.FilePath) ? padIndex : -1;
             }
@@ -1614,7 +1644,8 @@ public partial class MainWindow : Window
                 // DISPLAY OFF: 映像なしで即時音声開始。DISPLAY ON 時に ResumeMovieIfPlaying で映像を再開する
                 _pendingAudioPadIndex = -1;
                 _engine.GetSource(_playback.ActiveBank, padIndex)
-                    .Trigger(startSecOverride, _pendingAudioEndSec, 0f, _pendingAudioShouldLoop, _pendingAudioLoopStartSec);
+                    .Trigger(startSecOverride, _pendingAudioEndSec, 0f, _pendingAudioShouldLoop, _pendingAudioLoopStartSec,
+                             _pendingAudioFadeInSec, _pendingAudioEndFadeSec);
                 StartMovieWallClock(startSecOverride);
                 _videoBufferingPadIndex = -1;
             }
@@ -1728,6 +1759,7 @@ public partial class MainWindow : Window
         dest.AfterPlayback      = _clipboardPad.AfterPlayback;
         dest.TapBehavior        = _clipboardPad.TapBehavior;
         dest.LoopStartSec       = _clipboardPad.LoopStartSec;
+        dest.FadeIn             = _clipboardPad.FadeIn;
         _engine.SetPadCategory(_playback.ActiveBank, padIndex, dest.Category);
         string padMsg = L.F("Str_Info_PadPasted", padIndex + 1);
         _playback.LoadBank(_playback.ActiveBank, () => SetInfo2(padMsg));
@@ -1761,6 +1793,14 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>「最後まで再生した後」の設定（ループ・フェードアウト）を音声ソースに反映する（再生中の変更にも効く）。</summary>
+    private void ApplyAfterPlaybackToSource(int padIndex, PadSettings pad)
+    {
+        var src = _engine.GetSource(_playback.ActiveBank, padIndex);
+        src.SetLoop(pad.AfterPlayback == AfterPlaybackBehavior.Loop && pad.Category != AudioCategory.SE);
+        src.SetEndFade(_playback.EndFadeSecOf(pad));
+    }
+
     private void CyclePadCategory(int padIndex)
     {
         var pad = _project.Banks[_playback.ActiveBank].Pads[padIndex];
@@ -1778,8 +1818,7 @@ public partial class MainWindow : Window
         // カテゴリごとに「最後まで再生した後」「再生中タップ」を記憶・復元し、使えない設定は補正する
         pad.SwitchCategory(next);
 
-        bool shouldLoop = pad.AfterPlayback == AfterPlaybackBehavior.Loop;
-        _engine.GetSource(_playback.ActiveBank, padIndex).SetLoop(shouldLoop);
+        ApplyAfterPlaybackToSource(padIndex, pad);
         _engine.SetPadCategory(_playback.ActiveBank, padIndex, pad.Category);
         MarkDirty();
     }
@@ -1800,6 +1839,7 @@ public partial class MainWindow : Window
         pad.AfterPlayback      = AfterPlaybackBehavior.Stop;
         pad.TapBehavior        = TapBehavior.FadeOut;
         pad.LoopStartSec       = -1f;
+        pad.FadeIn             = false;
         pad.Category           = padIndex < 8 ? AudioCategory.BGM : AudioCategory.SE;
         _engine.SetPadCategory(_playback.ActiveBank, padIndex, pad.Category);
         MarkDirty();
@@ -1811,7 +1851,7 @@ public partial class MainWindow : Window
         if (pad == null) return;
 
         float totalSec = _playback.GetPadTotalTime(padIndex);
-        var dlg = new PadDetailDialog(pad, totalSec) { Owner = this };
+        var dlg = new PadDetailDialog(pad, totalSec, _settings.FadeInDuration, Math.Max(_settings.LongFadeDuration, 0.01f)) { Owner = this };
         bool confirmed = dlg.ShowDialog() == true;
         Keyboard.ClearFocus(); // ダイアログを閉じた後にパッドへのフォーカス移動を防ぐ
         if (!confirmed) return;
@@ -1829,9 +1869,11 @@ public partial class MainWindow : Window
         pad.PadBackgroundColor   = dlg.ResultPadBackgroundColor;
         pad.TapBehavior          = dlg.ResultTapBehavior;
         pad.LoopStartSec         = dlg.ResultLoopStartSec;
+        pad.FadeIn               = dlg.ResultFadeIn;
         pad.NormalizeCategory();
 
         _engine.SetPadCategory(_playback.ActiveBank, padIndex, pad.Category);
+        ApplyAfterPlaybackToSource(padIndex, pad);
 
         if (fileChanged)
         {
@@ -1905,7 +1947,7 @@ public partial class MainWindow : Window
             if (src.IsSilentVideo && pad.Category == AudioCategory.Movie)
             {
                 pad.SwitchCategory(AudioCategory.Picture);
-                src.SetLoop(pad.AfterPlayback == AfterPlaybackBehavior.Loop);
+                ApplyAfterPlaybackToSource(padIndex, pad);
                 _engine.SetPadCategory(_playback.ActiveBank, padIndex, pad.Category);
             }
 
@@ -3014,6 +3056,7 @@ public partial class MainWindow : Window
             pad.AfterPlayback      = AfterPlaybackBehavior.Stop;
             pad.TapBehavior        = TapBehavior.FadeOut;
             pad.LoopStartSec       = -1f;
+            pad.FadeIn             = false;
             pad.Category           = p < 8 ? AudioCategory.BGM : AudioCategory.SE;
             _engine.SetPadCategory(bankIdx, p, pad.Category);
         }

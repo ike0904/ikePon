@@ -12,12 +12,23 @@ public class PadSettings
     public string? PadBackgroundColor { get; set; }  // null = default (#3C3C3C)
     public TapBehavior TapBehavior { get; set; } = TapBehavior.FadeOut;
     public float LoopStartSec { get; set; } = -1f; // -1 = loop from StartPositionSec
+    public bool FadeIn { get; set; } = false; // 再生開始時にフェードイン（時間は詳細設定で一括指定）
 
     private static readonly HashSet<string> ImageExts = new(StringComparer.OrdinalIgnoreCase)
         { ".jpg", ".jpeg", ".png", ".bmp", ".gif", ".webp", ".tiff", ".tif" };
 
     private static readonly HashSet<string> VideoExts = new(StringComparer.OrdinalIgnoreCase)
         { ".mp4", ".mov", ".mkv", ".avi", ".wmv" };
+
+    /// <summary>最後まで再生した後「フェードアウト」が、再生開始位置（フェードイン ON ならフェードインの終わり）と
+    /// 重ならずに収まるか。終了位置もファイル長も分からないときは true。</summary>
+    public static bool FadeOutFits(float startSec, float endSec, float totalSec, bool fadeIn, float fadeInSec, float fadeOutSec)
+    {
+        float end = endSec > 0f ? endSec : totalSec;
+        if (end <= 0f) return true;
+        float minStart = Math.Max(0f, startSec) + (fadeIn ? fadeInSec : 0f);
+        return end - fadeOutSec >= minStart - 0.001f;
+    }
 
     public static bool IsImagePath(string? path) =>
         !string.IsNullOrEmpty(path) && ImageExts.Contains(System.IO.Path.GetExtension(path));
@@ -97,6 +108,7 @@ public class PadSettings
         PadBackgroundColor = PadBackgroundColor,
         TapBehavior = TapBehavior,
         LoopStartSec = LoopStartSec,
+        FadeIn = FadeIn,
         _categoryMemory = _categoryMemory == null ? null : new(_categoryMemory),
     };
 }

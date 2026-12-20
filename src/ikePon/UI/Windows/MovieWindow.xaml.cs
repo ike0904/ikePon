@@ -27,6 +27,17 @@ public partial class MovieWindow : Window
     private DispatcherTimer? _fadeTimer;
     private long   _fadeStartTick;
     private double _fadeDurationSec;
+    private double _fadeStartOpacity; // フェードイン途中からフェードアウトする場合の開始値（映像: レイヤー / 静止画: 画像）
+
+    // パッドのフェードイン（映像: 黒レイヤーを 1→0 / 静止画: 画像を 0→1）
+    private DispatcherTimer? _contentFadeInTimer;
+    private long   _contentFadeInStartTick;
+    private double _contentFadeInSec;
+    private bool   _contentFadeInIsImage;
+    private double _pendingFadeInSec; // PlayVideo で指定され、映像の初回フレーム表示時に開始する
+
+    // 最後まで再生した後「フェードアウト」: 終了位置（未指定なら末尾）から逆算した位置で映像フェードアウトを開始済みか
+    private volatile bool _endFadeStarted;
 
     // スタンバイ画像フェードインタイマー
     private DispatcherTimer? _standbyFadeInTimer;
@@ -335,6 +346,8 @@ public partial class MovieWindow : Window
         _firstFrameFallbackTimer?.Stop();
         _firstFrameFallbackTimer = null;
         _loopEndHandled      = false;
+        _endFadeStarted      = false;
+        StopContentFadeIn();
         _lastPosition        = 0f;
         _videoEndSec         = -1;
         IsBuffering          = true;
@@ -350,12 +363,14 @@ public partial class MovieWindow : Window
         Logger.Log($"[MW] PrepareForPlay: session={_playSession}");
     }
 
+    /// <param name="fadeInSec">フェードイン時間（0 = なし）。ループ再開・DISPLAY 復帰では 0 を渡す</param>
     public void PlayVideo(string filePath, double startSec, double endSec = -1,
-        AfterPlaybackBehavior afterPlayback = AfterPlaybackBehavior.Stop)
+        AfterPlaybackBehavior afterPlayback = AfterPlaybackBehavior.Stop, double fadeInSec = 0)
     {
         StopFadeTimer();
         StopStandbyFadeIn();
         PrepareForPlay(); // ShowStandby の代わりに黒画面で待機（スタンバイ画像フラッシュ防止）
+        _pendingFadeInSec = fadeInSec;
 
         string ext     = System.IO.Path.GetExtension(filePath);
         bool   isVideo = VideoExts.Contains(ext);
@@ -370,10 +385,11 @@ public partial class MovieWindow : Window
             StandbyImage.Source = bmp;
             if (_fgStandbyImage != null) _fgStandbyImage.Source = bmp;
             ShowFgStandby(1.0);
-            SetStandbyImageOpacity(1.0);
             _afterPlayback = afterPlayback;
             _videoVisible  = true;
             _imageShown    = true;
+            if (fadeInSec > 0.01) StartContentFadeIn(fadeInSec, isImage: true);
+            else SetStandbyImageOpacity(1.0);
             Debug.WriteLine("[MW]   static image displayed");
             return;
         }
@@ -428,6 +444,11 @@ public partial class MovieWindow : Window
         }
         Logger.Log($"[MW] FadeVideo: {durationSec:F2}s session={_playSession}");
 
+        // フェードイン中・フェードアウト中なら現在の見え方から続けてフェードアウトする（映像が一瞬戻らないように）
+        bool fadingNow = _fadeTimer != null || _contentFadeInTimer != null;
+        double curLayer = _fgStandbyLayer?.Opacity ?? StandbyLayer.Opacity;
+        double curImage = _fgStandbyImage?.Opacity ?? StandbyImage.Opacity;
+        StopContentFadeIn();
         StopFadeTimer();
         StopStandbyFadeIn();
 
@@ -439,14 +460,16 @@ public partial class MovieWindow : Window
         {
             // 静止画: 画像自体が _fgStandbyLayer 上にあるため、レイヤー（黒）は不透明のまま画像を 1→0 で消す
             // （旧処理は画像を即消去してから黒を重ねていたため、背後の映像面が一瞬見えていた）
+            _fadeStartOpacity = fadingNow ? curImage : 1.0;
             ShowFgStandby(1.0);
-            SetStandbyImageOpacity(1.0);
+            SetStandbyImageOpacity(_fadeStartOpacity);
         }
         else
         {
             // _fgStandbyLayer を黒のみ（画像なし）で Opacity=0 から表示してフェードイン
+            _fadeStartOpacity = fadingNow ? curLayer : 0.0;
             if (_fgStandbyImage != null) _fgStandbyImage.Source = null;
-            ShowFgStandby(0.0);
+            ShowFgStandby(_fadeStartOpacity);
         }
 
         _fadeTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
@@ -458,10 +481,11 @@ public partial class MovieWindow : Window
     {
         double elapsed  = (Environment.TickCount64 - _fadeStartTick) / 1000.0;
         double progress = elapsed / _fadeDurationSec;
+        double p = Math.Clamp(progress, 0.0, 1.0);
         if (_fadingImage)
-            SetStandbyImageOpacity(1.0 - Math.Clamp(progress, 0.0, 1.0));
+            SetStandbyImageOpacity(_fadeStartOpacity * (1.0 - p));
         else
-            SetFgStandbyOpacity(Math.Clamp(progress, 0.0, 1.0));
+            SetFgStandbyOpacity(_fadeStartOpacity + (1.0 - _fadeStartOpacity) * p);
 
         if (progress < 1.0) return;
 
@@ -474,10 +498,11 @@ public partial class MovieWindow : Window
         _imageShown   = false;
         _fadingImage  = false;
 
-        // スタンバイ画像をセット（_fgStandbyLayer は opacity=1 のまま即座に見える）
+        // スタンバイ画像をセット（_fgStandbyLayer は黒で不透明。画像はフェードイン ON なら黒からフェードイン）
         LoadStandbyImage(_settings.MovieStandbyImagePath);
         ShowFgStandby(1.0);
-        SetStandbyImageOpacity(1.0); // 画像も即時全表示（フェードアウト後はアニメーション不要）
+        SetStandbyImageOpacity(0.0);
+        StartStandbyFadeIn();
 
         // VLC停止（非同期）
         Task.Run(() => { try { _mediaPlayer.Stop(); } catch (Exception ex) { Debug.WriteLine($"[MW] Stop error: {ex.Message}"); } });
@@ -507,8 +532,8 @@ public partial class MovieWindow : Window
 
     private void StartStandbyFadeIn()
     {
-        float duration = _settings.StandbyFadeInDuration;
-        if (duration <= 0.02f)
+        float duration = _settings.FadeInDuration;
+        if (!_settings.StandbyFadeIn || duration <= 0.02f)
         {
             SetStandbyImageOpacity(1.0);
             return;
@@ -521,7 +546,7 @@ public partial class MovieWindow : Window
 
     private void StandbyFadeIn_Tick(object? sender, EventArgs e)
     {
-        double duration = Math.Max(_settings.StandbyFadeInDuration, 0.01f);
+        double duration = Math.Max(_settings.FadeInDuration, 0.01f);
         double progress = (Environment.TickCount64 - _standbyFadeInStartTick) / 1000.0 / duration;
         SetStandbyImageOpacity(Math.Min(progress, 1.0));
         if (progress >= 1.0)
@@ -539,6 +564,48 @@ public partial class MovieWindow : Window
         _standbyFadeInTimer.Tick -= StandbyFadeIn_Tick;
         _standbyFadeInTimer = null;
         SetStandbyImageOpacity(1.0); // フェードイン中断時は即時全表示
+    }
+
+    // ─── パッドのフェードイン（映像・静止画） ─────────────────────────────
+    private void StartContentFadeIn(double sec, bool isImage)
+    {
+        StopContentFadeIn();
+        _contentFadeInSec       = Math.Max(sec, 0.01);
+        _contentFadeInIsImage   = isImage;
+        _contentFadeInStartTick = Environment.TickCount64;
+        if (isImage) SetStandbyImageOpacity(0.0);
+        else         ShowFgStandby(1.0); // 黒（画像なし）から映像が見えてくる
+        _contentFadeInTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
+        _contentFadeInTimer.Tick += ContentFadeIn_Tick;
+        _contentFadeInTimer.Start();
+        Logger.Log($"[MW] ContentFadeIn start: {sec:F2}s image={isImage}");
+    }
+
+    private void ContentFadeIn_Tick(object? sender, EventArgs e)
+    {
+        double p = Math.Clamp((Environment.TickCount64 - _contentFadeInStartTick) / 1000.0 / _contentFadeInSec, 0.0, 1.0);
+        if (_contentFadeInIsImage) SetStandbyImageOpacity(p);
+        else                       SetFgStandbyOpacity(1.0 - p);
+        if (p >= 1.0) FinishContentFadeIn();
+    }
+
+    /// <summary>フェードインを打ち切って表示し終わった状態にする。</summary>
+    private void FinishContentFadeIn()
+    {
+        if (_contentFadeInTimer == null) return;
+        bool isImage = _contentFadeInIsImage;
+        StopContentFadeIn();
+        if (isImage) SetStandbyImageOpacity(1.0);
+        else         HideFgStandby();
+    }
+
+    /// <summary>フェードインのタイマーだけ止める（不透明度はそのまま。呼び出し側で次の表示を決める）。</summary>
+    private void StopContentFadeIn()
+    {
+        if (_contentFadeInTimer == null) return;
+        _contentFadeInTimer.Stop();
+        _contentFadeInTimer.Tick -= ContentFadeIn_Tick;
+        _contentFadeInTimer = null;
     }
 
     private void SetStandbyImageOpacity(double opacity)
@@ -561,6 +628,7 @@ public partial class MovieWindow : Window
         IsBuffering = false;
         StopFadeTimer();
         StopStandbyFadeIn();
+        StopContentFadeIn();
         _playSession++;
         _videoVisible = false;
         _imageShown   = false;
@@ -663,7 +731,11 @@ public partial class MovieWindow : Window
         }
         // スタンバイレイヤーを隠す前に黒帯をセット → 映像の最初の描画で周囲が黒になる
         ApplyLetterboxBlackOverlay(((Grid)Content).ActualWidth, ((Grid)Content).ActualHeight);
-        HideFgStandby(); // VideoView は常に Visible のまま → _fgStandbyLayer を外すだけで映像が見える
+        if (_pendingFadeInSec > 0.01)
+            StartContentFadeIn(_pendingFadeInSec, isImage: false); // 黒レイヤーを 1→0 にして映像をフェードイン
+        else
+            HideFgStandby(); // VideoView は常に Visible のまま → _fgStandbyLayer を外すだけで映像が見える
+        _pendingFadeInSec = 0;
         _videoVisible = true;
         Logger.Log("[MW] ShowVideoView: _fgStandbyLayer=Collapsed → video visible");
         long vlcMs = _mediaPlayer.Time;
@@ -691,6 +763,7 @@ public partial class MovieWindow : Window
                     _loopEndHandled = true;
                     StopFadeTimer();
                     StopStandbyFadeIn();
+                    StopContentFadeIn();
                     _videoVisible = false;
                     // VideoView は常に Visible（スワップチェーン維持）
                     StandbyImage.Source = null;
@@ -720,6 +793,7 @@ public partial class MovieWindow : Window
         if (_currentFilePath == null || _fadeTimer != null) return;
         StopFadeTimer();
         StopStandbyFadeIn();
+        StopContentFadeIn();
         _videoVisible = false;
         // VideoView は常に Visible（スワップチェーン維持）→ _fgStandbyLayer で黒画面を被せる
         StandbyImage.Source = null;
@@ -748,6 +822,25 @@ public partial class MovieWindow : Window
                 _firstFrameFallbackTimer = null;
                 ShowVideoView(sess);
             });
+        }
+
+        // 最後まで再生した後「フェードアウト」: 終了位置（未指定なら末尾）からフェードアウト時間だけ手前で映像フェードアウト開始
+        if (_afterPlayback == AfterPlaybackBehavior.FadeOut)
+        {
+            if (!_videoVisible || _fadeTimer != null || _endFadeStarted) return;
+            double fadeSec = Math.Max(_settings.LongFadeDuration, 0.01);
+            long   lenMs   = _mediaPlayer.Length;
+            double endAt   = _videoEndSec > 0 ? _videoEndSec : (lenMs > 0 ? lenMs / 1000.0 : double.MaxValue);
+            double startAt = endAt - fadeSec;
+            long   timeMs  = _mediaPlayer.Time;
+            if (timeMs > 0 && timeMs / 1000.0 >= startAt)
+            {
+                _endFadeStarted = true;
+                int sess = _playSession;
+                Logger.Log($"[MW] End fade: {timeMs / 1000.0:F2}s >= {startAt:F2}s → FadeVideo({fadeSec:F2})");
+                Dispatcher.BeginInvoke(() => { if (sess == _playSession) FadeVideo(fadeSec); });
+            }
+            return;
         }
 
         if (_afterPlayback != AfterPlaybackBehavior.Loop) return;
@@ -953,6 +1046,7 @@ public partial class MovieWindow : Window
 
         StopFadeTimer();
         StopStandbyFadeIn();
+        FinishContentFadeIn();
         // 遷移中のフラッシュ防止: スタンバイレイヤーの状態を保存してカバー閉鎖後に復元する
         bool fgStandbyWasVisible = (_fgStandbyLayer?.Visibility ?? StandbyLayer.Visibility) == Visibility.Visible;
         double savedFgOpacity   = _fgStandbyLayer?.Opacity ?? StandbyLayer.Opacity;
@@ -1042,6 +1136,7 @@ public partial class MovieWindow : Window
         UninstallGlobalMouseHook();
         StopFadeTimer();
         StopStandbyFadeIn();
+        StopContentFadeIn();
 
         double saveLeft   = _isFullScreen ? _savedLeft   : Left;
         double saveTop    = _isFullScreen ? _savedTop    : Top;
