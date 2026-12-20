@@ -538,14 +538,22 @@ public partial class PadButton : UserControl
     private void UpdateTapBehaviorIcon()
     {
         bool isSE = _category == AudioCategory.SE;
-        TapBehaviorDot.Visibility = isSE ? Visibility.Hidden : Visibility.Visible;
+        TapBehaviorMark.Visibility = isSE ? Visibility.Hidden : Visibility.Visible;
         if (!isSE)
+        {
+            TapBehaviorLetter.Text = _tapBehavior switch
+            {
+                TapBehavior.CutOut      => "C",
+                TapBehavior.PauseResume => "P",
+                _                       => "F"
+            };
             TapBehaviorDot.Fill = _tapBehavior switch
             {
                 TapBehavior.CutOut      => BrushTapCut,
                 TapBehavior.PauseResume => BrushTapPause,
                 _                       => BrushTapFade
             };
+        }
     }
 
     private AfterPlaybackBehavior GetNextAfterPlayback(AfterPlaybackBehavior current)
