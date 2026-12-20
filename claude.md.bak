@@ -16,6 +16,14 @@
 
 ## 作業記録 (v2.0.0 / 2026-12-20)
 
+### v2.0.4 音声出力の方式・バッファ長を settings.json で変更可能に ※プロンプト直接指示
+
+- v2.0.3 でプチフリーズ（BGM の音切れ。画面は無関係）が出たが `[AudioGap]` は記録なし → アプリは毎回間に合うよう音データを渡している。出力デバイスは KORG 2ch 1bit Audio Device（USB DAC）を WASAPI 排他 30ms・24bit で使用 → USB DAC 側で受け渡しが間に合わず途切れている可能性が高い。
+- settings.json に `AudioOutputExclusive`（true=排他 / false=共有）と `AudioBufferMs`（10〜200、既定 30）を追加。共有モードのフォールバックも同じバッファ長を使う（以前は 0 指定）。
+- テストのため利用者の settings.json を「排他・100ms」に変更（元は settings.json.bak_before_audio_test）。
+
+**バージョン**: v2.0.3 → v2.0.4
+
 ### v2.0.3 プチフリーズ調査（アプリ内の見張りスレッド） ※プロンプト直接指示
 
 - v2.0.2 のログ: 326ms の音切れ時、Read() の処理は 0.08ms・再生パッドなし・GC 0 回。出力は WASAPI 排他 30ms / 24bit PCM 48kHz。
