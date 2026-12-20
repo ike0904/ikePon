@@ -26,3 +26,9 @@
   dist 直下の Debug ビルド出力と publish の余り（ikePon.dll・runtimeconfig）は `tmp/dist_debug_leftovers/` へ移動。
 
 **バージョン**: v1.9.7 → v2.0.0（Release publish 済み・git tag v2.0.0）
+
+### マニュアル図の修正（v2.0.0 のまま、exe 変更なし） ※プロンプト直接指示
+
+- 4.5 パッドボタンの説明図: ④（フェードイン）と ⑤（再生終了位置での挙動）のマーカーを同じ高さに揃えた（gen_manual_figs.py）。
+- MIDI パッド図（midi_pad_a/b/c）: TALK フェーダーのつまみをアプリの初期値（一番下）に変更（gen_midi_pad.py）。
+- PDF 再生成、dist/ikePon200 と ikePon200.zip を更新し、タグ v2.0.0 を付け直し。
