@@ -151,6 +151,7 @@ public partial class PadDetailDialog : Window
 
         TbLoopStart.Text = _padSettings.LoopStartSec >= 0 ? SecsToTimestamp(_padSettings.LoopStartSec) : "";
         UpdateLoopStartState();
+        UpdateAfterPlaybackItemStates(); // 開始位置＝終了位置（静止画）の判定は位置を入れてから
 
         if (_fileTotalSec > 0)
             LblTotalTime.Content = L.F("Str_Dlg_Pad_TotalTime", SecsToTimestamp(_fileTotalSec));
@@ -264,7 +265,8 @@ public partial class PadDetailDialog : Window
         float endSec = -1f;
         if (!string.IsNullOrWhiteSpace(TbEndPos.Text))
         {
-            if (!TryParseTimestampLenient(TbEndPos.Text, out endSec) || endSec <= startSec)
+            if (!TryParseTimestampLenient(TbEndPos.Text, out endSec)
+                || (endSec <= startSec && !(CanUseStillFrame() && PadSettings.IsStillFramePos(startSec, endSec))))
             { ShowError(TbEndPos, L.S("Str_Dlg_Pad_PosError")); return; }
         }
 
@@ -396,6 +398,17 @@ public partial class PadDetailDialog : Window
         CbAfterFreeze.IsEnabled = cat == AudioCategory.Movie || picVideo;
         CbAfterLoop.IsEnabled   = cat != AudioCategory.SE && (cat != AudioCategory.Picture || picVideo);
 
+        // 開始位置＝終了位置の動画は「最終フレームで止める」固定（静止画として表示）
+        bool still = IsStillFrameNow();
+        CbAfterStop.IsEnabled    = !still;
+        CbAfterFadeOut.IsEnabled = !still;
+        if (still)
+        {
+            CbAfterLoop.IsEnabled = false;
+            CbAfterPlayback.SelectedIndex = 2;
+            return;
+        }
+
         if (!CbAfterFreeze.IsEnabled && CbAfterPlayback.SelectedIndex == 2)
             CbAfterPlayback.SelectedIndex = 0;
         if (!CbAfterLoop.IsEnabled && CbAfterPlayback.SelectedIndex == 3)
@@ -508,7 +521,7 @@ public partial class PadDetailDialog : Window
         {
             if (!string.IsNullOrWhiteSpace(TbEndPos.Text) &&
                 TryParseTimestampLenient(ToHalfWidth(TbEndPos.Text), out float endSec) &&
-                secs >= endSec)
+                secs >= endSec && !(CanUseStillFrame() && PadSettings.IsStillFramePos(secs, endSec)))
             {
                 tb.Text = _savedTexts.TryGetValue(tb, out var saved) ? saved : "";
                 return;
@@ -518,7 +531,7 @@ public partial class PadDetailDialog : Window
         {
             if (!string.IsNullOrWhiteSpace(TbStartPos.Text) &&
                 TryParseTimestampLenient(ToHalfWidth(TbStartPos.Text), out float startSec) &&
-                secs <= startSec)
+                secs <= startSec && !(CanUseStillFrame() && PadSettings.IsStillFramePos(startSec, secs)))
             {
                 tb.Text = _savedTexts.TryGetValue(tb, out var saved) ? saved : "";
                 return;
@@ -545,6 +558,26 @@ public partial class PadDetailDialog : Window
         string normalized = SecsToTimestamp(secs);
         _savedTexts[tb] = normalized;
         tb.Text = normalized;
+        if (tb == TbStartPos || tb == TbEndPos) UpdateAfterPlaybackItemStates();
+    }
+
+    /// <summary>開始位置＝終了位置（静止画として表示）を使えるのは MOV / PIC の動画だけ。</summary>
+    private bool CanUseStillFrame()
+    {
+        var cat = SelectedCategory();
+        return IsVideoFileSelected() && (cat == AudioCategory.Movie || cat == AudioCategory.Picture);
+    }
+
+    /// <summary>入力中の開始位置＝終了位置か（動画のみ有効）。</summary>
+    private bool IsStillFrameNow()
+    {
+        if (!CanUseStillFrame()) return false;
+        if (string.IsNullOrWhiteSpace(TbEndPos.Text) || !TryParseTimestampLenient(ToHalfWidth(TbEndPos.Text), out float endSec))
+            return false;
+        float startSec = 0f;
+        if (!string.IsNullOrWhiteSpace(TbStartPos.Text) && TryParseTimestampLenient(ToHalfWidth(TbStartPos.Text), out float s))
+            startSec = s;
+        return PadSettings.IsStillFramePos(startSec, endSec);
     }
 
     private static string ToHalfWidth(string s)

@@ -40,6 +40,13 @@ public class PadSettings
     public bool IsVideo =>
         !IsImagePath(FilePath) && (Category == AudioCategory.Movie || Category == AudioCategory.Picture);
 
+    /// <summary>開始位置と終了位置が同じ動画（MOV / PIC 動画）＝そのフレームで止めて静止画のように見せる。
+    /// 「最後まで再生した後」は最終フレームで止める固定。終了位置 0 は「終了位置なし」と区別できないため対象外。</summary>
+    public bool IsStillFrame => IsStillFramePos(StartPositionSec, EndPositionSec) && IsVideo;
+
+    public static bool IsStillFramePos(float startSec, float endSec) =>
+        endSec > 0f && Math.Abs(endSec - startSec) < 0.005f;
+
     /// <summary>静止画ファイルは PIC、動画・静止画以外のファイルが PIC になっていれば MOV に補正する。
     /// 動画ファイルは PIC（音無し動画）も可。</summary>
     public void NormalizeCategory()
@@ -88,6 +95,11 @@ public class PadSettings
     public void FixForCategory()
     {
         bool isVideo = IsVideo;
+        // 開始位置＝終了位置は動画のみ。動画以外になったら終了位置を外す。動画なら最終フレームで止める固定
+        if (!isVideo && EndPositionSec > 0f && EndPositionSec <= StartPositionSec + 0.005f)
+            EndPositionSec = -1f;
+        if (IsStillFrame)
+            AfterPlayback = AfterPlaybackBehavior.FreezeLastFrame;
         if (AfterPlayback == AfterPlaybackBehavior.FreezeLastFrame && !isVideo)
             AfterPlayback = AfterPlaybackBehavior.Stop;
         if (AfterPlayback == AfterPlaybackBehavior.Loop && Category == AudioCategory.SE)
