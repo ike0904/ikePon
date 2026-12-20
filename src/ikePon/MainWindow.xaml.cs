@@ -869,6 +869,28 @@ public partial class MainWindow : Window
     private long _gapLogTick;
     private int  _gapLogGc0, _gapLogGc1, _gapLogGc2;
     private bool _gapLogModeLogged;
+    private TimeSpan _gapLogGcPause;
+    // 見張りスレッド: 5ms ごとに起きて、自分が止められた最大時間を記録する（音切れがアプリ全体の停止か、出力経路だけの停止かを切り分ける）
+    private static long _watchMaxGapTicks;
+    private static System.Threading.Thread? _watchThread;
+    private static void StartWatchdog()
+    {
+        if (_watchThread != null) return;
+        _watchThread = new System.Threading.Thread(() =>
+        {
+            long last = System.Diagnostics.Stopwatch.GetTimestamp();
+            while (true)
+            {
+                System.Threading.Thread.Sleep(5);
+                long now = System.Diagnostics.Stopwatch.GetTimestamp();
+                long gap = now - last;
+                last = now;
+                if (gap > System.Threading.Interlocked.Read(ref _watchMaxGapTicks))
+                    System.Threading.Interlocked.Exchange(ref _watchMaxGapTicks, gap);
+            }
+        }) { IsBackground = true, Priority = System.Threading.ThreadPriority.Highest, Name = "StallWatchdog" };
+        _watchThread.Start();
+    }
     private void LogAudioGaps()
     {
         long now = Environment.TickCount64;
@@ -877,10 +899,15 @@ public partial class MainWindow : Window
         if (!_gapLogModeLogged)
         {
             _gapLogModeLogged = true;
+            StartWatchdog();
             Logger.Log($"[Audio] output={_engine.OutputModeDescription} engineRate={_engine.WaveFormat.SampleRate}");
         }
         var (maxGapMs, gapCount, maxReadMs, lastGapAt, samplesPerCall) = _engine.TakeCallbackGapStats();
         int gc0 = GC.CollectionCount(0), gc1 = GC.CollectionCount(1), gc2 = GC.CollectionCount(2);
+        TimeSpan gcPause = GC.GetTotalPauseDuration();
+        double gcPauseMs = (gcPause - _gapLogGcPause).TotalMilliseconds;
+        _gapLogGcPause = gcPause;
+        double watchMs = System.Threading.Interlocked.Exchange(ref _watchMaxGapTicks, 0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
         if (gapCount > 0)
         {
             double agoMs = (System.Diagnostics.Stopwatch.GetTimestamp() - lastGapAt) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
@@ -889,7 +916,7 @@ public partial class MainWindow : Window
                 if (_playback.GetPadState(i) != PadPlayState.Idle)
                     playing.Append($" {i}:{_playback.GetPadSettings(i)?.Category}");
             Logger.Log($"[AudioGap] count={gapCount} maxGap={maxGapMs:F1}ms maxRead={maxReadMs:F2}ms lastGap={agoMs:F0}ms ago samplesPerCall={samplesPerCall} " +
-                       $"gc0+{gc0 - _gapLogGc0} gc1+{gc1 - _gapLogGc1} gc2+{gc2 - _gapLogGc2} mem={GC.GetTotalMemory(false) / 1048576}MB " +
+                       $"watchdogMaxGap={watchMs:F1}ms gcPause={gcPauseMs:F1}ms gc0+{gc0 - _gapLogGc0} gc1+{gc1 - _gapLogGc1} gc2+{gc2 - _gapLogGc2} mem={GC.GetTotalMemory(false) / 1048576}MB " +
                        $"ws={Environment.WorkingSet / 1048576}MB loading={_bankLoading} playing=[{playing.ToString().Trim()}]");
         }
         _gapLogGc0 = gc0; _gapLogGc1 = gc1; _gapLogGc2 = gc2;
