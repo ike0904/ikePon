@@ -111,6 +111,37 @@ public sealed class AudioEngine : ISampleProvider, IDisposable
         }
     }
 
+    /// <summary>
+    /// 排他モードで渡す音声。デバイスが float を受け付ければそのまま、だめなら 24bit → 16bit の整数 PCM に自前で変換する。
+    /// </summary>
+    private IWaveProvider CreateExclusiveProvider(out string desc)
+    {
+        var floatProvider = new NAudio.Wave.SampleProviders.SampleToWaveProvider(this);
+        try
+        {
+            using var enumerator = new MMDeviceEnumerator();
+            using var device = enumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
+            var client = device.AudioClient;
+            if (client.IsFormatSupported(AudioClientShareMode.Exclusive, _format))
+            {
+                desc = "float32";
+                return floatProvider;
+            }
+            foreach (int bits in new[] { 24, 16 })
+            {
+                var pcm = new PcmOutputProvider(this, bits);
+                if (client.IsFormatSupported(AudioClientShareMode.Exclusive, pcm.WaveFormat))
+                {
+                    desc = $"pcm{bits}";
+                    return pcm;
+                }
+            }
+        }
+        catch { }
+        desc = "float32(fallback)";
+        return floatProvider;
+    }
+
     /// <summary>true = WASAPI 排他モードを先に試す。false = 共有モードから。Start() の前に設定する。</summary>
     public bool ExclusiveMode { get; set; } = true;
     /// <summary>出力バッファ長（ms）。Start() の前に設定する。</summary>
@@ -125,10 +156,12 @@ public sealed class AudioEngine : ISampleProvider, IDisposable
         {
             try
             {
+                // デバイスが受け付ける形式を自前で選んで渡す（NAudio に変換させると DMO リサンプラーが挟まる）
+                var provider = CreateExclusiveProvider(out string fmtDesc);
                 _wasapiOut = new WasapiOut(AudioClientShareMode.Exclusive, bufMs);
-                _wasapiOut.Init(this);
+                _wasapiOut.Init(provider);
                 _wasapiOut.Play();
-                OutputModeDescription = $"WASAPI Exclusive {bufMs}ms out={_wasapiOut.OutputWaveFormat}";
+                OutputModeDescription = $"WASAPI Exclusive {bufMs}ms src={fmtDesc} out={_wasapiOut.OutputWaveFormat}";
                 return;
             }
             catch
