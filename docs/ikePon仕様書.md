@@ -1,7 +1,7 @@
 # ikePon 仕様書
 
-**現在バージョン: v2.0.5**
-**最終更新: 2026-12-20（v2.0.5）**
+**現在バージョン: v2.0.6**
+**最終更新: 2026-12-20（v2.0.6）**
 
 ---
 
@@ -903,3 +903,4 @@ src/ikePon/
 | v2.0.3 | 音切れ調査用の Debug ログに、アプリ内見張りスレッドの最大停止時間と GC の実停止時間を追加 |
 | v2.0.4 | settings.json に音声出力の方式 `AudioOutputExclusive`（排他/共有）とバッファ長 `AudioBufferMs`（10〜200ms、既定 30）を追加（画面の設定項目はまだなし） |
 | v2.0.5 | 排他モードでデバイスが float を受け付けない場合、NAudio 内部の DMO リサンプラーを使わず、アプリ内で 24bit / 16bit 整数 PCM に変換して出力（PcmOutputProvider） |
+| v2.0.6 | settings.json に排他モードの駆動方式 `AudioEventSync`（true = イベント、false = ポーリング）を追加 |

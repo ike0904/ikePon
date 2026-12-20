@@ -16,6 +16,15 @@
 
 ## 作業記録 (v2.0.0 / 2026-12-20)
 
+### v2.0.5 排他モードで DMO リサンプラーを通さないように ※プロンプト直接指示
+
+- テスト結果: 排他 100ms でもプチフリーズあり（`[AudioGap]` なし → バッファ不足ではない）。共有 40ms では音がちゃんと鳴らなくなった（v1.6.5 のブザー問題と同類と思われる）→ settings.json は排他 30ms に戻した。
+- 途切れる位置は毎回違う、他アプリでは記憶にない、昔は起きていなかった気がする（利用者談）。
+- 原因候補: KORG DAC が排他モードで float を受け付けないため、NAudio の WasapiOut が内部で `ResamplerDmoStream`（Windows DMO）を挟んで 24bit に変換していた（NAudio.Wasapi.dll 内に dmoResamplerNeeded / GetFallbackFormat を確認）。
+- 対策: `Audio/PcmOutputProvider.cs` を追加。排他モードではデバイスが受け付ける形式（float32 → PCM24 → PCM16 の順）を自前で選び、整数 PCM への変換もアプリ内で行う。起動ログで `src=pcm24` を確認。
+
+**バージョン**: v2.0.4 → v2.0.5
+
 ### v2.0.4 音声出力の方式・バッファ長を settings.json で変更可能に ※プロンプト直接指示
 
 - v2.0.3 でプチフリーズ（BGM の音切れ。画面は無関係）が出たが `[AudioGap]` は記録なし → アプリは毎回間に合うよう音データを渡している。出力デバイスは KORG 2ch 1bit Audio Device（USB DAC）を WASAPI 排他 30ms・24bit で使用 → USB DAC 側で受け渡しが間に合わず途切れている可能性が高い。

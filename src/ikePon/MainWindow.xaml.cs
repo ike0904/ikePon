@@ -182,6 +182,7 @@ public partial class MainWindow : Window
         {
             ExclusiveMode = _settings.AudioOutputExclusive,
             BufferMs      = _settings.AudioBufferMs,
+            EventSync     = _settings.AudioEventSync,
         };
         _playback = new PlaybackController(_engine, _settings, _gainDb);
         _keyMapper = new KeyboardMapper();

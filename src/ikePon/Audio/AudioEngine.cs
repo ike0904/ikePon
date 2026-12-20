@@ -146,6 +146,8 @@ public sealed class AudioEngine : ISampleProvider, IDisposable
     public bool ExclusiveMode { get; set; } = true;
     /// <summary>出力バッファ長（ms）。Start() の前に設定する。</summary>
     public int BufferMs { get; set; } = 30;
+    /// <summary>排他モードの駆動方式。false = ポーリング（ドライバの合図が遅れる環境向け）。Start() の前に設定する。</summary>
+    public bool EventSync { get; set; } = true;
 
     public void Start()
     {
@@ -158,10 +160,14 @@ public sealed class AudioEngine : ISampleProvider, IDisposable
             {
                 // デバイスが受け付ける形式を自前で選んで渡す（NAudio に変換させると DMO リサンプラーが挟まる）
                 var provider = CreateExclusiveProvider(out string fmtDesc);
-                _wasapiOut = new WasapiOut(AudioClientShareMode.Exclusive, bufMs);
+                using (var enumerator = new MMDeviceEnumerator())
+                {
+                    var device = enumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
+                    _wasapiOut = new WasapiOut(device, AudioClientShareMode.Exclusive, EventSync, bufMs);
+                }
                 _wasapiOut.Init(provider);
                 _wasapiOut.Play();
-                OutputModeDescription = $"WASAPI Exclusive {bufMs}ms src={fmtDesc} out={_wasapiOut.OutputWaveFormat}";
+                OutputModeDescription = $"WASAPI Exclusive {bufMs}ms {(EventSync ? "event" : "polling")} src={fmtDesc} out={_wasapiOut.OutputWaveFormat}";
                 return;
             }
             catch
