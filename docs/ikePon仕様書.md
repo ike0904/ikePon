@@ -1,7 +1,7 @@
 # ikePon 仕様書
 
-**現在バージョン: v2.0.6**
-**最終更新: 2026-12-20（v2.0.6）**
+**現在バージョン: v2.0.7**
+**最終更新: 2026-12-20（v2.0.7）**
 
 ---
 
@@ -718,7 +718,10 @@ Loop 設定でループ再生する際、条件を満たす場合は**0.4秒間�
 |:--|:--|:--|
 | PaSeparateMode | false | PA セパレートモード |
 | LongFadeDuration | 2.0 秒 | ALL FADE・メモリーフェード移動 |
-| WasapiLatencyMs | 30 ms | WASAPI バッファサイズ（再起動後に反映） |
+| AudioOutputDriver | "" | 出力ドライバ（空 = WASAPI / それ以外 = その名前の ASIO ドライバ）。全体設定で選択、再起動後に反映。ASIO を開けなければ WASAPI で出力し、インフォメーション欄に警告 |
+| AudioOutputExclusive | true | WASAPI の排他モード（false = 共有モード）。settings.json のみ |
+| AudioBufferMs | 30 ms | WASAPI のバッファ長（10〜200）。settings.json のみ |
+| AudioEventSync | true | WASAPI 排他モードの駆動方式（false = ポーリング）。settings.json のみ |
 | PreloadThresholdSeconds | 10 秒 | プリロード上限（再起動後に反映） |
 | FadeInDuration | 1.0 秒 | フェードイン時間（パッドのフェードイン・スタンバイ画像共通。JSON キーは旧名 StandbyFadeInDuration のまま） |
 | StandbyFadeIn | true | スタンバイ画像をフェードインするか |
@@ -751,6 +754,7 @@ Loop 設定でループ再生する際、条件を満たす場合は**0.4秒間�
 - **MIDI入力モード**: パッド / キーボード / キーボード（シンプル）（初期値: パッド）
 - **オクターブ補正**: -2〜+2（キーボード / キーボード（シンプル）時のみ有効）
 - 連打防止時間（InterLockMs）
+- **出力ドライバ**: WASAPI（Windows 標準）/ ASIO ドライバ一覧から選択（再起動後に反映）。WASAPI 経由で音が途切れる USB DAC（例: KORG 2ch 1bit Audio Device はドライバが WASAPI で約 0.3 秒応答しなくなることがある）は ASIO を選ぶ
 - プリロード上限（再起動後に反映）
 
 ---
@@ -904,3 +908,4 @@ src/ikePon/
 | v2.0.4 | settings.json に音声出力の方式 `AudioOutputExclusive`（排他/共有）とバッファ長 `AudioBufferMs`（10〜200ms、既定 30）を追加（画面の設定項目はまだなし） |
 | v2.0.5 | 排他モードでデバイスが float を受け付けない場合、NAudio 内部の DMO リサンプラーを使わず、アプリ内で 24bit / 16bit 整数 PCM に変換して出力（PcmOutputProvider） |
 | v2.0.6 | settings.json に排他モードの駆動方式 `AudioEventSync`（true = イベント、false = ポーリング）を追加 |
+| v2.0.7 | ASIO 出力を追加（全体設定「出力ドライバ」で WASAPI / ASIO ドライバを選択。開けなければ WASAPI で出力して警告） |

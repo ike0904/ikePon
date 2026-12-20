@@ -36,6 +36,8 @@
     <sys:String x:Key="Str_Dlg_Settings_Interlock">インターロック</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_RapidFire">連打防止時間</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_Audio">オーディオ設定</sys:String>
+    <sys:String x:Key="Str_Dlg_Settings_AudioDriver">出力ドライバ</sys:String>
+    <sys:String x:Key="Str_Dlg_Settings_AudioDriverWasapi">WASAPI（Windows 標準）</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_Preload">プリロード上限</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_AudioNote">※ オーディオ設定の変更はアプリ再起動後に反映されます。</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_Language">言語 / Language</sys:String>
@@ -95,6 +97,7 @@
 
     <!-- インフォメーションメッセージ -->
     <sys:String x:Key="Str_Info_Ready">準備完了</sys:String>
+    <sys:String x:Key="Str_Info_AsioFailed">ASIO ドライバ「{0}」を開けなかったため、WASAPI で出力しています</sys:String>
     <sys:String x:Key="Str_Info_Loading">読み込み中</sys:String>
     <sys:String x:Key="Str_Info_BlackScreen">映像ウィンドウが黒画面です（DISP を OFF→ON で復旧）</sys:String>
     <sys:String x:Key="Str_Info_Buffering">バッファリング中...</sys:String>
