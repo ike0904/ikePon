@@ -34,6 +34,13 @@ public sealed class PadAudioSource : ISampleProvider, IDisposable
     private float _shortFadeSec = 0.5f;
     private bool  _shouldLoop   = false;
 
+    // フェードイン（再生開始時。ループ再開・一時停止からの再開では行わない）
+    private int _fadeInSamples; // 0 = フェードインなし
+    private int _fadeInDone;
+
+    // 最後まで再生した後「フェードアウト」: 終了位置（未指定ならファイル末尾）から逆算してフェードアウトする。0 = 無効
+    private float _endFadeSec;
+
     // ループクロスフェード（0.2秒×2 = 0.4秒）
     private bool _canCrossfade;   // 条件を満たすか（Trigger時に評価）
     private bool _inCrossfade;    // クロスフェード実行中
@@ -178,7 +185,10 @@ public sealed class PadAudioSource : ISampleProvider, IDisposable
     /// <summary>
     /// パッドをトリガー。再生中・フェード中問わず即座に startSec から再生開始。
     /// </summary>
-    public void Trigger(float startSec, float endSec, float shortFadeSec, bool shouldLoop = false, float loopStartSec = -1f)
+    /// <param name="fadeInSec">フェードイン時間（0 = なし）</param>
+    /// <param name="endFadeSec">最後まで再生した後「フェードアウト」のフェード時間（0 = 無効）</param>
+    public void Trigger(float startSec, float endSec, float shortFadeSec, bool shouldLoop = false, float loopStartSec = -1f,
+                        float fadeInSec = 0f, float endFadeSec = 0f)
     {
         lock (_lock)
         {
@@ -189,6 +199,9 @@ public sealed class PadAudioSource : ISampleProvider, IDisposable
             _loopStartSec = loopStartSec;
             _shortFadeSec = shortFadeSec;
             _shouldLoop   = shouldLoop;
+            _endFadeSec   = Math.Max(0f, endFadeSec);
+            _fadeInSamples = fadeInSec > 0.01f ? (int)(fadeInSec * _format.SampleRate) * _format.Channels : 0;
+            _fadeInDone    = 0;
 
             if (_preloaded != null)
             {
@@ -279,7 +292,14 @@ public sealed class PadAudioSource : ISampleProvider, IDisposable
                 if (Math.Abs(gain - 1f) > 0.001f)
                     for (int i = 0; i < actualRead; i++) buffer[offset + i] *= gain;
 
-                if (st == PadPlayState.FadingOut)
+                if (_fadeInDone < _fadeInSamples)
+                {
+                    for (int i = 0; i < actualRead && _fadeInDone < _fadeInSamples; i++, _fadeInDone++)
+                        buffer[offset + i] *= (float)_fadeInDone / _fadeInSamples;
+                }
+
+                // ReadSource 内で終了フェード（最後まで再生した後「フェードアウト」）が始まった場合も同じバッファから適用する
+                if (st == PadPlayState.FadingOut || (PadPlayState)_stateInt == PadPlayState.FadingOut)
                 {
                     bool done = _fade.Apply(buffer, offset, actualRead);
                     if (done)
@@ -382,6 +402,23 @@ public sealed class PadAudioSource : ISampleProvider, IDisposable
                 }
             }
 
+            // 最後まで再生した後「フェードアウト」: 終了位置（未指定ならファイル末尾）からフェード時間だけ手前でフェード開始し、
+            // 終了位置でちょうど消える（フェード完了で Idle）
+            if (_endFadeSec > 0f && !_shouldLoop && (PadPlayState)_stateInt == PadPlayState.Playing)
+            {
+                float endPos       = _endSec > 0f ? _endSec : FileTotalSec;
+                float fadeStartSec = Math.Max(_startSec, endPos - _endFadeSec);
+                float curSec = sr > 0 && ch > 0 ? (float)_readPos / (sr * ch) : 0f;
+                if (curSec >= fadeStartSec)
+                {
+                    _inCrossfade = false;
+                    _fade.StartFadeOut(_endFadeSec, sr * ch);
+                    _stateInt = (int)PadPlayState.FadingOut;
+                    st = PadPlayState.FadingOut;
+                    continue;
+                }
+            }
+
             // endSec チェック（クロスフェード非適用時）
             if (_endSec > 0f && st == PadPlayState.Playing)
             {
@@ -458,6 +495,12 @@ public sealed class PadAudioSource : ISampleProvider, IDisposable
             _shouldLoop   = loop;
             _canCrossfade = EvalCanCrossfade();
         }
+    }
+
+    /// <summary>最後まで再生した後「フェードアウト」のフェード時間を設定する（0 = 無効）。再生中の変更にも反映される。</summary>
+    public void SetEndFade(float sec)
+    {
+        lock (_lock) { _endFadeSec = Math.Max(0f, sec); }
     }
 
     /// <summary>クロスフェード適用条件を評価する。</summary>

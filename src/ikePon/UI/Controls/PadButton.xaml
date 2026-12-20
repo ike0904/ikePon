@@ -103,9 +103,25 @@
                                  Visibility="Collapsed"
                                  Panel.ZIndex="2"/>
 
+                        <!-- 右グループ（フェードイン＜ + 再生後アイコン）: どう始まり、どう終わるか -->
+                        <StackPanel Grid.Column="2" Orientation="Horizontal">
+                        <!-- フェードインバッジ（＜ クレッシェンド。タップで ON/OFF。OFF は薄く表示） -->
+                        <Border x:Name="FadeInBadge"
+                                Background="#444"
+                                CornerRadius="2"
+                                Padding="4,1"
+                                Margin="0,0,4,0"
+                                Cursor="Hand">
+                            <Grid Width="10" Height="14">
+                                <Path x:Name="IconFadeIn"
+                                      Data="M 9 2.5 L 1 7 L 9 11.5"
+                                      Stroke="#4E4E4E" StrokeThickness="1.6"
+                                      StrokeLineJoin="Miter"
+                                      HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
                         <!-- 再生後アイコンバッジ（タップで循環変更） -->
                         <Border x:Name="AfterPlaybackBadge"
-                                Grid.Column="2"
                                 Background="#444"
                                 CornerRadius="2"
                                 Padding="4,1"
@@ -135,8 +151,16 @@
                                            HorizontalAlignment="Center"
                                            VerticalAlignment="Center"
                                            Visibility="Collapsed"/>
+                                <!-- フェードアウトアイコン（＞ デクレッシェンド） -->
+                                <Path x:Name="IconFadeOut"
+                                      Data="M 1 2.5 L 9 7 L 1 11.5"
+                                      Stroke="#AAAAAA" StrokeThickness="1.6"
+                                      StrokeLineJoin="Miter"
+                                      HorizontalAlignment="Center" VerticalAlignment="Center"
+                                      Visibility="Collapsed"/>
                             </Grid>
                         </Border>
+                        </StackPanel>
                     </Grid>
                 </Border>
 

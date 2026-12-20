@@ -23,7 +23,8 @@ public partial class SettingsDialog : Window
         _settings = settings;
         InitializeComponent();
         CbPaSeparate.SelectedIndex = settings.PaSeparateMode ? 1 : 0;
-        TbStandbyFadeIn.Text = settings.StandbyFadeInDuration.ToString("F1");
+        TbFadeIn.Text = settings.FadeInDuration.ToString("F1");
+        CbStandbyFadeIn.SelectedIndex = settings.StandbyFadeIn ? 1 : 0;
         TbLongFade.Text  = settings.LongFadeDuration.ToString("F1");
         TbInterlock.Text = settings.InterLockMs.ToString();
         TbPreload.Text   = settings.PreloadThresholdSeconds.ToString();
@@ -45,7 +46,7 @@ public partial class SettingsDialog : Window
         // 言語選択
         CbLanguage.SelectedIndex = settings.Language == "en" ? 1 : 0;
 
-        SetResetMenu(TbStandbyFadeIn, "1.0");
+        SetResetMenu(TbFadeIn,        "1.0");
         SetResetMenu(TbLongFade,      "2.0");
         SetResetMenu(TbInterlock,     "100");
         SetResetMenu(TbPreload,       "10");
@@ -87,13 +88,14 @@ public partial class SettingsDialog : Window
 
     private void BtnOk_Click(object sender, RoutedEventArgs e)
     {
-        if (!TryParsePositive(TbStandbyFadeIn.Text, 0f, 9.9f, out float standbyFadeIn)) { ShowError(TbStandbyFadeIn, "0.0〜9.9"); return; }
+        if (!TryParsePositive(TbFadeIn.Text,   0f, 9.9f, out float fadeIn))    { ShowError(TbFadeIn,    "0.0〜9.9"); return; }
         if (!TryParsePositive(TbLongFade.Text,  0f, 9.9f, out float longFade))  { ShowError(TbLongFade,  "0.0〜9.9"); return; }
         if (!TryParseInt(TbInterlock.Text, 0, 5000, out int interlock))         { ShowError(TbInterlock, "0〜5000");  return; }
         if (!TryParseInt(TbPreload.Text,   1, 600,  out int preload))           { ShowError(TbPreload,   "1〜600");   return; }
 
         _settings.PaSeparateMode          = CbPaSeparate.SelectedIndex == 1;
-        _settings.StandbyFadeInDuration   = standbyFadeIn;
+        _settings.FadeInDuration          = fadeIn;
+        _settings.StandbyFadeIn           = CbStandbyFadeIn.SelectedIndex == 1;
         _settings.LongFadeDuration        = longFade;
         _settings.InterLockMs             = interlock;
         _settings.PreloadThresholdSeconds = preload;
@@ -135,7 +137,7 @@ public partial class SettingsDialog : Window
     // TextBox ごとの設定（min, max, isFloat）
     private (double min, double max, bool isFloat) GetBoxParams(TextBox tb)
     {
-        if (tb == TbStandbyFadeIn) return (0.0, 9.9, true);
+        if (tb == TbFadeIn)        return (0.0, 9.9, true);
         if (tb == TbLongFade)      return (0.0, 9.9, true);
         if (tb == TbInterlock)     return (0.0, 5000.0, false);
         if (tb == TbPreload)       return (1.0, 600.0, false);

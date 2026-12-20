@@ -167,8 +167,21 @@ public sealed class PlaybackController
         bool shouldLoop = pad.AfterPlayback == AfterPlaybackBehavior.Loop
                        && pad.Category != AudioCategory.SE;
         float startSec = startSecOverride >= 0f ? startSecOverride : pad.StartPositionSec;
-        src.Trigger(startSec, pad.EndPositionSec, 0.0f, shouldLoop, pad.LoopStartSec);
+        src.Trigger(startSec, pad.EndPositionSec, 0.0f, shouldLoop, pad.LoopStartSec,
+                    FadeInSecOf(pad), EndFadeSecOf(pad));
     }
+
+    /// <summary>パッドのフェードイン時間（フェードイン OFF なら 0）。</summary>
+    public float FadeInSecOf(PadSettings pad) => pad.FadeIn ? _settings.FadeInDuration : 0f;
+
+    /// <summary>最後まで再生した後「フェードアウト」が再生開始位置・フェードインと重ならないか（fadeIn は判定に使う ON/OFF）。</summary>
+    public bool FadeOutFits(PadSettings pad, bool fadeIn, float totalSec) =>
+        PadSettings.FadeOutFits(pad.StartPositionSec, pad.EndPositionSec, totalSec, fadeIn,
+                                _settings.FadeInDuration, Math.Max(_settings.LongFadeDuration, 0.01f));
+
+    /// <summary>最後まで再生した後「フェードアウト」のフェード時間（それ以外なら 0）。</summary>
+    public float EndFadeSecOf(PadSettings pad) =>
+        pad.AfterPlayback == AfterPlaybackBehavior.FadeOut ? Math.Max(_settings.LongFadeDuration, 0.01f) : 0f;
 
     // ------------------------------------------------------------------
     // PAUSE ボタン：MOV/BGM の一時停止・再開

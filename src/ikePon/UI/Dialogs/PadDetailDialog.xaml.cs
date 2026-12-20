@@ -24,6 +24,7 @@ public partial class PadDetailDialog : Window
     public string?             ResultPadBackgroundColor { get; private set; }
     public TapBehavior         ResultTapBehavior       { get; private set; }
     public float               ResultLoopStartSec      { get; private set; }
+    public bool                ResultFadeIn            { get; private set; }
 
     private string? _selectedBgColor;
 
@@ -53,13 +54,20 @@ public partial class PadDetailDialog : Window
     private double _dragStartVal;
     private bool _isDragging;
 
-    public PadDetailDialog(PadSettings padSettings, float fileTotalSec)
+    private readonly float _fadeInSec;
+    private readonly float _fadeOutSec;
+    private bool _valuesLoaded; // LoadValues 中の SelectionChanged では重なりチェックしない
+
+    public PadDetailDialog(PadSettings padSettings, float fileTotalSec, float fadeInSec, float fadeOutSec)
     {
         _padSettings  = padSettings;
         _fileTotalSec = fileTotalSec;
+        _fadeInSec    = fadeInSec;
+        _fadeOutSec   = fadeOutSec;
         InitializeComponent();
         Loaded += (_, _) => App.SetLightTitleBar(this);
         LoadValues();
+        _valuesLoaded = true;
 
         SetResetMenu(TbDisplayName, () =>
             string.IsNullOrEmpty(TbFilePath.Text) ? "" : Path.GetFileNameWithoutExtension(TbFilePath.Text));
@@ -112,10 +120,12 @@ public partial class PadDetailDialog : Window
 
         CbAfterPlayback.SelectedIndex = _padSettings.AfterPlayback switch
         {
-            AfterPlaybackBehavior.FreezeLastFrame => 1,
-            AfterPlaybackBehavior.Loop            => 2,
+            AfterPlaybackBehavior.FadeOut         => 1,
+            AfterPlaybackBehavior.FreezeLastFrame => 2,
+            AfterPlaybackBehavior.Loop            => 3,
             _                                     => 0
         };
+        CbFadeIn.SelectedIndex = _padSettings.FadeIn ? 1 : 0;
         CbTapBehavior.SelectedIndex = _padSettings.TapBehavior switch
         {
             TapBehavior.CutOut      => 1,
@@ -255,8 +265,12 @@ public partial class PadDetailDialog : Window
             { ShowError(TbEndPos, L.S("Str_Dlg_Pad_PosError")); return; }
         }
 
+        // 開始・終了位置を変えた結果、フェードアウトが開始位置・フェードインと重なる場合は確定させない
+        if (CbAfterPlayback.SelectedIndex == 1 && !FadeOutFitsNow(CbFadeIn.SelectedIndex == 1))
+        { ShowError(TbEndPos, L.S("Str_Dlg_Pad_FadeOutOverlap")); return; }
+
         float loopStartSec = -1f;
-        bool isLoop = CbAfterPlayback.SelectedIndex == 2;
+        bool isLoop = CbAfterPlayback.SelectedIndex == 3;
         if (isLoop && !string.IsNullOrWhiteSpace(TbLoopStart.Text))
         {
             if (!TryParseTimestampLenient(TbLoopStart.Text, out loopStartSec) || loopStartSec < 0)
@@ -271,10 +285,12 @@ public partial class PadDetailDialog : Window
         ResultEndSec             = endSec;
         ResultAfterPlayback      = CbAfterPlayback.SelectedIndex switch
         {
-            1 => AfterPlaybackBehavior.FreezeLastFrame,
-            2 => AfterPlaybackBehavior.Loop,
+            1 => AfterPlaybackBehavior.FadeOut,
+            2 => AfterPlaybackBehavior.FreezeLastFrame,
+            3 => AfterPlaybackBehavior.Loop,
             _ => AfterPlaybackBehavior.Stop
         };
+        ResultFadeIn = CbFadeIn.SelectedIndex == 1;
         ResultPadBackgroundColor = _selectedBgColor;
         ResultTapBehavior = CbTapBehavior.SelectedIndex switch
         {
@@ -306,8 +322,9 @@ public partial class PadDetailDialog : Window
             {
                 CbAfterPlayback.SelectedIndex = after switch
                 {
-                    AfterPlaybackBehavior.FreezeLastFrame => 1,
-                    AfterPlaybackBehavior.Loop            => 2,
+                    AfterPlaybackBehavior.FadeOut         => 1,
+                    AfterPlaybackBehavior.FreezeLastFrame => 2,
+                    AfterPlaybackBehavior.Loop            => 3,
                     _                                     => 0
                 };
                 CbTapBehavior.SelectedIndex = tap switch
@@ -319,7 +336,7 @@ public partial class PadDetailDialog : Window
             }
             else if (cat == AudioCategory.Picture && IsVideoFileSelected())
             {
-                CbAfterPlayback.SelectedIndex = 2; // Loop
+                CbAfterPlayback.SelectedIndex = 3; // Loop
             }
         }
         _lastCat = cat;
@@ -330,8 +347,43 @@ public partial class PadDetailDialog : Window
 
     private void CbAfterPlayback_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
+        // フェードアウトが再生開始位置・フェードインと重なる場合は警告して元の選択に戻す
+        if (_valuesLoaded && CbAfterPlayback.SelectedIndex == 1 && !FadeOutFitsNow(CbFadeIn.SelectedIndex == 1))
+        {
+            int prev = e.RemovedItems.Count > 0 ? CbAfterPlayback.Items.IndexOf(e.RemovedItems[0]) : 0;
+            CbAfterPlayback.SelectedIndex = prev >= 0 && prev != 1 ? prev : 0;
+            ShowFadeOutOverlapWarning();
+            return;
+        }
         UpdateLoopStartState();
     }
+
+    private void CbFadeIn_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_valuesLoaded && CbFadeIn.SelectedIndex == 1 && CbAfterPlayback.SelectedIndex == 1 && !FadeOutFitsNow(true))
+        {
+            CbFadeIn.SelectedIndex = 0;
+            ShowFadeOutOverlapWarning();
+        }
+    }
+
+    /// <summary>入力中の開始・終了位置で、最後まで再生した後「フェードアウト」が開始位置・フェードインと重ならないか。
+    /// ファイルを差し替え中（長さ不明）で終了位置も空なら true。</summary>
+    private bool FadeOutFitsNow(bool fadeIn)
+    {
+        float startSec = 0f;
+        if (!string.IsNullOrWhiteSpace(TbStartPos.Text) && TryParseTimestampLenient(TbStartPos.Text, out float s) && s >= 0)
+            startSec = s;
+        float endSec = -1f;
+        if (!string.IsNullOrWhiteSpace(TbEndPos.Text) && TryParseTimestampLenient(TbEndPos.Text, out float en))
+            endSec = en;
+        bool sameFile = string.Equals(TbFilePath.Text.Trim(), _padSettings.FilePath ?? "", StringComparison.OrdinalIgnoreCase);
+        float total = sameFile ? _fileTotalSec : 0f;
+        return PadSettings.FadeOutFits(startSec, endSec, total, fadeIn, _fadeInSec, _fadeOutSec);
+    }
+
+    private static void ShowFadeOutOverlapWarning() =>
+        MessageBox.Show(L.S("Str_Dlg_Pad_FadeOutOverlap"), L.S("Str_Dlg_Pad_ErrorTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
 
     private void UpdateAfterPlaybackItemStates()
     {
@@ -341,9 +393,9 @@ public partial class PadDetailDialog : Window
         CbAfterFreeze.IsEnabled = cat == AudioCategory.Movie || picVideo;
         CbAfterLoop.IsEnabled   = cat != AudioCategory.SE && (cat != AudioCategory.Picture || picVideo);
 
-        if (!CbAfterFreeze.IsEnabled && CbAfterPlayback.SelectedIndex == 1)
+        if (!CbAfterFreeze.IsEnabled && CbAfterPlayback.SelectedIndex == 2)
             CbAfterPlayback.SelectedIndex = 0;
-        if (!CbAfterLoop.IsEnabled && CbAfterPlayback.SelectedIndex == 2)
+        if (!CbAfterLoop.IsEnabled && CbAfterPlayback.SelectedIndex == 3)
             CbAfterPlayback.SelectedIndex = 0;
     }
 
@@ -370,7 +422,7 @@ public partial class PadDetailDialog : Window
     private void UpdateLoopStartState()
     {
         if (TbLoopStart == null) return;
-        bool isLoop = CbAfterPlayback.SelectedIndex == 2;
+        bool isLoop = CbAfterPlayback.SelectedIndex == 3;
         TbLoopStart.IsEnabled = isLoop;
         TbLoopStart.Opacity   = isLoop ? 1.0 : 0.4;
     }

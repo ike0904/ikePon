@@ -16,7 +16,10 @@ public class AppSettings
     public int MovieMonitorIndex { get; set; } = 1;
     public bool DisplayOutputActive { get; set; } = false;
     public string MovieStandbyImagePath { get; set; } = "";
-    public float StandbyFadeInDuration { get; set; } = 1.0f;
+    // フェードイン時間（パッドのフェードイン・スタンバイ画像のフェードイン共通）。旧スタンバイ画像フェードイン時間の保存値を引き継ぐ
+    [System.Text.Json.Serialization.JsonPropertyName("StandbyFadeInDuration")]
+    public float FadeInDuration { get; set; } = 1.0f;
+    public bool StandbyFadeIn { get; set; } = true;
     public double? MovieWindowX { get; set; }
     public double? MovieWindowY { get; set; }
     public double? MovieWindowWidth { get; set; }

@@ -8,6 +8,7 @@
     <sys:String x:Key="Str_Menu_Open">Open(_O)...</sys:String>
     <sys:String x:Key="Str_Menu_Recent">Recent Files(_U)</sys:String>
     <sys:String x:Key="Str_Menu_RecentNone">(None)</sys:String>
+    <sys:String x:Key="Str_Info_FadeOutOverlap">Fade Out overlaps the start position / fade-in and cannot be selected</sys:String>
     <sys:String x:Key="Str_Info_RecentMissing">File not found: {0}</sys:String>
     <sys:String x:Key="Str_Menu_Save">Save(_S)</sys:String>
     <sys:String x:Key="Str_Menu_SaveAs">Save As(_A)...</sys:String>
@@ -29,6 +30,7 @@
     <sys:String x:Key="Str_Dlg_Settings_StandbyImage">Standby Image</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_StandbyHint">Change file: Drag &amp; drop here</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_FadeInTime">Fade In Duration</sys:String>
+    <sys:String x:Key="Str_Dlg_Settings_StandbyFadeIn">Fade In</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_PaSeparate">PA Separate Mode</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_MidiDevice">MIDI Input Device</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_Interlock">Interlock</sys:String>
@@ -68,9 +70,12 @@
     <sys:String x:Key="Str_Dlg_Pad_EndPos">End Position</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_EndHint">(empty=end of file)</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_LoopStart">Loop Start Position</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_FadeIn">Fade In</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_FadeInHint">Duration in Settings</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_LoopHint">(empty=from start position)</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_AfterPlay">After Playback</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_AfterStop">Stop</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_AfterFadeOut">Fade Out</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_AfterFreeze">Freeze Last Frame</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_AfterLoop">Loop</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_TapBehavior">Tap While Playing</sys:String>
@@ -80,6 +85,7 @@
     <sys:String x:Key="Str_Dlg_Pad_TotalTime">/ {0}  (total)</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_GainError">Volume: integer 0–500</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_PosError">Enter a time after the start position</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_FadeOutOverlap">Fade Out cannot be selected because it would overlap the start position (or the end of the fade-in when Fade In is ON). Adjust the start/end position or the fade durations in Settings.</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_ErrorTitle">Input Error</sys:String>
 
     <!-- Bank detail dialog -->
