@@ -11,6 +11,10 @@ public class AppSettings
 
     public float LongFadeDuration { get; set; } = 2.0f;
     public int PreloadThresholdSeconds { get; set; } = 10;
+    // 音声出力: true = WASAPI 排他モード、false = 共有モード（Windows のミキサー経由）
+    public bool AudioOutputExclusive { get; set; } = true;
+    // 音声出力のバッファ長（ms）。短いほど反応が速いが、USB DAC などでは音が途切れやすい
+    public int AudioBufferMs { get; set; } = 30;
     public bool PaSeparateMode { get; set; } = false;
     public MovieDisplayMode MovieMode { get; set; } = MovieDisplayMode.Window;
     public int MovieMonitorIndex { get; set; } = 1;

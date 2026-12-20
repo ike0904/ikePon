@@ -178,7 +178,11 @@ public partial class MainWindow : Window
     {
         _settings = AppSettings.Load();
         _gainDb = FileGainDatabase.Load();
-        _engine = new AudioEngine();
+        _engine = new AudioEngine
+        {
+            ExclusiveMode = _settings.AudioOutputExclusive,
+            BufferMs      = _settings.AudioBufferMs,
+        };
         _playback = new PlaybackController(_engine, _settings, _gainDb);
         _keyMapper = new KeyboardMapper();
         _movieCtrl = new MovieController(_settings);

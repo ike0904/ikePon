@@ -111,31 +111,41 @@ public sealed class AudioEngine : ISampleProvider, IDisposable
         }
     }
 
+    /// <summary>true = WASAPI 排他モードを先に試す。false = 共有モードから。Start() の前に設定する。</summary>
+    public bool ExclusiveMode { get; set; } = true;
+    /// <summary>出力バッファ長（ms）。Start() の前に設定する。</summary>
+    public int BufferMs { get; set; } = 30;
+
     public void Start()
     {
+        int bufMs = Math.Clamp(BufferMs, 10, 200);
+
         // 1. WASAPI Exclusive — 起動時にデバイスのネイティブレートを取得済みなので形式が一致しやすい
-        try
+        if (ExclusiveMode)
         {
-            _wasapiOut = new WasapiOut(AudioClientShareMode.Exclusive, 30);
-            _wasapiOut.Init(this);
-            _wasapiOut.Play();
-            OutputModeDescription = $"WASAPI Exclusive 30ms out={_wasapiOut.OutputWaveFormat}";
-            return;
-        }
-        catch
-        {
-            try { _wasapiOut?.Stop(); } catch { }
-            try { _wasapiOut?.Dispose(); } catch { }
-            _wasapiOut = null;
+            try
+            {
+                _wasapiOut = new WasapiOut(AudioClientShareMode.Exclusive, bufMs);
+                _wasapiOut.Init(this);
+                _wasapiOut.Play();
+                OutputModeDescription = $"WASAPI Exclusive {bufMs}ms out={_wasapiOut.OutputWaveFormat}";
+                return;
+            }
+            catch
+            {
+                try { _wasapiOut?.Stop(); } catch { }
+                try { _wasapiOut?.Dispose(); } catch { }
+                _wasapiOut = null;
+            }
         }
 
         // 2. WASAPI Shared — 内部フォーマットはデバイスのネイティブレートに合わせ済みなのでリサンプル不要
         try
         {
-            _wasapiOut = new WasapiOut(AudioClientShareMode.Shared, 0);
+            _wasapiOut = new WasapiOut(AudioClientShareMode.Shared, bufMs);
             _wasapiOut.Init(this);
             _wasapiOut.Play();
-            OutputModeDescription = $"WASAPI Shared out={_wasapiOut.OutputWaveFormat}";
+            OutputModeDescription = $"WASAPI Shared {bufMs}ms out={_wasapiOut.OutputWaveFormat}";
             return;
         }
         catch
