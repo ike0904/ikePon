@@ -1,12 +1,12 @@
 <div style="page-break-after: always; text-align: center; padding-top: 55mm;">
 <p style="font-size: 26pt; font-weight: bold; color: #1a1a2e; margin: 0 0 24px;">ikePon</p>
 <p style="font-size: 13pt; color: #333; margin: 0 0 16px;">ユーザーマニュアル / User Manual</p>
-<p style="font-size: 11pt; color: #888; margin: 0 0 32px;">v1.9.0</p>
+<p style="font-size: 11pt; color: #888; margin: 0 0 32px;">v2.0.0</p>
 <p style="font-size: 10pt; color: #555; margin: 0;">日本語マニュアルは次のページから始まります。</p>
 <p style="font-size: 10pt; color: #555; margin: 0;">English manual starts on the second half of this document.</p>
 </div>
 
-# ikePon v1.9 ユーザーマニュアル
+# ikePon v2.0 ユーザーマニュアル
 
 ---
 
@@ -16,7 +16,7 @@
 
 - 最大 8 バンク × 16 パッド（計 128 ファイル）の登録に対応
 - 動画・静止画の表示に対応（動画を音無しで流し、BGM と同時に使うことも可能）
-- パッド個別の音量設定・ループ設定が可能
+- パッド個別に音量・ループ・フェードイン・フェードアウトを設定可能
 - MOV/BGM（動画・BGM）、SE で個別に音量調整が可能
 - TALK 機能で BGM・動画の声の帯域を下げ、MC やアナウンスを聞き取りやすくできる
 - イベントで PA 側での音量調整がしやすいよう、BGM・動画と SE をそれぞれステレオ出力の L と R に割り振る PA セパレートモード搭載
@@ -85,7 +85,7 @@
 | 動画 | `.mp4` `.mov` `.mkv` `.avi` `.wmv` |
 | 静止画 | `.jpg` `.jpeg` `.png` `.bmp` `.gif` `.webp` `.tiff` `.tif` |
 
-動画ファイルを登録するとカテゴリが自動的に **MOV**、静止画ファイルを登録すると **PIC** に設定されます。
+動画ファイルを登録するとカテゴリが自動的に **MOV**（音声の入っていない動画は **PIC**）、静止画ファイルを登録すると **PIC** に設定されます。
 
 | カテゴリ | 内容 |
 |:---|:---------|
@@ -107,25 +107,33 @@
 | 項目 | 説明 |
 |:---|:----------|
 | ファイル名（フルパス） | 登録されているファイルのパス。別ファイルへの変更は D&D で可。`×` でクリア |
-| カテゴリ | `MOV`, `BGM`, `SE`, `PIC` から選択（PIC は静止画・動画のみ。静止画は PIC 固定）。カテゴリを切り替えて戻すと、「最後まで再生した後」「再生中タップ」の選択も元に戻ります |
+| カテゴリ | `MOV`, `BGM`, `SE`, `PIC` から選択（PIC は静止画・動画のみ。静止画は PIC 固定）。カテゴリを切り替えて戻すと、「再生終了位置での挙動」「再生中タップ」の選択も元に戻ります |
 | 表示名 | パッド上に表示する名前（空欄ならファイル名） |
 | パッド背景色 | 8 色から選択（初期値：ダークグレー） |
 | 音量 | このパッドのみの音量（100% = 標準、0〜500%）。PIC は音が出ないため設定不可 |
 | 再生開始位置 | 途中から再生する場合の開始タイムスタンプ。通常時は `0.00.00`  |
-| 再生終了位置 | 途中で終了する場合のタイムスタンプ（空欄 = ファイル末尾） |
+| 再生終了位置 | 途中で終了する場合のタイムスタンプ（空欄 = ファイル末尾）。MOV, PIC の動画は再生開始位置と同じ値にもでき、そのフレームで止めた静止画として表示します（4.3 参照） |
 | ループ再生開始位置 | ループ時の折り返し先（空欄 = 先頭から） |
-| 最後まで再生した後 | `そのまま終了`, `最終フレームで停止`（MOV, PIC の動画のみ）, `ループ`（SE・静止画以外） |
+| フェードイン | `OFF`, `ON`。再生開始時に映像・音声をフェードインします。時間は全体設定の「フェードイン時間」で一括指定 |
+| 再生終了位置での挙動 | `そのまま終了`, `フェードアウト`, `最終フレームで停止`（MOV, PIC の動画のみ）, `ループ`（SE・静止画以外） |
 | 再生中タップ | `フェードアウト`, `カットアウト`, `一時停止・再開`（SE は選択不可） |
 
 再生開始位置・再生終了位置・ループ再生開始位置は、マウスのドラッグ・ホイールで **1 秒単位**（`Shift` を押しながらで **10 秒単位**）で調整できます。
 
-### 4.3「最後まで再生した後」の動作
+「再生終了位置での挙動」のフェードアウトが再生開始位置（フェードイン ON のときはフェードインの終わり）と重なる場合は、フェードアウト・フェードイン ON は選べません（警告が表示されます）。
+
+### 4.3「再生終了位置での挙動」の動作
 
 | 設定 | 動作 |
 |:---|:---------|
 | そのまま終了 | 再生終了後、スタンバイ画像に戻る（BGM は無音になる） |
+| フェードアウト | 再生終了位置（空欄ならファイル末尾）からフェードアウト時間だけ手前でフェードアウトを始め、再生終了位置でちょうど消える（映像・音声とも）。フェードアウト時間は全体設定で指定 |
 | 最終フレームで停止 | 最終フレームで静止して映像を表示し続ける（MOV, PIC の動画のみ）。パッドは黄色点滅状態になる |
 | ループ | ループ再生開始位置（または先頭）に戻って繰り返す（SE・静止画以外で有効）。動画を PIC にしたときの初期値 |
+
+MOV, PIC の動画で再生開始位置と再生終了位置を同じにすると、そのフレームで止めた静止画として表示できます。
+この場合「再生終了位置での挙動」は「最終フレームで停止」に固定されます。
+0:00.00 は指定できないため、先頭のフレームは 0:00.01 などを指定してください。
 
 ### 4.4 パッドの並べ替え（D&D 入れ替え）
 
@@ -144,21 +152,24 @@
 | BGM | BGM（音楽・環境音など） |
 | SE | SE（効果音：常に最初から再再生） |
 
-バッジのタップでの切り替え順は、動画が MOV → PIC → BGM → SE → MOV、音声ファイルが MOV → BGM → SE → MOV です（静止画は PIC のまま変わりません）。カテゴリごとに「最後まで再生した後」「再生中タップ」の設定を覚えていて、一周して戻ると元の設定に戻ります（アプリ起動中のみ）。
+バッジのタップでの切り替え順は、動画が MOV → PIC → BGM → SE → MOV、音声ファイルが MOV → BGM → SE → MOV です（静止画は PIC のまま変わりません）。カテゴリごとに「再生終了位置での挙動」「再生中タップ」の設定を覚えていて、一周して戻ると元の設定に戻ります（アプリ起動中のみ）。
 
-カテゴリバッジの右の **●** は再生中タップ設定を示します（SE カテゴリ時は非表示）：
+カテゴリバッジの右の **色つきの丸** は再生中タップ設定を示します（色は ALL CUT, ALL FADE, PAUSE ボタンと対応。SE カテゴリ時は非表示）：
 
-| ● の色 | 再生中タップ設定 |
+| 表示 | 再生中タップ設定 |
 |:---|:---------|
-| 赤 ● | カットアウト（即座に停止） |
-| 青 ● | フェードアウト（デフォルト） |
-| 緑 ● | 一時停止・再開（SE は選択不可） |
+| 赤丸に C | カットアウト（即座に停止） |
+| 青丸に F | フェードアウト（デフォルト） |
+| 緑丸に P | 一時停止・再開（SE は選択不可） |
 
-右上の **再生後動作バッジ** はパッドのタップで循環変更でき、再生終了後の動作を示します：
+右上の **＜ バッジ** はフェードインの ON/OFF を示します（明るい ＜ = ON、薄い ＜ = OFF）。待機中にクリックで切り替えます。
 
-| アイコン | 再生後動作 |
+その右の **再生終了位置での挙動バッジ** は待機中のクリックで循環変更でき、再生終了位置での動作を示します：
+
+| アイコン | 再生終了位置での挙動 |
 |:---|:---------|
 | ■（グレー四角） | そのまま終了（デフォルト） |
+| ＞ | フェードアウト（再生開始位置・フェードインと重なる場合はスキップ） |
 | ‖（縦 2 本線） | 最終フレームで停止（MOV, PIC の動画のみ有効） |
 | ↻（ループ矢印） | ループ再生（SE・静止画以外で有効） |
 
@@ -386,6 +397,8 @@ MC やアナウンスの最中に、BGM・動画の音から **声の帯域（�
 
 映像が再生されていない間、設定したスタンバイ画像を表示できます（全体設定 → スタンバイ画像）。未設定の場合は黒画面になります。
 
+全体設定のスタンバイ画像の「フェードイン」を ON にすると、スタンバイ画像は「フェードイン時間」をかけて表示されます（DISPLAY を ON にした直後は即時表示）。
+
 ### 9.3 黒画面検出
 
 DISPLAY ON 中に、何らかのトラブルで映像もスタンバイ画像も表示されていない状態（黒画面）を検出した場合、インフォメーションエリアにオレンジ色の警告が表示されます。映像が復帰すると自動消去されます。
@@ -438,9 +451,10 @@ DISPLAY ON 中に、何らかのトラブルで映像もスタンバイ画像も
 | 項目 | 説明 | デフォルト |
 |:---|:---------|:---|
 | 言語 / Language | 表示言語の切り替え（日本語 / English）。変更は再起動後に反映 | 日本語 |
-| フェードアウト時間 | パッド音声・映像のフェードアウト、フェーダーのフェード移動、ALL FADE のフェード秒数（共通） | 2.0 秒 |
+| フェードイン時間 | パッドのフェードイン、スタンバイ画像のフェードインの秒数（共通） | 1.0 秒 |
+| フェードアウト時間 | パッド音声・映像のフェードアウト、「再生終了位置での挙動」のフェードアウト、フェーダーのフェード移動、ALL FADE のフェード秒数（共通） | 2.0 秒 |
 | スタンバイ画像 | 動画ウィンドウの背景画像（D&D で設定、`×` でクリア） | なし（黒画面） |
-| フェードイン時間 | スタンバイ画像の表示フェードイン時間 | 1.0 秒 |
+| フェードイン | スタンバイ画像をフェードインで表示するか | ON |
 | PAセパレートモード | ON にすると BGM+MOV → L チャンネル、SE → R チャンネルで出力 | OFF |
 | MIDI 入力デバイス | MIDIコントローラーを選択（詳細は「13. MIDIコントロール機能」を参照） | なし（無効） |
 | MIDI入力モード | パッド, キーボード, キーボード（シンプル）（13.2 参照） | パッド |
@@ -657,7 +671,7 @@ MIDI キーボードの鍵盤に ikePon の機能を割り当てます。白鍵�
 
 | バージョン | 日付 | 内容 |
 |:---|:------|:--------------------|
-| v1.9.0 | 2026-12-19 | 動画を PIC カテゴリにすると音無しで映像だけを流せるようにし、BGM と同時に使えるように変更（静止画は PIC カテゴリに分離）。<br>MOV と BGM を同時に鳴らさないよう変更。<br>カテゴリを切り替えて一周したとき、カテゴリごとの「最後まで再生した後」「再生中タップ」の設定を元に戻すよう変更。<br>パッド詳細設定の再生開始位置・再生終了位置・ループ再生開始位置のドラッグ・ホイールを 1 秒単位（Shift で 10 秒単位）に変更。<br>再生中にパッドの枠が太くなっても、パッド内の表示が縮まないよう変更。<br>静止画のフェードアウトが正しく行われない不具合を修正。<br>動画のループの切り替わり中などに ALL CUT, ALL FADE が効かない不具合を修正。<br>TALK 機能を追加（BGM・動画の声の帯域を下げて MC を聞き取りやすくする。`L` キー・フットスイッチ対応、トークボタンモード選択可）。<br>ミキサーを TALK, MOV/BGM, SE, MASTER の 4 本に変更（MOVIE と BGM を MOV/BGM に一本化）。<br>MIDI入力モードに「キーボード」「キーボード（シンプル）」を追加し、オクターブ補正を追加。<br>MIDI の CC 1, 7, 64 に対応し、フェーダーをピックアップ方式に変更。<br>MIDI CC でフェーダーを動かしても音量が変わらなかった不具合を修正。<br>パッドモードの MIDI ノート 55, 68 に TALK を割り当て。<br>メニューバー右端に MIDI モニターを追加。<br>ファイルメニューに「最近使ったファイル」を追加。<br>スタンバイ画像のフェードインを復活。<br>ALL FADE, PAUSE ボタンの文字サイズを他のボタンと統一。<br>音声出力をデバイス本来のサンプルレートで処理するよう変更し、リアルタイムの変換処理を廃止。<br>パッドモードの MIDI ノート 80, 76, 72 に ALL CUT, ALL FADE, PAUSE を割り当て、FULL SCR, DISPLAY を 58, 59 に移動（LOCK は MIDI 非対応に変更）。 |
+| v2.0.0 | 2026-12-20 | パッドごとのフェードイン（映像・音声・静止画）を追加。<br>パッド右上の ＜ バッジ、またはパッド詳細設定で ON/OFF を切り替え。<br>「再生終了位置での挙動」に「フェードアウト」を追加（再生終了位置から逆算してフェードアウトし、再生終了位置でちょうど消える）。<br>「最後まで再生した後」の名称を「再生終了位置での挙動」に変更。<br>MOV, PIC の動画で再生開始位置と再生終了位置を同じにして、そのフレームを静止画として表示できるよう変更。<br>全体設定にフェードイン時間（パッド、スタンバイ画像で共通）を追加し、スタンバイ画像はフェードインの ON/OFF を選べるよう変更。<br>スタンバイ画像のフェードインを復活（映像のフェードアウト後もフェードインで表示）。<br>再生中タップのアイコンを、色つきの丸に文字（C, F, P）を入れた表示に変更。<br>音声の入っていない動画で、再生中の黄色枠が出ず ALL CUT, ALL FADE も効かない不具合を修正（登録時は PIC に自動設定）。<br>動画を PIC カテゴリにすると音無しで映像だけを流せるようにし、BGM と同時に使えるように変更（静止画は PIC カテゴリに分離）。<br>MOV と BGM を同時に鳴らさないよう変更。<br>カテゴリを切り替えて一周したとき、カテゴリごとの「再生終了位置での挙動」「再生中タップ」の設定を元に戻すよう変更。<br>パッド詳細設定の再生開始位置・再生終了位置・ループ再生開始位置のドラッグ・ホイールを 1 秒単位（Shift で 10 秒単位）に変更。<br>再生中にパッドの枠が太くなっても、パッド内の表示が縮まないよう変更。<br>静止画のフェードアウトが正しく行われない不具合を修正。<br>動画のループの切り替わり中などに ALL CUT, ALL FADE が効かない不具合を修正。<br>TALK 機能を追加（BGM・動画の声の帯域を下げて MC を聞き取りやすくする。`L` キー・フットスイッチ対応、トークボタンモード選択可）。<br>ミキサーを TALK, MOV/BGM, SE, MASTER の 4 本に変更（MOVIE と BGM を MOV/BGM に一本化）。<br>MIDI入力モードに「キーボード」「キーボード（シンプル）」を追加し、オクターブ補正を追加。<br>MIDI の CC 1, 7, 64 に対応し、フェーダーをピックアップ方式に変更。<br>MIDI CC でフェーダーを動かしても音量が変わらなかった不具合を修正。<br>パッドモードの MIDI ノート 55, 68 に TALK を割り当て。<br>メニューバー右端に MIDI モニターを追加。<br>ファイルメニューに「最近使ったファイル」を追加。<br>ALL FADE, PAUSE ボタンの文字サイズを他のボタンと統一。<br>音声出力をデバイス本来のサンプルレートで処理するよう変更し、リアルタイムの変換処理を廃止。<br>パッドモードの MIDI ノート 80, 76, 72 に ALL CUT, ALL FADE, PAUSE を割り当て、FULL SCR, DISPLAY を 58, 59 に移動（LOCK は MIDI 非対応に変更）。 |
 | v1.7.0 | 2026-07-24 | 動画ウィンドウのリサイズ時に 16:9 アスペクト比を自動維持。<br>連打防止時間のデフォルトを 500 ms から 100 ms に変更。<br>設定ダイアログの「WASAPI レイテンシ」項目を削除（内部自動設定に変更）。<br>MOV「最終フレームで停止」状態の操作を改善：右クリック「フェードアウト」「カットアウト」が正しく動作するよう修正、右クリック「一時停止/再開」でフリーズ解除が可能に、ALL CUT でフリーズ確実解除。<br>DISPLAY OFF→ON 時の映像・音声の復元安定性を向上。<br>その他安定性・信頼性の向上。 |
 | v1.6.0 | 2026-07-14 | 映像ウィンドウのレターボックス・ピラーボックス白フラッシュを根本修正（VideoView 常時表示化）。<br>DISPLAY ON 時に映像が白くフラッシュする問題を修正。<br>ループ再生・音声同期の安定性向上。<br>DISPLAY OFF 状態で動画パッドをトリガーした際の音声即時再生を修正。<br>カットアウト実行時は連打防止（インターロック）の対象外に変更。<br>DISPLAY は毎回 OFF 状態で起動するよう変更（前回状態の引き継ぎを廃止）。<br>アプリ終了確認をポップアップからインフォメーションエリア表示に変更。<br>二重起動防止機能を追加。<br>バンク詳細設定ダイアログのエラーを修正。<br>映像フェードアウト中に DISPLAY / FULL SCR を操作すると映像が止まらなくなる問題を修正。<br>DISPLAY OFF 中にフェードアウト完了 → DISPLAY ON した際に映像が止まらなくなる問題を修正。<br>ALL FADE または PAUSE 中にパッドをタップした際、有効状態を即座に解除するよう変更。<br>DISPLAY ボタンの操作後グレーアウト時間を 1 秒に短縮。 |
 | v1.3.0 | 2026-07-11 | 初版リリース。 |
@@ -666,7 +680,7 @@ MIDI キーボードの鍵盤に ikePon の機能を割り当てます。白鍵�
 
 <!-- EN_START -->
 
-# ikePon v1.9 User Manual
+# ikePon v2.0 User Manual
 
 ---
 
@@ -676,7 +690,7 @@ MIDI キーボードの鍵盤に ikePon の機能を割り当てます。白鍵�
 
 - Supports up to 8 banks × 16 pads (128 files total)
 - Supports video and still-image display (video can also be played without sound alongside BGM)
-- Per-pad volume and loop settings
+- Per-pad volume, loop, fade-in, and fade-out settings
 - Independent volume control for MOV/BGM (video and BGM) and SE
 - TALK function: reduces the vocal range of BGM/video so MCs and announcements are easier to hear
 - PA Separate mode: routes BGM+MOV to the Left channel and SE to the Right channel for easy PA-side mixing
@@ -745,7 +759,7 @@ Supported formats:
 | Video | `.mp4` `.mov` `.mkv` `.avi` `.wmv` |
 | Image | `.jpg` `.jpeg` `.png` `.bmp` `.gif` `.webp` `.tiff` `.tif` |
 
-When a video file is registered, the category is automatically set to **MOV**; when a still-image file is registered, it is set to **PIC**.
+When a video file is registered, the category is automatically set to **MOV** (**PIC** for video without an audio track); when a still-image file is registered, it is set to **PIC**.
 
 | Category | Content |
 |:---|:---------|
@@ -767,25 +781,33 @@ Open by right-clicking a pad and selecting **Details...**
 | Item | Description |
 |:---|:----------|
 | File Path | Path of the registered file. Drag & drop to change; `×` to clear |
-| Category | Select `MOV`, `BGM`, `SE`, or `PIC` (PIC is for still images and video only; still images are always PIC). If you switch the category and then switch back, the "After Playback" and "Tap While Playing" selections are restored |
+| Category | Select `MOV`, `BGM`, `SE`, or `PIC` (PIC is for still images and video only; still images are always PIC). If you switch the category and then switch back, the "At End Position" and "Tap While Playing" selections are restored |
 | Display Name | Name shown on the pad (blank = filename) |
 | Pad Color | Choose from 8 colors (default: dark gray) |
 | Volume | Per-pad volume (100% = standard, 0–500%). Not available for PIC, which has no sound |
 | Start Position | Timestamp to start playback mid-file (normally `0:00:00`) |
-| End Position | Timestamp to stop playback (blank = end of file) |
+| End Position | Timestamp to stop playback (blank = end of file). For MOV and PIC video, it can be the same as the Start Position to show that frame as a still image (see 4.3) |
 | Loop Start Position | Loop return point (blank = from beginning) |
-| After Playback | `Stop`, `Freeze Last Frame` (MOV and PIC video only), `Loop` (not for SE or still images) |
+| Fade In | `OFF`, `ON`. Fades in the picture and sound when playback starts. The duration is set by "Fade In Duration" in Settings |
+| At End Position | `Stop`, `Fade Out`, `Freeze Last Frame` (MOV and PIC video only), `Loop` (not for SE or still images) |
 | Tap While Playing | `Fade Out`, `Cut Out`, `Pause/Resume` (SE not available) |
 
 Start Position, End Position, and Loop Start Position can be adjusted by mouse drag or wheel in **1-second steps** (**10-second steps** while holding `Shift`).
 
-### 4.3 After Playback Behavior
+If the "At End Position" fade-out would overlap the Start Position (or the end of the fade-in when Fade In is ON), Fade Out and Fade In ON cannot be selected (a warning is shown).
+
+### 4.3 At End Position Behavior
 
 | Setting | Behavior |
 |:---|:---------|
 | Stop | Returns to standby image after playback ends |
+| Fade Out | Starts fading out one fade-out duration before the End Position (or the end of the file if blank) and finishes exactly at the End Position (both picture and sound). The fade-out duration is set in Settings |
 | Freeze Last Frame | Freezes and holds the last video frame (MOV and PIC video only). The pad shows yellow blinking |
 | Loop | Loops from the loop start position (or beginning) (not for SE or still images). Default when a video is set to PIC |
+
+For MOV and PIC video, setting the Start Position and End Position to the same value shows that frame as a still image.
+In this case, "At End Position" is fixed to "Freeze Last Frame".
+0:00.00 cannot be used, so specify 0:00.01 or similar for the first frame.
 
 ### 4.4 Rearranging Pads (Drag & Drop Swap)
 
@@ -804,21 +826,24 @@ The **category badge** (top-left) indicates the pad category (tap it on an idle 
 | BGM | BGM (music, ambient sound, etc.) |
 | SE | SE (sound effect: always plays from the beginning) |
 
-Tapping the badge cycles MOV → PIC → BGM → SE → MOV for video, and MOV → BGM → SE → MOV for audio files (still images stay PIC). The "After Playback" and "Tap While Playing" settings are remembered per category and restored when you cycle back (while the app is running).
+Tapping the badge cycles MOV → PIC → BGM → SE → MOV for video, and MOV → BGM → SE → MOV for audio files (still images stay PIC). The "At End Position" and "Tap While Playing" settings are remembered per category and restored when you cycle back (while the app is running).
 
-The **●** next to the category badge shows the tap behavior (hidden for SE):
+The **colored circle** next to the category badge shows the tap behavior (the colors match the ALL CUT, ALL FADE, PAUSE buttons; hidden for SE):
 
-| ● Color | Tap While Playing Setting |
+| Display | Tap While Playing Setting |
 |:---|:---------|
-| Red ● | Cut Out (instant stop) |
-| Blue ● | Fade Out (default) |
-| Green ● | Pause/Resume (SE not available) |
+| C on red | Cut Out (instant stop) |
+| F on blue | Fade Out (default) |
+| P on green | Pause/Resume (SE not available) |
 
-The **after-play badge** (top-right) cycles through states when you tap the pad:
+The **< badge** (top-right) shows whether Fade In is ON (bright <) or OFF (dim <). Click it on an idle pad to toggle.
 
-| Icon | After Playback |
+The **At End Position badge** to its right cycles through states when you click it on an idle pad:
+
+| Icon | At End Position |
 |:---|:---------|
 | ■ (gray square) | Stop (default) |
+| > | Fade Out (skipped if it would overlap the Start Position or fade-in) |
 | ‖ (two lines) | Freeze Last Frame (MOV and PIC video only) |
 | ↻ (loop arrow) | Loop (not for SE or still images) |
 
@@ -1046,6 +1071,8 @@ During MCs or announcements, TALK **reduces only the vocal range (approx. 600 Hz
 
 When no video is playing, you can display a standby image (Settings → Standby Image). If not set, the window shows a black screen.
 
+When "Fade In" under Standby Image in Settings is ON, the standby image fades in over the "Fade In Duration" (it appears immediately right after DISPLAY is turned ON).
+
 ### 9.3 Black Screen Detection
 
 If the DISPLAY is ON but neither video nor a standby image is visible (black screen due to an error), an orange warning appears in the info area. It clears automatically when the display recovers.
@@ -1098,9 +1125,10 @@ Pads that could not be re-linked are shown with a **red blinking border** and a 
 | Item | Description | Default |
 |:---|:---------|:---|
 | Language | Switch display language (日本語 / English). Takes effect after restart | Japanese |
-| Fade Out Duration | Fade duration for pad audio/video, fader moves, and ALL FADE (shared) | 2.0 sec |
+| Fade In Duration | Fade-in time for pads and the standby image (shared) | 1.0 sec |
+| Fade Out Duration | Fade duration for pad audio/video, the "At End Position" fade-out, fader moves, and ALL FADE (shared) | 2.0 sec |
 | Standby Image | Background image for the video window (drag & drop to set; `×` to clear) | None (black) |
-| Fade In Duration | Fade-in time for the standby image | 1.0 sec |
+| Fade In | Whether the standby image fades in | ON |
 | PA Separate Mode | ON routes BGM+MOV → Left channel, SE → Right channel | OFF |
 | MIDI Input Device | Select a MIDI controller (see section 13 for details) | None |
 | MIDI Input Mode | Pad, Keyboard, Keyboard (Simple) (see 13.2) | Pad |
@@ -1317,7 +1345,7 @@ The right end of the menu bar shows the incoming MIDI message and the function a
 
 | Version | Date | Notes |
 |:---|:------|:--------------------|
-| v1.9.0 | 2026-12-19 | Video set to the PIC category now plays picture only, without sound, and can be used at the same time as BGM (still images moved to the PIC category).<br>MOV and BGM no longer play at the same time.<br>When you cycle through categories, the "After Playback" and "Tap While Playing" settings for each category are restored.<br>Drag and wheel for Start Position, End Position, and Loop Start Position in pad details now move in 1-second steps (10 seconds with Shift).<br>The pad contents no longer shrink when the pad border becomes thicker during playback.<br>Fixed: still-image fade-out did not work correctly.<br>Fixed: ALL CUT and ALL FADE did not work while a video loop was restarting, etc.<br>Added TALK (lowers the vocal range of BGM/video so MCs are easier to hear; works with the `L` key and foot switch; talk button mode selectable).<br>Mixer is now TALK, MOV/BGM, SE, MASTER (MOVIE and BGM merged into MOV/BGM).<br>Added "Keyboard" and "Keyboard (Simple)" MIDI input modes, plus Octave Offset.<br>Added support for MIDI CC 1, 7, 64; faders now use pickup mode.<br>Fixed: moving a fader via MIDI CC did not change the volume.<br>Assigned TALK to MIDI notes 55, 68 in Pad mode.<br>Added a MIDI monitor at the right end of the menu bar.<br>Added "Recent Files" to the File menu.<br>Restored the standby image fade-in.<br>ALL FADE, PAUSE button text size now matches the other buttons.<br>Audio is now processed at the output device's native sample rate, removing real-time resampling.<br>Assigned ALL CUT, ALL FADE, PAUSE to MIDI notes 80, 76, 72 in Pad mode and moved FULL SCR, DISPLAY to 58, 59 (LOCK is no longer available via MIDI). |
+| v2.0.0 | 2026-12-20 | Added per-pad Fade In (picture, sound, and still images).<br>Toggle it with the < badge at the top right of a pad or in the pad details.<br>Added "Fade Out" to "At End Position" (fades out counting back from the End Position and finishes exactly at the End Position).<br>Renamed "After Playback" to "At End Position".<br>For MOV and PIC video, the Start Position and End Position can now be the same, showing that frame as a still image.<br>Added Fade In Duration to Settings (shared by pads and the standby image); the standby image fade-in can now be turned ON/OFF.<br>Restored the standby image fade-in (it now also fades in after a video fade-out).<br>The Tap While Playing icon now shows a letter (C, F, P) in the colored circle.<br>Fixed: for video without an audio track, the yellow playing border did not appear and ALL CUT, ALL FADE did not work (such video is now set to PIC automatically when registered).<br>Video set to the PIC category now plays picture only, without sound, and can be used at the same time as BGM (still images moved to the PIC category).<br>MOV and BGM no longer play at the same time.<br>When you cycle through categories, the "At End Position" and "Tap While Playing" settings for each category are restored.<br>Drag and wheel for Start Position, End Position, and Loop Start Position in pad details now move in 1-second steps (10 seconds with Shift).<br>The pad contents no longer shrink when the pad border becomes thicker during playback.<br>Fixed: still-image fade-out did not work correctly.<br>Fixed: ALL CUT and ALL FADE did not work while a video loop was restarting, etc.<br>Added TALK (lowers the vocal range of BGM/video so MCs are easier to hear; works with the `L` key and foot switch; talk button mode selectable).<br>Mixer is now TALK, MOV/BGM, SE, MASTER (MOVIE and BGM merged into MOV/BGM).<br>Added "Keyboard" and "Keyboard (Simple)" MIDI input modes, plus Octave Offset.<br>Added support for MIDI CC 1, 7, 64; faders now use pickup mode.<br>Fixed: moving a fader via MIDI CC did not change the volume.<br>Assigned TALK to MIDI notes 55, 68 in Pad mode.<br>Added a MIDI monitor at the right end of the menu bar.<br>Added "Recent Files" to the File menu.<br>ALL FADE, PAUSE button text size now matches the other buttons.<br>Audio is now processed at the output device's native sample rate, removing real-time resampling.<br>Assigned ALL CUT, ALL FADE, PAUSE to MIDI notes 80, 76, 72 in Pad mode and moved FULL SCR, DISPLAY to 58, 59 (LOCK is no longer available via MIDI). |
 | v1.7.0 | 2026-07-24 | Video window now automatically maintains 16:9 aspect ratio when resized.<br>Changed default rapid-fire prevention time from 500 ms to 100 ms.<br>Removed WASAPI Latency setting from the Settings dialog (now auto-configured internally).<br>Improved MOV "Freeze Last Frame" operation: Fade Out and Cut Out in the right-click menu now work correctly; Pause/Resume is now available to clear the freeze state; ALL CUT reliably clears the freeze state.<br>Improved video/audio restoration when DISPLAY is turned back ON.<br>General stability improvements. |
 | v1.6.0 | 2026-07-14 | Fundamentally fixed letterbox/pillarbox white flash (VideoView always-on approach).<br>Fixed: white flash when DISPLAY is turned ON while video is playing.<br>Improved loop playback and audio sync stability.<br>Fixed: audio now plays immediately when a video pad is triggered while DISPLAY is OFF.<br>Cut Out actions are now exempt from interlock (rapid-fire prevention).<br>DISPLAY always starts in OFF state (previous state no longer carried over).<br>App-quit confirmation moved from popup dialog to info area.<br>Added double-launch prevention.<br>Fixed: Bank Details dialog crash.<br>Fixed: video continuing to play when DISPLAY or FULL SCR is operated during a fade-out.<br>Fixed: video failing to stop when DISPLAY is turned ON before a fade-out completes.<br>ALL FADE and PAUSE active state is now immediately cancelled when a pad is tapped.<br>DISPLAY button gray-out time reduced to 1 second. |
 | v1.3.0 | 2026-07-11 | Initial release. |
