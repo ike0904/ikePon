@@ -114,7 +114,7 @@
                                 Cursor="Hand">
                             <Grid Width="10" Height="14">
                                 <Path x:Name="IconFadeIn"
-                                      Data="M 9 2.5 L 1 7 L 9 11.5"
+                                      Data="M 8 0 L 0 4.5 L 8 9" Stretch="Fill" Width="8" Height="9"
                                       Stroke="#4E4E4E" StrokeThickness="1.6"
                                       StrokeLineJoin="Miter"
                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
@@ -153,7 +153,7 @@
                                            Visibility="Collapsed"/>
                                 <!-- フェードアウトアイコン（＞ デクレッシェンド） -->
                                 <Path x:Name="IconFadeOut"
-                                      Data="M 1 2.5 L 9 7 L 1 11.5"
+                                      Data="M 0 0 L 8 4.5 L 0 9" Stretch="Fill" Width="8" Height="9"
                                       Stroke="#AAAAAA" StrokeThickness="1.6"
                                       StrokeLineJoin="Miter"
                                       HorizontalAlignment="Center" VerticalAlignment="Center"
