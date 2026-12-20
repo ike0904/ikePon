@@ -129,7 +129,8 @@ def render(rows, title, out_name):
         cx = fx0 + i * (fader_w + fader_gap) + fader_w / 2
         center_text(d, cx, gy + 4 * S, cc, f_cc, (200, 200, 200))
         d.rounded_rectangle([cx - 4 * S, slot_top, cx + 4 * S, slot_bot], radius=4 * S, fill=(15, 15, 15))
-        ky = slot_top + (slot_bot - slot_top) * 0.35
+        # TALK はアプリの初期値（一番下 = 0）、ほかは初期値 100 の位置
+        ky = slot_bot - 11 * S if name == "TALK" else slot_top + (slot_bot - slot_top) * 0.35
         d.rounded_rectangle([cx - 24 * S, ky - 11 * S, cx + 24 * S, ky + 11 * S], radius=4 * S, fill=col, outline=WHITE, width=S)
         center_text(d, cx, slot_bot + 16 * S, name, f_fd, col if col != C_MASTER else (190, 190, 190))
 
