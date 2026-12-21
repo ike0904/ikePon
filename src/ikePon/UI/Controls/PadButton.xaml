@@ -36,7 +36,7 @@
             </Grid.RowDefinitions>
 
             <!-- ユーザー設定背景色（デッドゾーンより上のみ） -->
-            <Border Grid.Row="0" x:Name="ContentBg" Background="#3C3C3C"/>
+            <Border Grid.Row="0" x:Name="ContentBg" Background="#3C3C3C" Cursor="Arrow"/>
 
             <!-- メインコンテンツ -->
             <Grid Grid.Row="0" Margin="4,4,4,2">
@@ -63,7 +63,7 @@
                                     CornerRadius="2"
                                     Padding="4,1"
                                     MinWidth="36"
-                                    Cursor="Hand">
+                                    Cursor="Arrow">
                                 <TextBlock x:Name="CategoryLabel"
                                            Text="BGM"
                                            FontSize="12"
@@ -77,7 +77,7 @@
                                     CornerRadius="2"
                                     Padding="5,2"
                                     Margin="4,0,0,0"
-                                    Cursor="Hand">
+                                    Cursor="Arrow">
                                 <Grid x:Name="TapBehaviorMark" Width="12" Height="12">
                                     <Ellipse x:Name="TapBehaviorDot" Fill="#4488FF"/>
                                     <TextBlock x:Name="TapBehaviorLetter"
@@ -105,6 +105,7 @@
                                  MaxLength="4"
                                  TextAlignment="Center"
                                  Padding="2,0"
+                                 Cursor="SizeNS"
                                  Visibility="Collapsed"
                                  Panel.ZIndex="2"/>
 
@@ -116,7 +117,7 @@
                                 CornerRadius="2"
                                 Padding="4,1"
                                 Margin="0,0,4,0"
-                                Cursor="Hand">
+                                Cursor="Arrow">
                             <Grid Width="10" Height="14">
                                 <Path x:Name="IconFadeIn"
                                       Data="M 8 0 L 0 4.5 L 8 9" Stretch="Fill" Width="8" Height="9"
@@ -130,7 +131,7 @@
                                 Background="#444"
                                 CornerRadius="2"
                                 Padding="4,1"
-                                Cursor="Hand">
+                                Cursor="Arrow">
                             <Grid Width="14" Height="14">
                                 <!-- 停止アイコン（■） -->
                                 <Rectangle x:Name="IconStop"
@@ -182,7 +183,8 @@
                            TextTrimming="CharacterEllipsis"
                            Margin="0,4"/>
 
-                <!-- メインタップゾーン（このエリアのみメインタップに反応、余白部分はContentBgでブロック） -->
+                <!-- メインタップゾーン（このエリアのみメインタップに反応、余白部分はContentBgでブロック）
+                     カーソル: 手 = 再生開始はここだけ。バッジ = 矢印、音量・現在時間 = 上下矢印、プログレスバー = 左右矢印 -->
                 <Border Grid.Row="1" x:Name="TapZone" Background="Transparent"/>
 
                 <!-- Row 2: クリック吸収ゾーン（時間表示エリア、誤タップ防止） -->
@@ -199,7 +201,7 @@
                     x:Name="ProgressBorder"
                     Background="#222"
                     CornerRadius="0,0,2,2"
-                    Cursor="Hand">
+                    Cursor="SizeWE">
                 <Rectangle x:Name="ProgressBar"
                            HorizontalAlignment="Left"
                            Width="0"
@@ -214,6 +216,7 @@
                         HorizontalAlignment="Left"
                         Orientation="Horizontal"
                         Margin="4,0,0,4"
+                        Cursor="Arrow"
                         Visibility="Collapsed">
                 <TextBox x:Name="CurrentTimeBox"
                          Width="40"
@@ -238,7 +241,8 @@
                     CornerRadius="2" Padding="4,1"
                     VerticalAlignment="Bottom"
                     HorizontalAlignment="Right"
-                    Margin="0,0,4,4">
+                    Margin="0,0,4,4"
+                    Cursor="Arrow">
                 <TextBlock x:Name="KeyLabel"
                            Text="1"
                            FontSize="16" FontWeight="Bold"
