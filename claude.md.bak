@@ -16,6 +16,16 @@
 
 ## 作業記録 (v2.0.0 / 2026-12-20)
 
+### v2.0.7 ASIO 出力を追加 ※プロンプト直接指示
+
+- v2.0.6（排他ポーリング）でも途切れ。`maxGap=309ms watchdog=6.5ms` → ポーリングでもドライバ呼び出し自体が 0.3 秒返らない → KORG ドライバが WASAPI 経由で定期的に止まると判断。
+- ASIO 出力を追加: settings.json `AudioOutputDriver`（空 = WASAPI / ASIO ドライバ名）。全体設定の「オーディオ設定」に「出力ドライバ」コンボ（WASAPI ＋ ASIO ドライバ一覧）を追加、変更時は再起動確認。
+  - 内部サンプルレートは Windows 側のレートを優先し、ASIO が非対応なら 48000 → 44100。PANIC の FlushOutput も ASIO を作り直す。
+  - ASIO を開けなければ WASAPI で出力し、起動時にインフォメーション欄へ警告色で表示（`[Audio]` ログにも asioFailed）。
+- 利用者の settings.json を `AudioOutputDriver = "KORG 2ch 1bit Audio Device"` に設定。起動ログ `ASIO KORG 2ch 1bit Audio Device 48000Hz buffer=448frames` を確認（約 9ms）。全体設定ダイアログの見た目は未確認（キー送信で開けず）。
+
+**バージョン**: v2.0.6 → v2.0.7
+
 ### v2.0.6 排他モードのポーリング方式を追加 ※プロンプト直接指示
 
 - v2.0.5 でも途切れあり。ログ: `maxGap=330.8ms maxRead=0.06ms watchdogMaxGap=6.5ms playing=[]` → アプリ全体は止まっておらず、NAudio の出力スレッドがドライバの合図（イベント）を 330ms 待っていただけ。KORG 2ch 1bit Audio Device（ドライバ v1.0.9.7 / 2020）が排他イベント方式で合図を出し損ねている可能性。
