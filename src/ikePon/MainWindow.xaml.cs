@@ -178,7 +178,7 @@ public partial class MainWindow : Window
     {
         _settings = AppSettings.Load();
         _gainDb = FileGainDatabase.Load();
-        _engine = new AudioEngine(_settings.AudioOutputDriver)
+        _engine = new AudioEngine()
         {
             ExclusiveMode = _settings.AudioOutputExclusive,
             BufferMs      = _settings.AudioBufferMs,
@@ -249,13 +249,6 @@ public partial class MainWindow : Window
         UpdateTitle();
         UpdateLockButton();
         SetInfo2(L.S("Str_Info_Ready"));
-        if (_engine.AsioFailedMessage != null)
-        {
-            // ASIO を開けず WASAPI で出力している: 警告色で知らせる（次の操作で消える）
-            SetInfo2(L.F("Str_Info_AsioFailed", _settings.AudioOutputDriver));
-            InfoLine2.Foreground       = BrushInfoWarnText;
-            InfoLine2Border.Background = BrushInfoWarnBg;
-        }
         Loaded += async (_, _) =>
         {
             // テンプレートパーツはLoaded後に確実に取得できる
@@ -912,8 +905,7 @@ public partial class MainWindow : Window
         {
             _gapLogModeLogged = true;
             StartWatchdog();
-            Logger.Log($"[Audio] output={_engine.OutputModeDescription} engineRate={_engine.WaveFormat.SampleRate}" +
-                       (_engine.AsioFailedMessage != null ? $" asioFailed={_engine.AsioFailedMessage}" : ""));
+            Logger.Log($"[Audio] output={_engine.OutputModeDescription} engineRate={_engine.WaveFormat.SampleRate}");
         }
         var (maxGapMs, gapCount, maxReadMs, lastGapAt, samplesPerCall) = _engine.TakeCallbackGapStats();
         int gc0 = GC.CollectionCount(0), gc1 = GC.CollectionCount(1), gc2 = GC.CollectionCount(2);
@@ -3243,7 +3235,6 @@ public partial class MainWindow : Window
     {
         string prevLang    = _settings.Language;
         int    prevPreload = _settings.PreloadThresholdSeconds;
-        string prevDriver  = _settings.AudioOutputDriver;
 
         var dlg = new ikePon.UI.Dialogs.SettingsDialog(_settings) { Owner = this };
         if (dlg.ShowDialog() == true)
@@ -3255,8 +3246,7 @@ public partial class MainWindow : Window
             _settings.Save();
 
             bool langChanged  = _settings.Language != prevLang;
-            bool audioChanged = _settings.PreloadThresholdSeconds != prevPreload
-                             || _settings.AudioOutputDriver != prevDriver;
+            bool audioChanged = _settings.PreloadThresholdSeconds != prevPreload;
 
             if (langChanged || audioChanged)
             {
