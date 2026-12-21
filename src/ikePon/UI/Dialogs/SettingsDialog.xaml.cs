@@ -29,20 +29,6 @@ public partial class SettingsDialog : Window
         TbInterlock.Text = settings.InterLockMs.ToString();
         TbPreload.Text   = settings.PreloadThresholdSeconds.ToString();
 
-        // 出力ドライバ: 先頭 = WASAPI、以降 = ASIO ドライバ
-        CbAudioDriver.Items.Add(L.S("Str_Dlg_Settings_AudioDriverWasapi"));
-        foreach (var name in ikePon.Audio.AudioEngine.GetAsioDriverNames())
-            CbAudioDriver.Items.Add("ASIO: " + name);
-        int drvIdx = string.IsNullOrEmpty(settings.AudioOutputDriver) ? 0
-            : CbAudioDriver.Items.IndexOf("ASIO: " + settings.AudioOutputDriver);
-        if (drvIdx < 0)
-        {
-            // 保存済みの ASIO ドライバが見つからない（アンインストール等）: 名前だけ表示して残す
-            CbAudioDriver.Items.Add("ASIO: " + settings.AudioOutputDriver);
-            drvIdx = CbAudioDriver.Items.Count - 1;
-        }
-        CbAudioDriver.SelectedIndex = drvIdx;
-
         TbMovieStandby.Text = settings.MovieStandbyImagePath ?? "";
 
         // MIDIデバイス一覧を列挙
@@ -113,9 +99,6 @@ public partial class SettingsDialog : Window
         _settings.LongFadeDuration        = longFade;
         _settings.InterLockMs             = interlock;
         _settings.PreloadThresholdSeconds = preload;
-        _settings.AudioOutputDriver = CbAudioDriver.SelectedIndex > 0 && CbAudioDriver.SelectedItem is string drv
-            ? drv["ASIO: ".Length..]
-            : "";
         _settings.MovieStandbyImagePath   = TbMovieStandby.Text;
         _settings.SelectedMidiDeviceName  = CbMidiDevice.SelectedIndex > 0
             ? (CbMidiDevice.SelectedItem as string ?? "")

@@ -21,8 +21,6 @@ public sealed class AudioEngine : ISampleProvider, IDisposable
     private readonly AudioCategory[,] _padCategories;
 
     private WasapiOut? _wasapiOut;
-    private AsioOut? _asioOut;
-    private readonly string _asioDriverName; // 空 = WASAPI
     private NAudio.Wave.IWavePlayer? _waveOutFallback;
 
     private volatile int _activeBank;
@@ -67,8 +65,9 @@ public sealed class AudioEngine : ISampleProvider, IDisposable
     private long _lastGapAtTicks; // 最後に間隔が空いた時刻（Stopwatch）
     private int  _lastCount;     // 1 回あたりの要求サンプル数
 
-    /// <summary>ASIO を指定したが開けなかったときのエラー内容（null = 問題なし）。</summary>
-    public string? AsioFailedMessage { get; private set; }
+#if DEBUG
+    private static readonly bool DebugSilent = Environment.GetEnvironmentVariable("IKEPON_SILENT") == "1";
+#endif
 
     /// <summary>出力方式（ログ用）。</summary>
     public string OutputModeDescription { get; private set; } = "none";
@@ -85,27 +84,9 @@ public sealed class AudioEngine : ISampleProvider, IDisposable
         return (max * f, cnt, rmax * f, Interlocked.Read(ref _lastGapAtTicks), _lastCount);
     }
 
-    /// <param name="asioDriverName">ASIO ドライバ名。空なら WASAPI で出力する。</param>
-    public AudioEngine(string asioDriverName = "")
+    public AudioEngine()
     {
-        _asioDriverName = asioDriverName ?? "";
         int rate = DetectDeviceSampleRate();
-        if (_asioDriverName.Length > 0)
-        {
-            // ASIO: ドライバが対応するレートで内部フォーマットを決める（Windows 側のレートを優先）
-            try
-            {
-                _asioOut = new AsioOut(_asioDriverName);
-                if (!_asioOut.IsSampleRateSupported(rate))
-                    rate = _asioOut.IsSampleRateSupported(48000) ? 48000 : 44100;
-            }
-            catch (Exception ex)
-            {
-                try { _asioOut?.Dispose(); } catch { }
-                _asioOut = null; // 開けなければ WASAPI で出力する
-                AsioFailedMessage = ex.Message;
-            }
-        }
         _format = WaveFormat.CreateIeeeFloatWaveFormat(rate, 2);
         _sources = new PadAudioSource[BankCount, PadCount];
         _padCategories = new AudioCategory[BankCount, PadCount];
@@ -173,36 +154,9 @@ public sealed class AudioEngine : ISampleProvider, IDisposable
     /// <summary>排他モードの駆動方式。false = ポーリング（ドライバの合図が遅れる環境向け）。Start() の前に設定する。</summary>
     public bool EventSync { get; set; } = true;
 
-    /// <summary>PC に入っている ASIO ドライバ名の一覧。</summary>
-    public static string[] GetAsioDriverNames()
-    {
-        try { return AsioOut.GetDriverNames(); } catch { return []; }
-    }
-
     public void Start()
     {
         int bufMs = Math.Clamp(BufferMs, 10, 200);
-
-        // 0. ASIO（指定時）— WASAPI 経由で不安定なドライバ（USB DAC 等）向け
-        if (_asioDriverName.Length > 0)
-        {
-            try
-            {
-                _asioOut ??= new AsioOut(_asioDriverName);
-                _asioOut.Init(new NAudio.Wave.SampleProviders.SampleToWaveProvider(this));
-                _asioOut.Play();
-                OutputModeDescription = $"ASIO {_asioDriverName} {_format.SampleRate}Hz buffer={_asioOut.FramesPerBuffer}frames";
-                return;
-            }
-            catch (Exception ex)
-            {
-                try { _asioOut?.Stop(); } catch { }
-                try { _asioOut?.Dispose(); } catch { }
-                _asioOut = null;
-                // ASIO が使えなければ WASAPI で出力する（無音にしない）
-                AsioFailedMessage = ex.Message;
-            }
-        }
 
         // 1. WASAPI Exclusive — 起動時にデバイスのネイティブレートを取得済みなので形式が一致しやすい
         if (ExclusiveMode)
@@ -437,6 +391,10 @@ public sealed class AudioEngine : ISampleProvider, IDisposable
                     }
                 }
             }
+#if DEBUG
+            // 検証用: 環境変数 IKEPON_SILENT=1 なら、処理はそのままで出力だけ無音にする（夜間の自動テスト用）
+            if (DebugSilent) Array.Clear(buffer, offset, count);
+#endif
         }
         catch
         {
@@ -487,13 +445,8 @@ public sealed class AudioEngine : ISampleProvider, IDisposable
     {
         var oldWasapi  = _wasapiOut;
         var oldWaveOut = _waveOutFallback;
-        var oldAsio    = _asioOut;
         _wasapiOut      = null;
         _waveOutFallback = null;
-        _asioOut        = null;
-
-        try { oldAsio?.Stop();    } catch { }
-        try { oldAsio?.Dispose(); } catch { }
 
         try { oldWasapi?.Stop();    } catch { }
         try { oldWasapi?.Dispose(); } catch { }
@@ -505,8 +458,6 @@ public sealed class AudioEngine : ISampleProvider, IDisposable
 
     public void Dispose()
     {
-        try { _asioOut?.Stop();    } catch { }
-        try { _asioOut?.Dispose(); } catch { }
         _wasapiOut?.Stop();
         _wasapiOut?.Dispose();
         _waveOutFallback?.Stop();

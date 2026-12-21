@@ -292,16 +292,6 @@
         <TextBlock Text="{StaticResource Str_Dlg_Settings_Audio}" FontWeight="Bold" FontSize="12"
                    Foreground="#AAAAAA" Margin="0,0,0,8"/>
 
-        <!-- 出力ドライバ（WASAPI / ASIO） -->
-        <Grid Margin="0,0,0,6">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="180"/>
-            </Grid.ColumnDefinitions>
-            <TextBlock Text="{StaticResource Str_Dlg_Settings_AudioDriver}" Grid.Column="0"/>
-            <ComboBox x:Name="CbAudioDriver" Grid.Column="1"/>
-        </Grid>
-
         <Grid Margin="0,0,0,6">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
