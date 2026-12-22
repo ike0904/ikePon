@@ -1,0 +1,107 @@
+diff --git a/src/ikePon/Audio/AudioEngine.cs b/src/ikePon/Audio/AudioEngine.cs
+index 8c92a46..c87fc05 100644
+--- a/src/ikePon/Audio/AudioEngine.cs
++++ b/src/ikePon/Audio/AudioEngine.cs
+@@ -22,6 +22,7 @@ public sealed class AudioEngine : ISampleProvider, IDisposable
+ 
+     private WasapiOut? _wasapiOut;
+     private AsioOut? _asioOut;
++    private AsioTap? _tap;
+     private readonly string _asioDriverName; // 空 = WASAPI
+     private NAudio.Wave.IWavePlayer? _waveOutFallback;
+ 
+@@ -189,7 +190,7 @@ public sealed class AudioEngine : ISampleProvider, IDisposable
+             try
+             {
+                 _asioOut ??= new AsioOut(_asioDriverName);
+-                _asioOut.Init(new NAudio.Wave.SampleProviders.SampleToWaveProvider(this));
++                _tap?.Close(); _tap = new AsioTap(this); AsioTap.StateFn = () => { var sb = new System.Text.StringBuilder($"bank={_activeBank} mstr={_masterVol} mute={_muteMaster} bgm={_bgmVol}/{_muteBgm}"); for (int p = 0; p < PadCount; p++) { var st = _sources[_activeBank, p].State; if (st != PadPlayState.Idle) sb.Append($" p{p}={st}"); } return sb.ToString(); }; _asioOut.Init(new NAudio.Wave.SampleProviders.SampleToWaveProvider(_tap));
+                 _asioOut.Play();
+                 OutputModeDescription = $"ASIO {_asioDriverName} {_format.SampleRate}Hz buffer={_asioOut.FramesPerBuffer}frames";
+                 return;
+@@ -350,7 +351,7 @@ public sealed class AudioEngine : ISampleProvider, IDisposable
+             if (expected > 0 && gap > expected * 2) { Interlocked.Increment(ref _gapCount); _lastGapAtTicks = now; }
+         }
+         _lastCount = count;
+-        try { return ReadCore(buffer, offset, count); }
++        try { int rr = ReadCore(buffer, offset, count); if (AsioTap.StateFn == null) AsioTap.StateFn = () => { var sb = new System.Text.StringBuilder($"bank={_activeBank} mstr={_masterVol} bgm={_bgmVol}"); for (int p = 0; p < PadCount; p++) { var st = _sources[_activeBank, p].State; if (st != PadPlayState.Idle) sb.Append($" p{p}={st}"); } return sb.ToString(); }; AsioTap.Measure(buffer, offset, rr, _format.SampleRate); return rr; }
+         finally
+         {
+             long spent = System.Diagnostics.Stopwatch.GetTimestamp() - now;
+@@ -362,7 +363,10 @@ public sealed class AudioEngine : ISampleProvider, IDisposable
+     {
+         try
+         {
+-            Array.Clear(buffer, offset, count);
++            if (Environment.GetEnvironmentVariable("IKEPON_FIXCLEAR") == "1")
++                for (int i = 0; i < count; i++) buffer[offset + i] = 0f; // WaveBuffer 対策（検証）
++            else
++                Array.Clear(buffer, offset, count);
+ 
+             if (count > _tempBuf.Length)
+                 count = _tempBuf.Length;
+diff --git a/src/ikePon/obj/ikePon.csproj.nuget.dgspec.json b/src/ikePon/obj/ikePon.csproj.nuget.dgspec.json
+index d1da1f5..162d82a 100644
+--- a/src/ikePon/obj/ikePon.csproj.nuget.dgspec.json
++++ b/src/ikePon/obj/ikePon.csproj.nuget.dgspec.json
+@@ -1,17 +1,17 @@
+ {
+   "format": 1,
+   "restore": {
+-    "E:\\Users\\takashi\\Desktop\\ClaudeCode\\ikePon\\src\\ikePon\\ikePon.csproj": {}
++    "C:\\Users\\ike09\\AppData\\Local\\Temp\\claude\\E--Users-takashi-Desktop-ClaudeCode-ikePon\\25ffa4ff-df95-4103-9c5b-3b91f155618d\\scratchpad\\v207\\src\\ikePon\\ikePon.csproj": {}
+   },
+   "projects": {
+-    "E:\\Users\\takashi\\Desktop\\ClaudeCode\\ikePon\\src\\ikePon\\ikePon.csproj": {
+-      "version": "2.0.4",
++    "C:\\Users\\ike09\\AppData\\Local\\Temp\\claude\\E--Users-takashi-Desktop-ClaudeCode-ikePon\\25ffa4ff-df95-4103-9c5b-3b91f155618d\\scratchpad\\v207\\src\\ikePon\\ikePon.csproj": {
++      "version": "2.0.7",
+       "restore": {
+-        "projectUniqueName": "E:\\Users\\takashi\\Desktop\\ClaudeCode\\ikePon\\src\\ikePon\\ikePon.csproj",
++        "projectUniqueName": "C:\\Users\\ike09\\AppData\\Local\\Temp\\claude\\E--Users-takashi-Desktop-ClaudeCode-ikePon\\25ffa4ff-df95-4103-9c5b-3b91f155618d\\scratchpad\\v207\\src\\ikePon\\ikePon.csproj",
+         "projectName": "ikePon",
+-        "projectPath": "E:\\Users\\takashi\\Desktop\\ClaudeCode\\ikePon\\src\\ikePon\\ikePon.csproj",
++        "projectPath": "C:\\Users\\ike09\\AppData\\Local\\Temp\\claude\\E--Users-takashi-Desktop-ClaudeCode-ikePon\\25ffa4ff-df95-4103-9c5b-3b91f155618d\\scratchpad\\v207\\src\\ikePon\\ikePon.csproj",
+         "packagesPath": "C:\\Users\\ike09\\.nuget\\packages\\",
+-        "outputPath": "E:\\Users\\takashi\\Desktop\\ClaudeCode\\ikePon\\src\\ikePon\\obj\\",
++        "outputPath": "C:\\Users\\ike09\\AppData\\Local\\Temp\\claude\\E--Users-takashi-Desktop-ClaudeCode-ikePon\\25ffa4ff-df95-4103-9c5b-3b91f155618d\\scratchpad\\v207\\src\\ikePon\\obj\\",
+         "projectStyle": "PackageReference",
+         "configFilePaths": [
+           "C:\\Users\\ike09\\AppData\\Roaming\\NuGet\\NuGet.Config",
+diff --git a/src/ikePon/obj/project.assets.json b/src/ikePon/obj/project.assets.json
+index 47b15da..151cc0c 100644
+--- a/src/ikePon/obj/project.assets.json
++++ b/src/ikePon/obj/project.assets.json
+@@ -1934,13 +1934,13 @@
+     "C:\\Users\\ike09\\.nuget\\packages\\": {}
+   },
+   "project": {
+-    "version": "2.0.4",
++    "version": "2.0.7",
+     "restore": {
+-      "projectUniqueName": "E:\\Users\\takashi\\Desktop\\ClaudeCode\\ikePon\\src\\ikePon\\ikePon.csproj",
++      "projectUniqueName": "C:\\Users\\ike09\\AppData\\Local\\Temp\\claude\\E--Users-takashi-Desktop-ClaudeCode-ikePon\\25ffa4ff-df95-4103-9c5b-3b91f155618d\\scratchpad\\v207\\src\\ikePon\\ikePon.csproj",
+       "projectName": "ikePon",
+-      "projectPath": "E:\\Users\\takashi\\Desktop\\ClaudeCode\\ikePon\\src\\ikePon\\ikePon.csproj",
++      "projectPath": "C:\\Users\\ike09\\AppData\\Local\\Temp\\claude\\E--Users-takashi-Desktop-ClaudeCode-ikePon\\25ffa4ff-df95-4103-9c5b-3b91f155618d\\scratchpad\\v207\\src\\ikePon\\ikePon.csproj",
+       "packagesPath": "C:\\Users\\ike09\\.nuget\\packages\\",
+-      "outputPath": "E:\\Users\\takashi\\Desktop\\ClaudeCode\\ikePon\\src\\ikePon\\obj\\",
++      "outputPath": "C:\\Users\\ike09\\AppData\\Local\\Temp\\claude\\E--Users-takashi-Desktop-ClaudeCode-ikePon\\25ffa4ff-df95-4103-9c5b-3b91f155618d\\scratchpad\\v207\\src\\ikePon\\obj\\",
+       "projectStyle": "PackageReference",
+       "configFilePaths": [
+         "C:\\Users\\ike09\\AppData\\Roaming\\NuGet\\NuGet.Config",
+diff --git a/src/ikePon/obj/project.nuget.cache b/src/ikePon/obj/project.nuget.cache
+index 918ee37..17421e8 100644
+--- a/src/ikePon/obj/project.nuget.cache
++++ b/src/ikePon/obj/project.nuget.cache
+@@ -1,8 +1,8 @@
+ {
+   "version": 2,
+-  "dgSpecHash": "0rAJo0oLC2Y=",
++  "dgSpecHash": "wOvUAsyvEV0=",
+   "success": true,
+-  "projectFilePath": "E:\\Users\\takashi\\Desktop\\ClaudeCode\\ikePon\\src\\ikePon\\ikePon.csproj",
++  "projectFilePath": "C:\\Users\\ike09\\AppData\\Local\\Temp\\claude\\E--Users-takashi-Desktop-ClaudeCode-ikePon\\25ffa4ff-df95-4103-9c5b-3b91f155618d\\scratchpad\\v207\\src\\ikePon\\ikePon.csproj",
+   "expectedPackageFiles": [
+     "C:\\Users\\ike09\\.nuget\\packages\\libvlcsharp\\3.9.0\\libvlcsharp.3.9.0.nupkg.sha512",
+     "C:\\Users\\ike09\\.nuget\\packages\\libvlcsharp.wpf\\3.9.0\\libvlcsharp.wpf.3.9.0.nupkg.sha512",
