@@ -312,11 +312,21 @@ public sealed class AudioEngine : ISampleProvider, IDisposable
         }
     }
 
+    /// <summary>
+    /// 出力バッファを 0 にする。Array.Clear は使わないこと。
+    /// NAudio の SampleToWaveProvider（WASAPI 共有・WaveOutEvent・ASIO）は byte[] を float[] に見せかけて渡すため、
+    /// Array.Clear だと count バイト（float の 1/4）しか消えず、前回のデータに音が積み重なってブザー音になる。
+    /// </summary>
+    private static void ClearOutput(float[] buffer, int offset, int count)
+    {
+        for (int i = 0; i < count; i++) buffer[offset + i] = 0f;
+    }
+
     private int ReadCore(float[] buffer, int offset, int count)
     {
         try
         {
-            Array.Clear(buffer, offset, count);
+            ClearOutput(buffer, offset, count);
 
             if (count > _tempBuf.Length)
                 count = _tempBuf.Length;
@@ -393,13 +403,13 @@ public sealed class AudioEngine : ISampleProvider, IDisposable
             }
 #if DEBUG
             // 検証用: 環境変数 IKEPON_SILENT=1 なら、処理はそのままで出力だけ無音にする（夜間の自動テスト用）
-            if (DebugSilent) Array.Clear(buffer, offset, count);
+            if (DebugSilent) ClearOutput(buffer, offset, count);
 #endif
         }
         catch
         {
             // レンダースレッドをクラッシュさせないため例外を飲み込んで無音を返す
-            try { Array.Clear(buffer, offset, count); } catch { }
+            try { ClearOutput(buffer, offset, count); } catch { }
         }
 
         return count;
