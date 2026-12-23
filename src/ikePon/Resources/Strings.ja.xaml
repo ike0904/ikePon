@@ -129,7 +129,8 @@
     <sys:String x:Key="Str_CM_PauseResume">一時停止／再開</sys:String>
     <sys:String x:Key="Str_CM_LoopStart">ループ再生開始</sys:String>
     <sys:String x:Key="Str_Info_LoopUnsupported">ループ再生できません（対応はバンク内が MOV のみ・PIC のみ・BGM のみ・PIC と BGM のみ）</sys:String>
-    <sys:String x:Key="Str_Info_LoopStatus">↻ LOOP  {0}（{1}）</sys:String>
+    <sys:String x:Key="Str_Info_LoopStatus">↻ LOOP  {0}</sys:String>
+    <sys:String x:Key="Str_Info_LoopEntry">（{0}）</sys:String>
     <sys:String x:Key="Str_Info_LoopStatusSep" xml:space="preserve">・</sys:String>
     <sys:String x:Key="Str_Info_LoopStarted">Bank {0} のループ再生を開始しました</sys:String>
     <sys:String x:Key="Str_CM_Detail">詳細設定...</sys:String>

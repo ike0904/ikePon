@@ -10,16 +10,33 @@ namespace ikePon;
 /// バンクのループプレイ（v2.1.3〜）。
 /// 停止中のパッドを右クリック「ループ再生開始」で、そのパッドからバンク内を順に（左→右・上→下、4 段目の次は 1 段目）再生し続ける。
 /// 対応はバンク内が「MOV のみ」「PIC のみ」「BGM のみ」「PIC と BGM のみ」。PIC と BGM は別々に回る（絵のループ・音のループ）。
+/// v2.1.7〜 絵と音のループはそれぞれ自分のバンクを持つ（Bank B の PIC と Bank C の BGM を同時にループできる）。
+/// ループ中のバンクは、絵・音それぞれ今出しているパッドのキーからわかる。
 /// ループ中に再生しているパッドは紫枠、ループ中のバンクのボタンも紫枠。
 /// </summary>
 public partial class MainWindow
 {
-    private int  _loopBank = -1;       // ループ中のバンク（-1 = なし）。絵・音どちらか 1 つでも回っていれば設定されている
+    private int  _loopBankMask;        // 前回描いたときのループ中のバンク（ビット）。変わったらバンクボタンを描き直す
     private int  _loopVisualKey = -1;  // 絵のループ（MOV または PIC）で今出しているパッドのキー（-1 = 回っていない）
     private int  _loopAudioKey  = -1;  // 音のループ（BGM）で今鳴らしているパッドのキー（-1 = 回っていない）
     private bool _loopVisualIsMov;     // 絵のループが MOV（「MOV のみ」のバンク）なら true、PIC なら false
 
     private enum LoopKind { Visual, Audio }
+
+    private bool AnyLoop => _loopVisualKey >= 0 || _loopAudioKey >= 0;
+
+    /// <summary>そのバンクで絵・音どちらかのループが回っていれば true（バンクボタンを紫にする）。</summary>
+    private bool IsLoopBank(int bank) =>
+        (_loopVisualKey >= 0 && PlaybackController.BankOfKey(_loopVisualKey) == bank)
+        || (_loopAudioKey >= 0 && PlaybackController.BankOfKey(_loopAudioKey) == bank);
+
+    /// <summary>そのバンクで回っているループだけを終える（そのバンクのパッドの入れ替え・削除など）。</summary>
+    private void EndLoopInBank(int bank)
+    {
+        if (_loopVisualKey >= 0 && PlaybackController.BankOfKey(_loopVisualKey) == bank) _loopVisualKey = -1;
+        if (_loopAudioKey  >= 0 && PlaybackController.BankOfKey(_loopAudioKey)  == bank) _loopAudioKey  = -1;
+        UpdateLoopBankState();
+    }
 
     /// <summary>ループプレイで今出しているパッドなら true（紫枠で表示する）。</summary>
     private bool IsLoopKey(int key) => key >= 0 && (key == _loopVisualKey || key == _loopAudioKey);
@@ -98,9 +115,12 @@ public partial class MainWindow
             return;
         }
 
-        EndBankLoop(); // 別のループが回っていれば終える（再生中のパッドは普通の再生として続く）
-        _loopBank        = bank;
-        _loopVisualIsMov = mov;
+        // 回っているループのうち、新しいループと同じ種類のものだけ入れ替える（v2.1.7〜。再生中のパッドは普通の再生として続く）
+        //   PIC のみ → 絵だけ、BGM のみ → 音だけ、PIC と BGM → 両方、MOV のみ → 両方（MOV は映像も音も使う）
+        bool hasVisual = mov || pic;
+        if (hasVisual) _loopVisualKey = -1;
+        if (bgm || mov) _loopAudioKey = -1;
+        if (hasVisual) _loopVisualIsMov = mov; // 音だけのループを始めるときは、回っている絵のループの種類を変えない
 
         // 押したパッドの種類から始める。PIC と BGM のバンクでは、もう片方は押したパッドの次から探して最初に見つかったものから始める
         bool startIsVisual = startPad.Category != AudioCategory.BGM;
@@ -108,11 +128,10 @@ public partial class MainWindow
         int audioFirst  = !startIsVisual ? key : bgm ? FindNextLoopPad(bank, start, LoopKind.Audio) : -1;
         Logger.Log($"[Loop] start bank={bank} visual={visualFirst} audio={audioFirst} mov={mov}");
 
-        StartLoopPad(LoopKind.Visual, visualFirst);
-        StartLoopPad(LoopKind.Audio, audioFirst);
+        if (hasVisual) StartLoopPad(LoopKind.Visual, visualFirst);
+        if (bgm)       StartLoopPad(LoopKind.Audio, audioFirst);
         UpdateLoopBankState();
-        UpdateBankHighlight(); // _loopBank は上で直接設定したので、UpdateLoopBankState では描き直されない
-        if (_loopBank >= 0) SetInfo2(L.F("Str_Info_LoopStarted", BankNames[bank]));
+        if (IsLoopBank(bank)) SetInfo2(L.F("Str_Info_LoopStarted", BankNames[bank]));
     }
 
     /// <summary>その種類のループで次のパッドを出す。ループが事実上止まるパッドなら、出したうえでその種類のループを終える。</summary>
@@ -135,30 +154,42 @@ public partial class MainWindow
         else                         _loopAudioKey  = key;
     }
 
-    /// <summary>BANK 見出しの右に「↻ LOOP  Bank B（PIC・BGM）」のように、回っているループを表示する（なければ空）。</summary>
+    /// <summary>
+    /// BANK 見出しの右に、回っているループを表示する（なければ空）。
+    /// 同じバンクなら「↻ LOOP  Bank B（PIC・BGM）」、別々のバンクなら「↻ LOOP  Bank B（PIC）・Bank C（BGM）」。
+    /// </summary>
     private void UpdateLoopStatusLabel()
     {
-        string text = "";
-        if (_loopBank >= 0)
+        string sep = L.S("Str_Info_LoopStatusSep");
+        string BankName(int b) => _project.Banks[b].BankLabel ?? $"Bank {BankNames[b]}";
+        // 文字列リソースは「{」で始めると XAML の読み込みで失敗するため、バンク名はコードで前に付ける
+        string Entry(int b, string kinds) => BankName(b) + L.F("Str_Info_LoopEntry", kinds);
+
+        int vb = _loopVisualKey >= 0 ? PlaybackController.BankOfKey(_loopVisualKey) : -1;
+        int ab = _loopAudioKey  >= 0 ? PlaybackController.BankOfKey(_loopAudioKey)  : -1;
+        string visual = _loopVisualIsMov ? "MOV" : "PIC";
+        var entries = new List<string>();
+        if (vb >= 0 && vb == ab) entries.Add(Entry(vb, visual + sep + "BGM"));
+        else
         {
-            var kinds = new List<string>();
-            if (_loopVisualKey >= 0) kinds.Add(_loopVisualIsMov ? "MOV" : "PIC");
-            if (_loopAudioKey  >= 0) kinds.Add("BGM");
-            string bankName = _project.Banks[_loopBank].BankLabel ?? $"Bank {BankNames[_loopBank]}";
-            text = L.F("Str_Info_LoopStatus", bankName, string.Join(L.S("Str_Info_LoopStatusSep"), kinds));
+            if (vb >= 0) entries.Add(Entry(vb, visual));
+            if (ab >= 0) entries.Add(Entry(ab, "BGM"));
         }
+        string text = entries.Count > 0 ? L.F("Str_Info_LoopStatus", string.Join(sep, entries)) : "";
         if (LoopStatusLabel.Text != text) LoopStatusLabel.Text = text;
     }
 
-    /// <summary>絵・音のループがどちらも止まったらループプレイを終える。バンクボタンの紫枠と BANK 見出しの表示を更新する。</summary>
+    /// <summary>ループの状態が変わったら、バンクボタンの紫枠と BANK 見出しの表示を更新する。</summary>
     private void UpdateLoopBankState()
     {
-        int before = _loopBank;
-        if (_loopVisualKey < 0 && _loopAudioKey < 0) _loopBank = -1;
+        int mask = 0;
+        for (int b = 0; b < ProjectData.BankCount; b++)
+            if (IsLoopBank(b)) mask |= 1 << b;
         UpdateLoopStatusLabel();
-        if (before != _loopBank)
+        if (mask != _loopBankMask)
         {
-            if (_loopBank < 0) Logger.Log($"[Loop] end bank={before}");
+            Logger.Log($"[Loop] banks 0x{_loopBankMask:X2} -> 0x{mask:X2}");
+            _loopBankMask = mask;
             UpdateBankHighlight();
         }
     }
@@ -185,7 +216,7 @@ public partial class MainWindow
     // ------------------------------------------------------------------
     private void OnUserTriggerForLoop(int key, PadSettings? pad, bool fadeOut, bool stopImmediate)
     {
-        if (_loopBank < 0) return;
+        if (!AnyLoop) return;
 
         // ループ中のパッド（紫）: 再生中タップと同じ。一時停止・再開ならループは続け、止めるならその種類のループを終える
         if (IsLoopKey(key))
@@ -199,23 +230,25 @@ public partial class MainWindow
 
         if (pad == null || string.IsNullOrEmpty(pad.FilePath) || fadeOut || stopImmediate) return;
 
-        // 新しく出すパッド: ループ中のバンクの同じ種類なら、そこへ飛んでループを続ける。
+        // 新しく出すパッド: そのループのバンクの同じ種類なら、そこへ飛んでループを続ける。
         // それ以外は排他のルールどおり（BGM → 音のループ・MOV のループを終える、MOV → すべて終える、PIC → 絵のループを終える）
-        bool inLoopBank = PlaybackController.BankOfKey(key) == _loopBank;
+        int  bank       = PlaybackController.BankOfKey(key);
+        bool inVisualBank = _loopVisualKey >= 0 && PlaybackController.BankOfKey(_loopVisualKey) == bank;
+        bool inAudioBank  = _loopAudioKey  >= 0 && PlaybackController.BankOfKey(_loopAudioKey)  == bank;
         switch (pad.Category)
         {
             case AudioCategory.BGM:
-                if (inLoopBank && _loopAudioKey >= 0) { JumpLoop(LoopKind.Audio, key, pad); return; }
+                if (inAudioBank) { JumpLoop(LoopKind.Audio, key, pad); return; }
                 _loopAudioKey = -1;
                 if (_loopVisualIsMov) _loopVisualKey = -1;
                 break;
             case AudioCategory.Movie:
-                if (inLoopBank && _loopVisualKey >= 0 && _loopVisualIsMov) { JumpLoop(LoopKind.Visual, key, pad); return; }
+                if (inVisualBank && _loopVisualIsMov) { JumpLoop(LoopKind.Visual, key, pad); return; }
                 _loopVisualKey = -1;
                 _loopAudioKey  = -1;
                 break;
             case AudioCategory.Picture:
-                if (inLoopBank && _loopVisualKey >= 0 && !_loopVisualIsMov) { JumpLoop(LoopKind.Visual, key, pad); return; }
+                if (inVisualBank && !_loopVisualIsMov) { JumpLoop(LoopKind.Visual, key, pad); return; }
                 _loopVisualKey = -1;
                 break;
             default:
@@ -236,7 +269,7 @@ public partial class MainWindow
     // ------------------------------------------------------------------
     private void TickBankLoop()
     {
-        if (_loopBank < 0) return;
+        if (!AnyLoop) return;
         TickVisualLoop();
         TickAudioLoop();
         UpdateLoopBankState();
@@ -247,7 +280,7 @@ public partial class MainWindow
     {
         int v = _loopVisualKey;
         if (v < 0 || IsVisualLoopPadActive(v)) return;
-        int next = FindNextLoopPad(_loopBank, PlaybackController.PadOfKey(v), LoopKind.Visual);
+        int next = FindNextLoopPad(PlaybackController.BankOfKey(v), PlaybackController.PadOfKey(v), LoopKind.Visual);
         StartLoopPad(LoopKind.Visual, next);
     }
 
@@ -271,7 +304,7 @@ public partial class MainWindow
         var st = StateAt(a);
         if (st is PadPlayState.Playing or PadPlayState.Paused) return;
 
-        int next = FindNextLoopPad(_loopBank, PlaybackController.PadOfKey(a), LoopKind.Audio);
+        int next = FindNextLoopPad(PlaybackController.BankOfKey(a), PlaybackController.PadOfKey(a), LoopKind.Audio);
         if (next >= 0 && st == PadPlayState.FadingOut)
         {
             var cur = PadAt(a);

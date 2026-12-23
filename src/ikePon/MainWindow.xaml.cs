@@ -2594,7 +2594,7 @@ public partial class MainWindow : Window
         if (srcIdx == dstIdx) return;
         PushUndo();
         int bankIdx = _playback.ActiveBank;
-        if (bankIdx == _loopBank) EndBankLoop(); // ループ中のバンクの並びが変わる
+        EndLoopInBank(bankIdx); // ループ中のバンクの並びが変わる
         var bank = _project.Banks[bankIdx];
 
         (bank.Pads[srcIdx], bank.Pads[dstIdx]) = (bank.Pads[dstIdx], bank.Pads[srcIdx]);
@@ -3017,7 +3017,7 @@ public partial class MainWindow : Window
             bool blink = i != active && IsBankSounding(i);
             if (blink)
             {
-                var brush = (i == _loopBank ? BrushBankBlinkLoop : BrushBankBlinkPlay)[level];
+                var brush = (IsLoopBank(i) ? BrushBankBlinkLoop : BrushBankBlinkPlay)[level];
                 if (_bankButtons[i].BorderBrush != brush) _bankButtons[i].BorderBrush = brush;
                 if (!_bankBlinking[i]) { _bankBlinking[i] = true; _bankButtons[i].BorderThickness = new Thickness(2); }
             }
@@ -3040,7 +3040,7 @@ public partial class MainWindow : Window
                 ? BrushBankNormal
                 : new SolidColorBrush((Color)ColorConverter.ConvertFromString(bgColor));
             // 選択中は太枠。ループプレイ中のバンクは紫（v2.1.3〜）、それ以外の選択中は黄色
-            bool looping = i == _loopBank;
+            bool looping = IsLoopBank(i);
             _bankBlinking[i] = false; // 表示していないバンクで鳴っていれば、次の UpdateBankBlink で点滅に戻る
             _bankButtons[i].BorderBrush      = looping ? BrushBankBorderLoop : sel ? BrushBankBorderS : BrushBankBorderN;
             _bankButtons[i].BorderThickness  = sel ? new Thickness(2.5) : looping ? new Thickness(2) : new Thickness(1.5);
@@ -3413,7 +3413,7 @@ public partial class MainWindow : Window
         int bankIdx = _pendingBankClearIndex;
         _pendingBankClearIndex = -1;
         PushUndo();
-        if (bankIdx == _loopBank) EndBankLoop();
+        EndLoopInBank(bankIdx);
 
         var bank = _project.Banks[bankIdx];
         bank.BankLabel = null;
@@ -3459,7 +3459,7 @@ public partial class MainWindow : Window
 
     private void RefreshBankLabel(int bankIdx)
     {
-        if (bankIdx == _loopBank) UpdateLoopStatusLabel();
+        if (IsLoopBank(bankIdx)) UpdateLoopStatusLabel();
         if (_bankButtons[bankIdx].Content is Grid g && g.Children[0] is TextBlock tb)
             tb.Text = _project.Banks[bankIdx].BankLabel ?? $"Bank {BankNames[bankIdx]}";
     }
@@ -3474,7 +3474,7 @@ public partial class MainWindow : Window
     {
         if (_bankClipboard == null) return;
         PushUndo();
-        if (bankIdx == _loopBank) EndBankLoop();
+        EndLoopInBank(bankIdx);
         _project.Banks[bankIdx].BankLabel = _bankClipboard.BankLabel;
         _project.Banks[bankIdx].BankBackgroundColor = _bankClipboard.BankBackgroundColor;
         for (int p = 0; p < BankData.PadCount; p++)
