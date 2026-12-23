@@ -43,9 +43,10 @@ PAD_TEXT = {
     "ja": {
         "name": "司会紹介",
         "items": [("カテゴリ", "MOV, PIC, BGM, SE"),
-                  ("再生中タップの設定", "色と文字（C, F, P）で表示（下の表を参照）"),
+                  ("一時停止", "緑 = 再生中タップで一時停止、薄い = 停止。クリックで切り替え"),
                   ("音量", "パッド個別の音量"),
                   ("フェードイン", "明るい ＜ = ON、薄い ＜ = OFF。クリックで切り替え"),
+                  ("フェードアウト", "明るい ＞ = ON、薄い ＞ = OFF。クリックで切り替え"),
                   ("再生終了位置での挙動", "クリックで切り替え（下の表を参照）"),
                   ("表示名", "空欄ならファイル名"),
                   ("時間表示", "現在位置と長さ。ドラッグ・ホイールでシーク"),
@@ -56,9 +57,10 @@ PAD_TEXT = {
     "en": {
         "name": "MC Intro",
         "items": [("Category", "MOV, PIC, BGM, SE"),
-                  ("Tap While Playing", "Shown by color and letter: C, F, P (see the table below)"),
+                  ("Pause", "Green = tap while playing pauses, dim = stops. Click to toggle"),
                   ("Volume", "Per-pad volume"),
                   ("Fade In", "Bright < = ON, dim < = OFF. Click to toggle"),
+                  ("Fade Out", "Bright > = ON, dim > = OFF. Click to toggle"),
                   ("At End Position", "Click to change (see the table below)"),
                   ("Display name", "File name if left blank"),
                   ("Time display", "Position and length. Drag or use the wheel to seek"),
@@ -94,15 +96,22 @@ def render_pad(lang):
     tap = (px + 68 * S, py + 12 * S, px + 98 * S, py + 38 * S)
     d.rounded_rectangle(tap, radius=3 * S, fill=(60, 60, 60))
     tcx, tcy = (tap[0] + tap[2]) / 2, (tap[1] + tap[3]) / 2
-    d.ellipse([tcx - 9 * S, tcy - 9 * S, tcx + 9 * S, tcy + 9 * S], fill=(68, 136, 255))
-    draw_center(d, tcx, tcy, "F", font(FONT_UI_B, 12), (255, 255, 255))
+    # 一時停止バッジ ‖（ON = 緑 #44CC44）
+    for dx in (-3.5, 3.5):
+        d.rectangle([tcx + (dx - 1.5) * S, tcy - 7 * S, tcx + (dx + 1.5) * S, tcy + 7 * S], fill=(68, 204, 68))
     vol_c = (px + pw / 2, py + 25 * S)
     draw_center(d, *vol_c, "100%", font(FONT_MONO, 15), (255, 255, 255))
     aft = (px + pw - 42 * S, py + 12 * S, px + pw - 12 * S, py + 38 * S)
     d.rounded_rectangle(aft, radius=3 * S, fill=(70, 70, 70))
     draw_center(d, (aft[0] + aft[2]) / 2, (aft[1] + aft[3]) / 2, "↻", font(FONT_SYM, 18), (210, 210, 210))
+    # フェードアウトバッジ（＞ デクレッシェンド。ON = 明るい）
+    fout = (aft[0] - 32 * S, aft[1], aft[0] - 6 * S, aft[3])
+    d.rounded_rectangle(fout, radius=3 * S, fill=(70, 70, 70))
+    ocx, ocy = (fout[0] + fout[2]) / 2, (fout[1] + fout[3]) / 2
+    d.line([(ocx - 5 * S, ocy - 6 * S), (ocx + 5 * S, ocy), (ocx - 5 * S, ocy + 6 * S)],
+           fill=(210, 210, 210), width=2 * S, joint="curve")
     # フェードインバッジ（＜ クレッシェンド。ON = 明るい）
-    fin = (aft[0] - 32 * S, aft[1], aft[0] - 6 * S, aft[3])
+    fin = (fout[0] - 32 * S, aft[1], fout[0] - 6 * S, aft[3])
     d.rounded_rectangle(fin, radius=3 * S, fill=(70, 70, 70))
     fcx, fcy = (fin[0] + fin[2]) / 2, (fin[1] + fin[3]) / 2
     d.line([(fcx + 5 * S, fcy - 6 * S), (fcx - 5 * S, fcy), (fcx + 5 * S, fcy + 6 * S)],
@@ -125,6 +134,7 @@ def render_pad(lang):
         (tcx, tap[3] + 16 * S),                            # 2 タップ
         (vol_c[0] + 46 * S, vol_c[1]),                     # 3 音量
         (fcx, fin[3] + 16 * S),                            # 4 フェードイン
+        (ocx, fout[3] + 16 * S),                           # 5 フェードアウト
         ((aft[0] + aft[2]) / 2, aft[3] + 16 * S),          # 5 再生終了位置での挙動（4 と同じ高さ）
         (name_c[0] - nw / 2 - 22 * S, name_c[1]),          # 5 表示名
         (time_c[0], time_c[1] - 24 * S),                   # 6 時間
