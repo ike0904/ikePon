@@ -889,6 +889,7 @@ public partial class MainWindow : Window
             _padButtons[i].UpdateState(state, pos, pad, fadeGain, totalSec, imageDisplaying, iGain, isMissing, isPreparingVideo, loopPlay);
         }
         UpdateActionButtons();
+        UpdateBankBlink();
         SyncMovieAudio();
         CheckBlackScreen();
 #if DEBUG
@@ -2967,6 +2968,55 @@ public partial class MainWindow : Window
     // ------------------------------------------------------------------
     // バンクハイライト更新
     // ------------------------------------------------------------------
+    // 表示していないバンクで鳴っているときのバンクボタンの点滅（v2.1.4〜）。黄色 = 再生中、紫 = ループプレイ中。
+    // 一時停止中のパッドと同じく 1 秒周期でじんわり点滅する。毎フレーム新しいブラシを作らないよう 16 段階で使い回す
+    private const int BankBlinkSteps = 16;
+    private static readonly SolidColorBrush[] BrushBankBlinkPlay = MakeBlinkBrushes(0xFF, 0xD7, 0x00);
+    private static readonly SolidColorBrush[] BrushBankBlinkLoop = MakeBlinkBrushes(0xB0, 0x60, 0xFF);
+    private readonly bool[] _bankBlinking = new bool[ProjectData.BankCount];
+
+    private static SolidColorBrush[] MakeBlinkBrushes(byte r, byte g, byte b)
+    {
+        var res = new SolidColorBrush[BankBlinkSteps];
+        for (int i = 0; i < BankBlinkSteps; i++)
+        {
+            float t = i / (float)(BankBlinkSteps - 1);
+            res[i] = Frozen(Color.FromRgb((byte)(0x55 + (r - 0x55) * t), (byte)(0x55 + (g - 0x55) * t), (byte)(0x55 + (b - 0x55) * t)));
+        }
+        return res;
+    }
+
+    /// <summary>そのバンクのパッドが鳴っている・映っているか（再生中・一時停止中・フェードアウト中・静止画表示中・最終フレーム静止中など）。</summary>
+    private bool IsBankSounding(int bank)
+    {
+        if (_playback.IsBankActive(bank)) return true;
+        foreach (int key in new[] { _imageDisplayingKey, _imageFadingKey, _freezeLastFrameKey, _pendingAudioKey, _videoLoopingKey, _dipKey })
+            if (key >= 0 && PlaybackController.BankOfKey(key) == bank) return true;
+        return false;
+    }
+
+    private void UpdateBankBlink()
+    {
+        int active = _playback.ActiveBank;
+        float phase = (float)(Environment.TickCount64 % 1000) / 1000f;
+        int level = (int)Math.Round((0.5 - 0.5 * Math.Cos(2 * Math.PI * phase)) * (BankBlinkSteps - 1));
+        for (int i = 0; i < ProjectData.BankCount; i++)
+        {
+            bool blink = i != active && IsBankSounding(i);
+            if (blink)
+            {
+                var brush = (i == _loopBank ? BrushBankBlinkLoop : BrushBankBlinkPlay)[level];
+                if (_bankButtons[i].BorderBrush != brush) _bankButtons[i].BorderBrush = brush;
+                if (!_bankBlinking[i]) { _bankBlinking[i] = true; _bankButtons[i].BorderThickness = new Thickness(2); }
+            }
+            else if (_bankBlinking[i])
+            {
+                _bankBlinking[i] = false;
+                UpdateBankHighlight(); // 点滅をやめて通常の枠に戻す
+            }
+        }
+    }
+
     private void UpdateBankHighlight()
     {
         int active = _playback.ActiveBank;
@@ -2979,6 +3029,7 @@ public partial class MainWindow : Window
                 : new SolidColorBrush((Color)ColorConverter.ConvertFromString(bgColor));
             // 選択中は太枠。ループプレイ中のバンクは紫（v2.1.3〜）、それ以外の選択中は黄色
             bool looping = i == _loopBank;
+            _bankBlinking[i] = false; // 表示していないバンクで鳴っていれば、次の UpdateBankBlink で点滅に戻る
             _bankButtons[i].BorderBrush      = looping ? BrushBankBorderLoop : sel ? BrushBankBorderS : BrushBankBorderN;
             _bankButtons[i].BorderThickness  = sel ? new Thickness(2.5) : looping ? new Thickness(2) : new Thickness(1.5);
 

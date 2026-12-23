@@ -79,9 +79,7 @@
     <sys:String x:Key="Str_Dlg_Pad_AfterStop">そのまま終了</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_AfterFreeze">最終フレームで止める</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_AfterLoop">ループ再生</sys:String>
-    <sys:String x:Key="Str_Dlg_Pad_TapBehavior">再生中タップ</sys:String>
-    <sys:String x:Key="Str_Dlg_Pad_TapStop">停止</sys:String>
-    <sys:String x:Key="Str_Dlg_Pad_TapPause">一時停止／再開</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_TapBehavior">再生中タップで一時停止</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_TotalTime">/ {0}  （総時間）</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_GainError">音量: 0〜500の整数</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_PosError">開始位置より後の時刻を入力してください</sys:String>
