@@ -42,14 +42,19 @@
                                             Padding="{TemplateBinding Padding}">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
                                                 <ColumnDefinition Width="*"/>
                                                 <ColumnDefinition Width="Auto"/>
                                             </Grid.ColumnDefinitions>
-                                            <ContentPresenter ContentSource="Header"
+                                            <!-- チェックマーク（Language の今の言語など。チェックできる項目だけ幅を取る） -->
+                                            <TextBlock x:Name="CheckMark" Grid.Column="0" Text="&#x2713;"
+                                                       Foreground="#FFD700" FontWeight="Bold" Margin="0,0,8,0"
+                                                       VerticalAlignment="Center" Visibility="Collapsed"/>
+                                            <ContentPresenter Grid.Column="1" ContentSource="Header"
                                                               RecognizesAccessKey="True"
                                                               VerticalAlignment="Center"/>
                                             <TextBlock x:Name="SubArrow"
-                                                       Grid.Column="1"
+                                                       Grid.Column="2"
                                                        Text="&#x25B6;"
                                                        FontSize="9"
                                                        Foreground="#AAA"
@@ -57,7 +62,7 @@
                                                        VerticalAlignment="Center"
                                                        Visibility="Collapsed"/>
                                             <TextBlock x:Name="Igt"
-                                                       Grid.Column="1"
+                                                       Grid.Column="2"
                                                        Text="{TemplateBinding InputGestureText}"
                                                        Foreground="#AAA"
                                                        Margin="24,0,0,0"
@@ -86,6 +91,12 @@
                                     <Trigger Property="Role" Value="SubmenuHeader">
                                         <Setter TargetName="SubArrow" Property="Visibility" Value="Visible"/>
                                         <Setter TargetName="PART_Popup" Property="Placement" Value="Right"/>
+                                    </Trigger>
+                                    <Trigger Property="IsCheckable" Value="True">
+                                        <Setter TargetName="CheckMark" Property="Visibility" Value="Hidden"/>
+                                    </Trigger>
+                                    <Trigger Property="IsChecked" Value="True">
+                                        <Setter TargetName="CheckMark" Property="Visibility" Value="Visible"/>
                                     </Trigger>
                                     <Trigger Property="IsHighlighted" Value="True">
                                         <Setter TargetName="Bd" Property="Background" Value="#2E2E2E"/>
@@ -127,6 +138,11 @@
                 <MenuItem Header="{StaticResource Str_Menu_Redo}"     InputGestureText="Ctrl+Y" Click="Menu_Redo"/>
                 <Separator Style="{StaticResource MenuSep}"/>
                 <MenuItem Header="{StaticResource Str_Menu_Settings}" InputGestureText="Ctrl+E" Click="Menu_Settings"/>
+            </MenuItem>
+            <!-- 言語（v2.1.6〜。日本語が読めなくても見つけられるよう、見出しは常に英語。項目はそれぞれの言語で書く） -->
+            <MenuItem x:Name="LanguageMenu" Header="_Language" SubmenuOpened="LanguageMenu_SubmenuOpened">
+                <MenuItem x:Name="LangJaItem" Header="日本語" IsCheckable="True" Tag="ja" Click="Menu_Language"/>
+                <MenuItem x:Name="LangEnItem" Header="English" IsCheckable="True" Tag="en" Click="Menu_Language"/>
             </MenuItem>
         </Menu>
 
@@ -594,6 +610,10 @@
                         </Grid.RowDefinitions>
                         <TextBlock Grid.Row="0" Text="BANK" FontSize="12" Foreground="#AAAAAA"
                                    FontWeight="Bold" Margin="2,0,0,4"/>
+                        <!-- ループプレイ中の表示（v2.1.6〜。インフォメーションと被らないようここに出す） -->
+                        <TextBlock x:Name="LoopStatusLabel" Grid.Row="0" Text="" FontSize="12" Foreground="#B060FF"
+                                   FontWeight="Bold" Margin="0,0,4,4" HorizontalAlignment="Right"
+                                   TextTrimming="CharacterEllipsis"/>
                         <UniformGrid x:Name="BankGrid" Grid.Row="1" Rows="4" Columns="2"/>
                     </Grid>
                 </Border>
