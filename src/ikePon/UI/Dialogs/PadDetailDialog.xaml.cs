@@ -28,7 +28,7 @@ public partial class PadDetailDialog : Window
     public bool                ResultFadeOut           { get; private set; }
 
     private const int AfterStop = 0, AfterFreeze = 1, AfterLoop = 2; // CbAfterPlayback の並び
-    private const int TapStop = 0, TapPause = 1;                     // CbTapBehavior の並び
+    private const int TapStop = 0, TapPause = 1;                     // 「再生中タップで一時停止」OFF / ON
 
     private static int AfterIndexOf(AfterPlaybackBehavior after) => after switch
     {
@@ -38,6 +38,13 @@ public partial class PadDetailDialog : Window
     };
 
     private static int TapIndexOf(TapBehavior tap) => tap == TapBehavior.PauseResume ? TapPause : TapStop;
+
+    /// <summary>「再生中タップで一時停止」チェックボックスを TapStop / TapPause の番号として読み書きする。</summary>
+    private int TapIndex
+    {
+        get => CkTapPause.IsChecked == true ? TapPause : TapStop;
+        set => CkTapPause.IsChecked = value == TapPause;
+    }
 
     private string? _selectedBgColor;
 
@@ -138,7 +145,7 @@ public partial class PadDetailDialog : Window
         CbAfterPlayback.SelectedIndex = AfterIndexOf(_padSettings.AfterPlayback);
         CkFadeIn.IsChecked  = _padSettings.FadeIn;
         CkFadeOut.IsChecked = _padSettings.FadeOut;
-        CbTapBehavior.SelectedIndex = TapIndexOf(_padSettings.TapBehavior);
+        TapIndex = TapIndexOf(_padSettings.TapBehavior);
         UpdateAfterPlaybackItemStates();
         UpdateTapBehaviorState();
 
@@ -204,9 +211,9 @@ public partial class PadDetailDialog : Window
         CbAfterPlayback.IsEnabled = false;
         CbAfterPlayback.Opacity   = 0.4;
 
-        CbTapPauseResume.IsEnabled = false;
-        if (CbTapBehavior.SelectedIndex == TapPause)
-            CbTapBehavior.SelectedIndex = TapStop;
+        CkTapPause.IsEnabled = false;
+        if (TapIndex == TapPause)
+            TapIndex = TapStop;
     }
 
     private void BuildBgColorSwatches()
@@ -308,7 +315,7 @@ public partial class PadDetailDialog : Window
         ResultFadeIn  = CkFadeIn.IsChecked == true;
         ResultFadeOut = CkFadeOut.IsChecked == true;
         ResultPadBackgroundColor = _selectedBgColor;
-        ResultTapBehavior = CbTapBehavior.SelectedIndex == TapPause && cat != AudioCategory.SE
+        ResultTapBehavior = TapIndex == TapPause && cat != AudioCategory.SE
             ? TapBehavior.PauseResume : TapBehavior.Stop;
         ResultLoopStartSec  = loopStartSec;
 
@@ -319,21 +326,21 @@ public partial class PadDetailDialog : Window
 
     private void CbCategory_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (CbAfterPlayback == null || CbTapBehavior == null) return;
+        if (CbAfterPlayback == null || CkTapPause == null) return;
         var cat = SelectedCategory();
         if (_lastCat is AudioCategory prev && prev != cat)
         {
             // 切り替え前カテゴリの選択を覚え、切り替え先の選択を復元（初めての PIC 動画は Loop）
-            _catMemory[prev] = (CbAfterPlayback.SelectedIndex, CbTapBehavior.SelectedIndex);
+            _catMemory[prev] = (CbAfterPlayback.SelectedIndex, TapIndex);
             if (_catMemory.TryGetValue(cat, out var mem))
             {
                 CbAfterPlayback.SelectedIndex = mem.after;
-                CbTapBehavior.SelectedIndex   = mem.tap;
+                TapIndex   = mem.tap;
             }
             else if (_padSettings.TryGetCategoryMemory(cat, out var after, out var tap))
             {
                 CbAfterPlayback.SelectedIndex = AfterIndexOf(after);
-                CbTapBehavior.SelectedIndex   = TapIndexOf(tap);
+                TapIndex   = TapIndexOf(tap);
             }
             else if (cat == AudioCategory.Picture && IsVideoFileSelected())
             {
@@ -426,14 +433,14 @@ public partial class PadDetailDialog : Window
 
     private void UpdateTapBehaviorState()
     {
-        if (CbTapBehavior == null || CbTapPauseResume == null) return;
+        if (CkTapPause == null) return;
         bool isSE  = CbCategory.SelectedIndex == 2;
         bool isPic = CbCategory.SelectedIndex == 3 && !IsVideoFileSelected(); // 静止画のみ（PIC 動画は一時停止可）
         TapBehaviorRow.IsEnabled = !isSE;
         TapBehaviorRow.Opacity   = isSE ? 0.4 : 1.0;
-        CbTapPauseResume.IsEnabled = !isSE && !isPic; // 静止画は一時停止なし
-        if ((isSE || isPic) && CbTapBehavior.SelectedIndex == TapPause)
-            CbTapBehavior.SelectedIndex = TapStop;
+        CkTapPause.IsEnabled = !isSE && !isPic; // 静止画は一時停止なし
+        if ((isSE || isPic) && TapIndex == TapPause)
+            TapIndex = TapStop;
     }
 
     private void UpdateLoopStartState()

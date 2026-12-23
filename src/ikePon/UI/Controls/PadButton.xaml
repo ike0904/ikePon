@@ -55,7 +55,7 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
 
-                        <!-- 左グループ（カテゴリ + TapBehavior●） -->
+                        <!-- 左グループ（カテゴリ + 一時停止 ‖） -->
                         <StackPanel Grid.Column="0" Orientation="Horizontal">
                             <!-- カテゴリバッジ（タップでカテゴリ循環変更） -->
                             <Border x:Name="CategoryBadge"
@@ -71,22 +71,19 @@
                                            Foreground="#999"
                                            TextAlignment="Center"/>
                             </Border>
-                            <!-- 再生中タップ設定アイコン（色つき● + 文字 C/F/P。色は ALL CUT / ALL FADE / PAUSE ボタンと対応。
-                                 停止はフェードアウト OFF なら C（カットアウト）、ON なら F（フェードアウト）） -->
+                            <!-- 一時停止バッジ（‖。タップで ON/OFF、v2.1.4〜）。ON = 再生中タップで一時停止／再開（緑）、
+                                 OFF = 再生中タップで停止（薄く表示。フェードアウトするかは ＞ で決まる）。SE は表示しない -->
                             <Border x:Name="TapBehaviorBadge"
                                     Background="#444"
                                     CornerRadius="2"
                                     Padding="5,2"
                                     Margin="4,0,0,0"
                                     Cursor="Arrow">
-                                <Grid x:Name="TapBehaviorMark" Width="12" Height="12">
-                                    <Ellipse x:Name="TapBehaviorDot" Fill="#4488FF"/>
-                                    <TextBlock x:Name="TapBehaviorLetter"
-                                               Text="F"
-                                               FontFamily="Segoe UI" FontSize="9" FontWeight="Bold"
-                                               Foreground="White"
-                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                </Grid>
+                                <StackPanel x:Name="TapBehaviorMark" Orientation="Horizontal" Height="12"
+                                            HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <Rectangle x:Name="TapPauseBarL" Width="3" Height="11" Fill="#4E4E4E" Margin="1,0,2,0"/>
+                                    <Rectangle x:Name="TapPauseBarR" Width="3" Height="11" Fill="#4E4E4E" Margin="0,0,1,0"/>
+                                </StackPanel>
                             </Border>
                         </StackPanel>
 
@@ -155,15 +152,12 @@
                                            Fill="#AAAAAA"
                                            HorizontalAlignment="Center"
                                            VerticalAlignment="Center"/>
-                                <!-- 一時停止アイコン（‖）-->
-                                <StackPanel x:Name="IconFreeze"
-                                            Orientation="Horizontal"
-                                            HorizontalAlignment="Center"
-                                            VerticalAlignment="Center"
-                                            Visibility="Collapsed">
-                                    <Rectangle Width="3" Height="11" Fill="#AAAAAA" Margin="0,0,2,0"/>
-                                    <Rectangle Width="3" Height="11" Fill="#AAAAAA"/>
-                                </StackPanel>
+                                <!-- 最終フレームで止めるアイコン（⇥ 右矢印＋縦棒。‖ は一時停止バッジに使うため v2.1.4 で変更） -->
+                                <Path x:Name="IconFreeze"
+                                      Data="M 0 5.5 L 9 5.5 M 5.5 2 L 9 5.5 L 5.5 9 M 11.5 0.5 L 11.5 10.5"
+                                      Stroke="#AAAAAA" StrokeThickness="1.6"
+                                      HorizontalAlignment="Center" VerticalAlignment="Center"
+                                      Visibility="Collapsed"/>
                                 <!-- ループアイコン（Segoe MDL2 Assets RepeatAll） -->
                                 <TextBlock x:Name="IconLoop"
                                            Text="&#xE8EE;"

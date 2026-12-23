@@ -35,9 +35,7 @@ public partial class PadButton : UserControl
     private static readonly SolidColorBrush BrushCatBgm      = new(Color.FromRgb(0x3A, 0x7F, 0xC1));
     private static readonly SolidColorBrush BrushCatSe       = new(Color.FromRgb(0x3A, 0xA0, 0x4A));
     private static readonly SolidColorBrush BrushCatMovie    = new(Color.FromRgb(0x9A, 0x4A, 0xCC));
-    private static readonly SolidColorBrush BrushTapStop     = new(Color.FromRgb(0xFF, 0x44, 0x44)); // 赤
-    private static readonly SolidColorBrush BrushTapFade     = new(Color.FromRgb(0x44, 0x88, 0xFF)); // 青
-    private static readonly SolidColorBrush BrushTapPause    = new(Color.FromRgb(0x44, 0xCC, 0x44)); // 緑
+    private static readonly SolidColorBrush BrushTapPause    = new(Color.FromRgb(0x44, 0xCC, 0x44)); // 一時停止 ON（緑、PAUSE ボタンと同色）
     private static readonly SolidColorBrush BrushFadeInOn    = new(Color.FromRgb(0xAA, 0xAA, 0xAA)); // 他アイコンと同色
     private static readonly SolidColorBrush BrushFadeInOff   = new(Color.FromRgb(0x4E, 0x4E, 0x4E)); // 薄く表示
 
@@ -148,7 +146,6 @@ public partial class PadButton : UserControl
             if (!_fadeOut && CanEnableFadeOut?.Invoke() == false) { e.Handled = true; return; }
             _fadeOut = !_fadeOut;
             UpdateFadeInIcon();
-            UpdateTapBehaviorIcon(); // C / F の表示が変わる
             FadeOutChanged?.Invoke(this, _fadeOut);
             e.Handled = true;
         };
@@ -534,7 +531,7 @@ public partial class PadButton : UserControl
         AfterPlaybackChanged?.Invoke(this, _afterPlayback);
     }
 
-    // 停止（C / F）⇔ 一時停止（P）。SE・静止画は一時停止がないため変わらない
+    // 一時停止バッジ（‖）の ON/OFF。SE・静止画は一時停止がないため変わらない
     private void CycleTapBehavior()
     {
         bool noPause = _category == AudioCategory.SE || _isImagePad;
@@ -551,10 +548,10 @@ public partial class PadButton : UserControl
         TapBehaviorMark.Visibility = isSE ? Visibility.Hidden : Visibility.Visible;
         if (!isSE)
         {
-            // 停止はフェードアウトの ON / OFF で F（フェードアウト）/ C（カットアウト）を表示し分ける
-            bool pause = _tapBehavior == TapBehavior.PauseResume;
-            TapBehaviorLetter.Text = pause ? "P" : _fadeOut ? "F" : "C";
-            TapBehaviorDot.Fill    = pause ? BrushTapPause : _fadeOut ? BrushTapFade : BrushTapStop;
+            // ON（再生中タップで一時停止）は緑、OFF（停止）は ＜ ＞ の OFF と同じ薄い色
+            var brush = _tapBehavior == TapBehavior.PauseResume ? BrushTapPause : BrushFadeInOff;
+            TapPauseBarL.Fill = brush;
+            TapPauseBarR.Fill = brush;
         }
     }
 
@@ -724,7 +721,7 @@ public partial class PadButton : UserControl
 
         bool playing = state != PadPlayState.Idle;
 
-        // デッドゾーンはパッド背景色と同一（TapBehavior表示はカテゴリ右の●アイコンに移行）
+        // デッドゾーンはパッド背景色と同一（TapBehavior表示はカテゴリ右の ‖ バッジ）
         DeadZone.Background = ContentBg.Background;
 
         // ボーダー色・テキスト色（ショートカットキーは状態によらず常時グレー）

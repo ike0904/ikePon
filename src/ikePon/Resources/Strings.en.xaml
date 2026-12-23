@@ -79,9 +79,7 @@
     <sys:String x:Key="Str_Dlg_Pad_AfterStop">Stop</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_AfterFreeze">Freeze Last Frame</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_AfterLoop">Loop</sys:String>
-    <sys:String x:Key="Str_Dlg_Pad_TapBehavior">Tap While Playing</sys:String>
-    <sys:String x:Key="Str_Dlg_Pad_TapStop">Stop</sys:String>
-    <sys:String x:Key="Str_Dlg_Pad_TapPause">Pause/Resume</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_TapBehavior">Pause on Tap</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_TotalTime">/ {0}  (total)</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_GainError">Volume: integer 0–500</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_PosError">Enter a time after the start position</sys:String>
