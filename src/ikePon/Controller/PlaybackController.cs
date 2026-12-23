@@ -36,14 +36,17 @@ public sealed class PlaybackController
     private readonly long[,] _lastTick = new long[ProjectData.BankCount, BankData.PadCount];
 
     private ProjectData? _project;
-    private int _loadingCount; // アクティブバンクのロード中カウンタ
+    private readonly int[] _bankLoadingCount = new int[ProjectData.BankCount]; // バンクごとの読み込み中の数
     private int _loadGeneration; // プロジェクトを差し替えたら増やす（裏で読んでいる残りのバンクを打ち切る）
     private readonly object _loadLock = new(); // 同じパッドを 2 つのスレッドで同時に読まないようにする
     private readonly bool[] _bankLoaded = new bool[ProjectData.BankCount];
 
-    // アクティブバンクのロード開始/完了通知（UIスレッドから呼び出し）
-    public event Action? BankLoadStarted;
-    public event Action? BankLoadCompleted;
+    // バンクの読み込みの開始・完了の通知（UI スレッドで呼ばれる）。表示中のバンクのグレーアウトの判定に使う
+    public event Action? BankLoadStateChanged;
+
+    /// <summary>そのバンクがまだ読み終わっていない・読み込み中なら true（表示中ならパッドをグレーアウトする）。</summary>
+    public bool IsBankLoading(int bankIndex) =>
+        System.Threading.Volatile.Read(ref _bankLoadingCount[bankIndex]) > 0 || !_bankLoaded[bankIndex];
 
     public PlaybackController(AudioEngine engine, AppSettings settings, FileGainDatabase gainDb)
     {
@@ -95,8 +98,11 @@ public sealed class PlaybackController
             {
                 if (gen != _loadGeneration) return;
                 if (_bankLoaded[b]) continue;
+                System.Threading.Interlocked.Increment(ref _bankLoadingCount[b]);
                 LoadBankCore(project, b, gen);
                 if (gen == _loadGeneration) _bankLoaded[b] = true;
+                System.Threading.Interlocked.Decrement(ref _bankLoadingCount[b]);
+                System.Windows.Application.Current?.Dispatcher.BeginInvoke(() => BankLoadStateChanged?.Invoke());
             }
             Logger.Log("[Load] all banks preloaded");
         });
@@ -114,21 +120,17 @@ public sealed class PlaybackController
         // カテゴリ設定を先に更新（同期）
         UpdateBankCategories(bankIndex);
 
-        bool isActive = bankIndex == _engine.ActiveBank;
-        if (isActive)
-        {
-            if (System.Threading.Interlocked.Increment(ref _loadingCount) == 1)
-                BankLoadStarted?.Invoke(); // ローディング開始（UIスレッドから呼ばれる前提）
-        }
+        System.Threading.Interlocked.Increment(ref _bankLoadingCount[bankIndex]);
+        BankLoadStateChanged?.Invoke(); // UI スレッドから呼ばれる前提
 
         Task.Run(() =>
         {
             LoadBankCore(project, bankIndex, gen);
             if (gen == _loadGeneration) _bankLoaded[bankIndex] = true;
+            System.Threading.Interlocked.Decrement(ref _bankLoadingCount[bankIndex]);
             System.Windows.Application.Current?.Dispatcher.Invoke(() =>
             {
-                if (isActive && System.Threading.Interlocked.Decrement(ref _loadingCount) == 0)
-                    BankLoadCompleted?.Invoke();
+                BankLoadStateChanged?.Invoke();
                 onComplete?.Invoke();
             });
         });

@@ -43,8 +43,6 @@ public partial class SettingsDialog : Window
         CbMidiOctave.SelectedIndex = Math.Clamp(settings.MidiOctaveOffset, -2, 2) + 2;
         UpdateMidiOctaveEnabled();
 
-        // 言語選択
-        CbLanguage.SelectedIndex = settings.Language == "en" ? 1 : 0;
 
         SetResetMenu(TbFadeIn,        "1.0");
         SetResetMenu(TbLongFade,      "2.0");
@@ -105,7 +103,6 @@ public partial class SettingsDialog : Window
             : "";
         _settings.MidiInputMode = (MidiInputMode)Math.Max(0, CbMidiMode.SelectedIndex);
         _settings.MidiOctaveOffset = CbMidiOctave.SelectedIndex - 2;
-        _settings.Language = CbLanguage.SelectedIndex == 1 ? "en" : "ja";
 
         DialogResult = true;
     }

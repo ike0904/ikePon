@@ -792,8 +792,8 @@ public partial class MainWindow : Window
         ComponentDispatcher.ThreadPreprocessMessage += OnGlobalKey;
 
 
-        _playback.BankLoadStarted  += () => SetBankLoading(true);
-        _playback.BankLoadCompleted += () => SetBankLoading(false);
+        // 表示中のバンクが読み終わっていないときだけグレーアウト（v2.1.6〜。別のバンクの読み込み中は関係ない）
+        _playback.BankLoadStateChanged += UpdateBankLoading;
     }
 
     // ------------------------------------------------------------------
@@ -2561,8 +2561,11 @@ public partial class MainWindow : Window
         UpdateLockButton();
     }
 
+    private void UpdateBankLoading() => SetBankLoading(_playback.IsBankLoading(_playback.ActiveBank));
+
     private void SetBankLoading(bool loading)
     {
+        if (_bankLoading == loading) return;
         _bankLoading = loading;
         double opacity = loading ? 0.45 : 1.0;
         foreach (var pad in _padButtons)
@@ -2963,6 +2966,7 @@ public partial class MainWindow : Window
         if (bankIndex == _playback.ActiveBank) return;
         // v2.1.3〜 再生中でも切り替えられる。再生中のパッド・映像・ループプレイはそのまま続く
         _playback.SwitchBank(bankIndex);
+        UpdateBankLoading();
         UpdateBankHighlight();
         string msg = L.F("Str_Info_BankSwitched", BankNames[bankIndex]);
         if (_bankLoading) _pendingBankSwitchMsg = msg; // 読み込み中なら読み終えてから表示
@@ -3455,6 +3459,7 @@ public partial class MainWindow : Window
 
     private void RefreshBankLabel(int bankIdx)
     {
+        if (bankIdx == _loopBank) UpdateLoopStatusLabel();
         if (_bankButtons[bankIdx].Content is Grid g && g.Children[0] is TextBlock tb)
             tb.Text = _project.Banks[bankIdx].BankLabel ?? $"Bank {BankNames[bankIdx]}";
     }
@@ -3523,9 +3528,30 @@ public partial class MainWindow : Window
         return result;
     }
 
+    // ------------------------------------------------------------------
+    // メニュー: Language（v2.1.6〜。全体設定から移した）
+    // ------------------------------------------------------------------
+    private void LanguageMenu_SubmenuOpened(object sender, RoutedEventArgs e)
+    {
+        LangJaItem.IsChecked = _settings.Language != "en";
+        LangEnItem.IsChecked = _settings.Language == "en";
+    }
+
+    private void Menu_Language(object sender, RoutedEventArgs e)
+    {
+        string lang = (sender as MenuItem)?.Tag as string ?? "ja";
+        LanguageMenu_SubmenuOpened(sender, e); // チェックは今の言語のまま（再起動するまで切り替わらない）
+        string current = _settings.Language == "en" ? "en" : "ja";
+        if (lang == current) return;
+        _settings.Language = lang;
+        _settings.Save();
+        // 言語は再起動で反映。どちらの言語の人にも読めるよう日英両方で確認する
+        _pendingRestartConfirm = true;
+        SetInfo2Warning("言語を切り替えるため、再起動しますか？\nRestart to change the language?  [Y] YES  /  [N] NO");
+    }
+
     private void Menu_Settings(object sender, RoutedEventArgs e)
     {
-        string prevLang    = _settings.Language;
         int    prevPreload = _settings.PreloadThresholdSeconds;
 
         var dlg = new ikePon.UI.Dialogs.SettingsDialog(_settings) { Owner = this };
@@ -3537,17 +3563,12 @@ public partial class MainWindow : Window
             _midi.SetDevice(_settings.SelectedMidiDeviceName);
             _settings.Save();
 
-            bool langChanged  = _settings.Language != prevLang;
             bool audioChanged = _settings.PreloadThresholdSeconds != prevPreload;
 
-            if (langChanged || audioChanged)
+            if (audioChanged)
             {
-                // 再起動確認メッセージ表示（言語変更時は日英両方表示）
-                string msg = langChanged
-                    ? "設定を反映させるため、再起動しますか？\nRestart to apply settings?  [Y] YES  /  [N] NO"
-                    : L.S("Str_Info_RestartConfirm");
                 _pendingRestartConfirm = true;
-                SetInfo2Warning(msg);
+                SetInfo2Warning(L.S("Str_Info_RestartConfirm"));
             }
             else
             {

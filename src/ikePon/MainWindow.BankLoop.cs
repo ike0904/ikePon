@@ -135,11 +135,27 @@ public partial class MainWindow
         else                         _loopAudioKey  = key;
     }
 
-    /// <summary>絵・音のループがどちらも止まったらループプレイを終える。バンクボタンの紫枠を更新する。</summary>
+    /// <summary>BANK 見出しの右に「↻ LOOP  Bank B（PIC・BGM）」のように、回っているループを表示する（なければ空）。</summary>
+    private void UpdateLoopStatusLabel()
+    {
+        string text = "";
+        if (_loopBank >= 0)
+        {
+            var kinds = new List<string>();
+            if (_loopVisualKey >= 0) kinds.Add(_loopVisualIsMov ? "MOV" : "PIC");
+            if (_loopAudioKey  >= 0) kinds.Add("BGM");
+            string bankName = _project.Banks[_loopBank].BankLabel ?? $"Bank {BankNames[_loopBank]}";
+            text = L.F("Str_Info_LoopStatus", bankName, string.Join(L.S("Str_Info_LoopStatusSep"), kinds));
+        }
+        if (LoopStatusLabel.Text != text) LoopStatusLabel.Text = text;
+    }
+
+    /// <summary>絵・音のループがどちらも止まったらループプレイを終える。バンクボタンの紫枠と BANK 見出しの表示を更新する。</summary>
     private void UpdateLoopBankState()
     {
         int before = _loopBank;
         if (_loopVisualKey < 0 && _loopAudioKey < 0) _loopBank = -1;
+        UpdateLoopStatusLabel();
         if (before != _loopBank)
         {
             if (_loopBank < 0) Logger.Log($"[Loop] end bank={before}");

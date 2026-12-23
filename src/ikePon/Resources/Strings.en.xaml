@@ -38,8 +38,6 @@
     <sys:String x:Key="Str_Dlg_Settings_Audio">Audio Settings</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_Preload">Preload Limit</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_AudioNote">* Audio setting changes take effect after app restart.</sys:String>
-    <sys:String x:Key="Str_Dlg_Settings_Language">言語 / Language</sys:String>
-    <sys:String x:Key="Str_Dlg_Settings_LangNote">* Language changes take effect after app restart.</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_MidiNone">None (disabled)</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_MidiMode">MIDI Input Mode</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_MidiModePad">Pad</sys:String>
@@ -131,6 +129,8 @@
     <sys:String x:Key="Str_CM_PauseResume">Pause/Resume</sys:String>
     <sys:String x:Key="Str_CM_LoopStart">Start Loop Play</sys:String>
     <sys:String x:Key="Str_Info_LoopUnsupported">Cannot loop this bank (supported: MOV only, PIC only, BGM only, or PIC and BGM only)</sys:String>
+    <sys:String x:Key="Str_Info_LoopStatus">↻ LOOP  {0} ({1})</sys:String>
+    <sys:String x:Key="Str_Info_LoopStatusSep" xml:space="preserve">, </sys:String>
     <sys:String x:Key="Str_Info_LoopStarted">Started loop play of Bank {0}</sys:String>
     <sys:String x:Key="Str_CM_Detail">Details...</sys:String>
     <sys:String x:Key="Str_CM_Copy">Copy</sys:String>

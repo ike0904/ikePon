@@ -38,8 +38,6 @@
     <sys:String x:Key="Str_Dlg_Settings_Audio">オーディオ設定</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_Preload">プリロード上限</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_AudioNote">※ オーディオ設定の変更はアプリ再起動後に反映されます。</sys:String>
-    <sys:String x:Key="Str_Dlg_Settings_Language">言語 / Language</sys:String>
-    <sys:String x:Key="Str_Dlg_Settings_LangNote">※ 言語変更はアプリ再起動後に反映されます。</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_MidiNone">なし（無効）</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_MidiMode">MIDI入力モード</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_MidiModePad">パッド</sys:String>
@@ -131,6 +129,8 @@
     <sys:String x:Key="Str_CM_PauseResume">一時停止／再開</sys:String>
     <sys:String x:Key="Str_CM_LoopStart">ループ再生開始</sys:String>
     <sys:String x:Key="Str_Info_LoopUnsupported">ループ再生できません（対応はバンク内が MOV のみ・PIC のみ・BGM のみ・PIC と BGM のみ）</sys:String>
+    <sys:String x:Key="Str_Info_LoopStatus">↻ LOOP  {0}（{1}）</sys:String>
+    <sys:String x:Key="Str_Info_LoopStatusSep" xml:space="preserve">・</sys:String>
     <sys:String x:Key="Str_Info_LoopStarted">Bank {0} のループ再生を開始しました</sys:String>
     <sys:String x:Key="Str_CM_Detail">詳細設定...</sys:String>
     <sys:String x:Key="Str_CM_Copy">コピー</sys:String>
