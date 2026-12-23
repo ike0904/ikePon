@@ -7,6 +7,8 @@ namespace ikePon.Controller;
 /// <summary>
 /// UIとAudioEngineを繋ぐコントローラ。
 /// パッドトリガー・排他制御・インターロックを担当する。
+/// v2.1.3〜: 再生中のパッドは表示中のバンクに限らない（バンクを切り替えても再生は続く）。
+/// パッドは「キー」＝ bank * PadCount + pad の通し番号で扱う。GetPadState(i) などパッド番号だけを取るものは表示中のバンク。
 /// </summary>
 public sealed class PlaybackController
 {
@@ -14,9 +16,14 @@ public sealed class PlaybackController
     private readonly AppSettings _settings;
     private readonly FileGainDatabase _gainDb;
 
-    // 排他スロットごとに現在再生中のパッドインデックス（-1=なし）
+    // 排他スロットごとに現在再生中のパッドのキー（-1=なし）。バンクをまたいで排他する
     // MOV と BGM は同じスロット（同時に鳴らさない）。PIC は音声を持たないため BGM と共存できる
     private readonly int[] _activePad = [-1, -1, -1]; // [MOV/BGM, SE, PIC]
+
+    public const int KeyCount = ProjectData.BankCount * BankData.PadCount;
+    public static int Key(int bank, int pad) => bank * BankData.PadCount + pad;
+    public static int BankOfKey(int key) => key / BankData.PadCount;
+    public static int PadOfKey(int key) => key % BankData.PadCount;
 
     private static int SlotOf(AudioCategory cat) => cat switch
     {
@@ -30,6 +37,9 @@ public sealed class PlaybackController
 
     private ProjectData? _project;
     private int _loadingCount; // アクティブバンクのロード中カウンタ
+    private int _loadGeneration; // プロジェクトを差し替えたら増やす（裏で読んでいる残りのバンクを打ち切る）
+    private readonly object _loadLock = new(); // 同じパッドを 2 つのスレッドで同時に読まないようにする
+    private readonly bool[] _bankLoaded = new bool[ProjectData.BankCount];
 
     // アクティブバンクのロード開始/完了通知（UIスレッドから呼び出し）
     public event Action? BankLoadStarted;
@@ -42,11 +52,54 @@ public sealed class PlaybackController
         _gainDb = gainDb;
     }
 
+    /// <summary>
+    /// プロジェクトを設定する。表示中のバンクを先に読み込み（読み終えたら操作可能）、
+    /// 残りのバンクは裏で順に読み込む（v2.1.3〜。本番でバンクを切り替えたときに「読み込み中」が出ないように）。
+    /// </summary>
     public void SetProject(ProjectData project, Action? onComplete = null)
     {
         _project = project;
         _engine.ActiveBank = project.ActiveBankIndex;
-        LoadBank(project.ActiveBankIndex, onComplete);
+        int gen = ++_loadGeneration;
+        Array.Clear(_bankLoaded);
+
+        // 全バンクを鳴らせるので、カテゴリは全バンク分を先に設定する（同期）
+        for (int b = 0; b < ProjectData.BankCount; b++)
+            UpdateBankCategories(b);
+
+        LoadBank(project.ActiveBankIndex, () =>
+        {
+            onComplete?.Invoke();
+            PreloadOtherBanks(gen);
+        });
+    }
+
+    private void UpdateBankCategories(int bankIndex)
+    {
+        var bank = _project!.Banks[bankIndex];
+        for (int p = 0; p < BankData.PadCount; p++)
+        {
+            bank.Pads[p].NormalizeCategory();
+            _engine.SetPadCategory(bankIndex, p, bank.Pads[p].Category);
+        }
+    }
+
+    /// <summary>表示中以外のバンクを裏で順に読み込む。途中でプロジェクトが差し替わったら打ち切る。</summary>
+    private void PreloadOtherBanks(int gen)
+    {
+        var project = _project;
+        if (project == null || gen != _loadGeneration) return;
+        Task.Run(() =>
+        {
+            for (int b = 0; b < ProjectData.BankCount; b++)
+            {
+                if (gen != _loadGeneration) return;
+                if (_bankLoaded[b]) continue;
+                LoadBankCore(project, b, gen);
+                if (gen == _loadGeneration) _bankLoaded[b] = true;
+            }
+            Logger.Log("[Load] all banks preloaded");
+        });
     }
 
     // ------------------------------------------------------------------
@@ -55,14 +108,11 @@ public sealed class PlaybackController
     public void LoadBank(int bankIndex, Action? onComplete = null)
     {
         if (_project == null) return;
-        var bank = _project.Banks[bankIndex];
+        var project = _project;
+        int gen = _loadGeneration;
 
         // カテゴリ設定を先に更新（同期）
-        for (int p = 0; p < BankData.PadCount; p++)
-        {
-            bank.Pads[p].NormalizeCategory();
-            _engine.SetPadCategory(bankIndex, p, bank.Pads[p].Category);
-        }
+        UpdateBankCategories(bankIndex);
 
         bool isActive = bankIndex == _engine.ActiveBank;
         if (isActive)
@@ -73,21 +123,8 @@ public sealed class PlaybackController
 
         Task.Run(() =>
         {
-            for (int p = 0; p < BankData.PadCount; p++)
-            {
-                var pad = bank.Pads[p];
-                var src = _engine.GetSource(bankIndex, p);
-
-                if (string.IsNullOrEmpty(pad.FilePath))
-                {
-                    src.Unload();
-                    continue;
-                }
-
-                if (src.FilePath != pad.FilePath)
-                    src.Load(pad.FilePath, _settings.PreloadThresholdSeconds,
-                        _gainDb.GetGain(pad.FilePath), pad.PadGain);
-            }
+            LoadBankCore(project, bankIndex, gen);
+            if (gen == _loadGeneration) _bankLoaded[bankIndex] = true;
             System.Windows.Application.Current?.Dispatcher.Invoke(() =>
             {
                 if (isActive && System.Threading.Interlocked.Decrement(ref _loadingCount) == 0)
@@ -97,14 +134,37 @@ public sealed class PlaybackController
         });
     }
 
+    private void LoadBankCore(ProjectData project, int bankIndex, int gen)
+    {
+        var bank = project.Banks[bankIndex];
+        for (int p = 0; p < BankData.PadCount; p++)
+        {
+            if (gen != _loadGeneration) return;
+            var pad = bank.Pads[p];
+            lock (_loadLock)
+            {
+                var src = _engine.GetSource(bankIndex, p);
+                if (string.IsNullOrEmpty(pad.FilePath))
+                {
+                    if (src.FilePath != null) src.Unload();
+                    continue;
+                }
+
+                if (src.FilePath != pad.FilePath)
+                    src.Load(pad.FilePath, _settings.PreloadThresholdSeconds,
+                        _gainDb.GetGain(pad.FilePath), pad.PadGain);
+            }
+        }
+    }
+
     // ------------------------------------------------------------------
     // パッドトリガー（UIスレッドから）
     // ------------------------------------------------------------------
-    public void TriggerPad(int padIndex, bool fadeOut = false, bool stopImmediate = false, float startSecOverride = -1f)
+    public void TriggerPad(int key, bool fadeOut = false, bool stopImmediate = false, float startSecOverride = -1f)
     {
         if (_project == null) return;
 
-        int bank = _engine.ActiveBank;
+        int bank = BankOfKey(key), padIndex = PadOfKey(key);
 
         var pad = _project.Banks[bank].Pads[padIndex];
         if (string.IsNullOrEmpty(pad.FilePath)) return;
@@ -138,21 +198,23 @@ public sealed class PlaybackController
         // BGM 再生中にフェードイン ON の BGM を出したときは、旧 BGM をフェードアウトさせながら重ねる（クロスフェード、v2.1.2〜）
         int prev = _activePad[catIdx];
         bool crossfade = false;
-        if (prev >= 0 && prev != padIndex)
+        if (prev >= 0 && prev != key)
         {
-            var prevSrc = _engine.GetSource(bank, prev);
-            crossfade = CanCrossfade(bank, prev, pad);
+            var prevSrc = SourceOf(prev);
+            crossfade = CanCrossfade(prev, pad);
             if (crossfade) prevSrc.Stop(_settings.FadeInDuration);
-            else           prevSrc.StopImmediate();
+            else if (IsCrossfadeIn(pad) && prevSrc.State == PadPlayState.FadingOut && SettingsOf(prev)?.Category == AudioCategory.BGM)
+            { /* フェードアウト中の BGM（ループプレイの終了位置のフェードなど）: そのままフェードアウトさせて重ねる */ }
+            else prevSrc.StopImmediate();
         }
 
         // _activePad 管理外でフェードアウト中の同スロットパッドも即座に停止（クロスフェード時は BGM のフェードアウトを続ける）
-        StopFadingInSlot(bank, padIndex, catIdx, keepBgm: crossfade || IsCrossfadeIn(pad));
+        StopFadingInSlot(key, catIdx, keepBgm: crossfade || IsCrossfadeIn(pad));
 
-        _activePad[catIdx] = padIndex;
+        _activePad[catIdx] = key;
 
         // MOVIE/BGM: 同パッドを再押しした場合はTapBehaviorによる処理
-        bool isSamePad = prev == padIndex;
+        bool isSamePad = prev == key;
         bool isMovieBgm = pad.Category != AudioCategory.SE; // MOV / BGM / PIC（音無し動画）
         if (isSamePad && isMovieBgm && src.State != PadPlayState.Idle)
         {
@@ -204,33 +266,48 @@ public sealed class PlaybackController
     private static bool IsCrossfadeIn(PadSettings pad) => pad.Category == AudioCategory.BGM && pad.FadeIn;
 
     /// <summary>再生中の BGM（prev）から、フェードイン ON の BGM（pad）へクロスフェードできるか。</summary>
-    private bool CanCrossfade(int bank, int prev, PadSettings pad) =>
+    private bool CanCrossfade(int prev, PadSettings pad) =>
         IsCrossfadeIn(pad)
-        && _project!.Banks[bank].Pads[prev].Category == AudioCategory.BGM
-        && _engine.GetSource(bank, prev).State == PadPlayState.Playing;
+        && SettingsOf(prev)?.Category == AudioCategory.BGM
+        && SourceOf(prev).State == PadPlayState.Playing;
 
     /// <summary>指定パッドをフェードアウトする（インターロック対象外。黒を通した切り替え用）。</summary>
-    public void FadeOutPad(int padIndex, float sec)
+    public void FadeOutPad(int key, float sec)
     {
         if (_project == null) return;
-        int bank = _engine.ActiveBank;
-        _engine.GetSource(bank, padIndex).Stop(sec);
-        int slot = SlotOf(_project.Banks[bank].Pads[padIndex].Category);
-        if (_activePad[slot] == padIndex) _activePad[slot] = -1;
+        SourceOf(key).Stop(sec);
+        var ps = SettingsOf(key);
+        if (ps == null) return;
+        int slot = SlotOf(ps.Category);
+        if (_activePad[slot] == key) _activePad[slot] = -1;
     }
 
     // ------------------------------------------------------------------
-    // PAUSE ボタン：MOV/BGM の一時停止・再開
+    // キー（全バンク通し番号）での取得
+    // ------------------------------------------------------------------
+    public PadAudioSource SourceOf(int key) => _engine.GetSource(BankOfKey(key), PadOfKey(key));
+    public PadSettings? SettingsOf(int key) => _project?.Banks[BankOfKey(key)].Pads[PadOfKey(key)];
+    public PadPlayState StateOf(int key) => SourceOf(key).State;
+
+    /// <summary>そのバンクに再生中・一時停止中・フェードアウト中のパッドがあるか。</summary>
+    public bool IsBankActive(int bank)
+    {
+        for (int p = 0; p < BankData.PadCount; p++)
+            if (_engine.GetSource(bank, p).State != PadPlayState.Idle) return true;
+        return false;
+    }
+
+    // ------------------------------------------------------------------
+    // PAUSE ボタン：MOV/BGM の一時停止・再開（全バンク）
     // ------------------------------------------------------------------
     public void PauseAllMovieBgm()
     {
-        int bank = _engine.ActiveBank;
-        for (int p = 0; p < BankData.PadCount; p++)
+        for (int k = 0; k < KeyCount; k++)
         {
-            var src = _engine.GetSource(bank, p);
+            var src = SourceOf(k);
             if (src.State == PadPlayState.Playing)
             {
-                var cat = _project?.Banks[bank].Pads[p].Category;
+                var cat = SettingsOf(k)?.Category;
                 if (cat is AudioCategory.Movie or AudioCategory.BGM or AudioCategory.Picture)
                     src.Pause();
             }
@@ -239,29 +316,27 @@ public sealed class PlaybackController
 
     public void ResumeAllPaused()
     {
-        int bank = _engine.ActiveBank;
-        for (int p = 0; p < BankData.PadCount; p++)
+        for (int k = 0; k < KeyCount; k++)
         {
-            var src = _engine.GetSource(bank, p);
+            var src = SourceOf(k);
             if (src.State == PadPlayState.Paused)
                 src.Resume();
         }
     }
 
-    public void ForcePauseResumePad(int padIndex)
+    public void ForcePauseResumePad(int key)
     {
-        var src = _engine.GetSource(_engine.ActiveBank, padIndex);
+        var src = SourceOf(key);
         if (src.State == PadPlayState.Playing)       src.Pause();
         else if (src.State == PadPlayState.Paused)   src.Resume();
     }
 
-    /// <summary>現在アクティブな MOV/BGM/SE パッドの再生数を返す（UI グレーアウト判定用）。</summary>
+    /// <summary>再生中・一時停止中・フェードアウト中のパッドがあるか（全バンク）。</summary>
     public bool HasAnyPlaying()
     {
-        int bank = _engine.ActiveBank;
-        for (int p = 0; p < BankData.PadCount; p++)
+        for (int k = 0; k < KeyCount; k++)
         {
-            var st = _engine.GetSource(bank, p).State;
+            var st = SourceOf(k).State;
             if (st == PadPlayState.Playing || st == PadPlayState.FadingOut || st == PadPlayState.Paused)
                 return true;
         }
@@ -271,11 +346,10 @@ public sealed class PlaybackController
     /// <summary>SE 以外（MOV/BGM）で Paused 状態のパッドがあるか（PAUSE ボタン枠色判定）。</summary>
     public bool HasMovieBgmPaused()
     {
-        int bank = _engine.ActiveBank;
-        for (int p = 0; p < BankData.PadCount; p++)
+        for (int k = 0; k < KeyCount; k++)
         {
-            if (_engine.GetSource(bank, p).State != PadPlayState.Paused) continue;
-            var cat = _project?.Banks[bank].Pads[p].Category;
+            if (SourceOf(k).State != PadPlayState.Paused) continue;
+            var cat = SettingsOf(k)?.Category;
             if (cat is AudioCategory.Movie or AudioCategory.BGM or AudioCategory.Picture) return true;
         }
         return false;
@@ -284,35 +358,32 @@ public sealed class PlaybackController
     /// <summary>SE 以外（MOV/BGM）の再生中パッドがあるか（PAUSE ボタン活性判定）。</summary>
     public bool HasMovieBgmPlaying()
     {
-        int bank = _engine.ActiveBank;
-        for (int p = 0; p < BankData.PadCount; p++)
+        for (int k = 0; k < KeyCount; k++)
         {
-            var st = _engine.GetSource(bank, p).State;
+            var st = SourceOf(k).State;
             if (st != PadPlayState.Playing && st != PadPlayState.Paused) continue;
-            var cat = _project?.Banks[bank].Pads[p].Category;
+            var cat = SettingsOf(k)?.Category;
             if (cat is AudioCategory.Movie or AudioCategory.BGM or AudioCategory.Picture) return true;
         }
         return false;
     }
 
     // ------------------------------------------------------------------
-    // パニック
+    // パニック（全バンク）
     // ------------------------------------------------------------------
     public void PanicFadeAll()
     {
-        int bank = _engine.ActiveBank;
-        for (int p = 0; p < BankData.PadCount; p++)
-            _engine.GetSource(bank, p).Stop(_settings.LongFadeDuration);
+        for (int k = 0; k < KeyCount; k++)
+            SourceOf(k).Stop(_settings.LongFadeDuration);
         ResetActivePads();
     }
 
     /// <summary>一時停止中のパッドのみを即座に停止する（ALL FADE 中 PAUSE 解除用）。</summary>
     public void StopPausedPads()
     {
-        int bank = _engine.ActiveBank;
-        for (int p = 0; p < BankData.PadCount; p++)
+        for (int k = 0; k < KeyCount; k++)
         {
-            var src = _engine.GetSource(bank, p);
+            var src = SourceOf(k);
             if (src.State == PadPlayState.Paused)
                 src.StopImmediate();
         }
@@ -322,10 +393,10 @@ public sealed class PlaybackController
     /// <summary>新規動画再生の前処理。同カテゴリの既存パッドを停止しactivePadを更新する。
     /// 音声の開始（Trigger）はVideoShown後に呼び出し元が行う。
     /// インターロックで弾かれた場合は false を返す。</summary>
-    public bool PrepareMovieAudio(int padIndex)
+    public bool PrepareMovieAudio(int key)
     {
         if (_project == null) return false;
-        int bank = _engine.ActiveBank;
+        int bank = BankOfKey(key), padIndex = PadOfKey(key);
 
         long now = Environment.TickCount64;
         if (now - _lastTick[bank, padIndex] < (long)_settings.InterLockMs) return false;
@@ -334,27 +405,27 @@ public sealed class PlaybackController
         // MOV は BGM と共通スロット → 再生中の BGM も停止。PIC（音無し動画）は BGM と共存
         int catIdx = SlotOf(_project.Banks[bank].Pads[padIndex].Category);
         int prev   = _activePad[catIdx];
-        if (prev >= 0 && prev != padIndex)
-            _engine.GetSource(bank, prev).StopImmediate();
+        if (prev >= 0 && prev != key)
+            SourceOf(prev).StopImmediate();
 
-        StopFadingInSlot(bank, padIndex, catIdx);
+        StopFadingInSlot(key, catIdx);
 
         // 映像面は 1 つ: 別スロットの動画パッド（MOV ⇔ PIC 動画）も停止
-        StopVideoPads(bank, padIndex);
+        StopVideoPads(key);
 
-        _activePad[catIdx] = padIndex;
+        _activePad[catIdx] = key;
         return true;
     }
 
-    private void StopFadingInSlot(int bank, int exceptPad, int slot, bool keepBgm = false)
+    private void StopFadingInSlot(int exceptKey, int slot, bool keepBgm = false)
     {
-        for (int p = 0; p < BankData.PadCount; p++)
+        for (int k = 0; k < KeyCount; k++)
         {
-            if (p == exceptPad) continue;
-            var ps  = _engine.GetSource(bank, p);
-            var cat = _project!.Banks[bank].Pads[p].Category;
-            if (ps.State == PadPlayState.FadingOut && SlotOf(cat) == slot
-                && !(keepBgm && cat == AudioCategory.BGM))
+            if (k == exceptKey) continue;
+            var ps = SourceOf(k);
+            if (ps.State != PadPlayState.FadingOut) continue;
+            var cat = SettingsOf(k)!.Category;
+            if (SlotOf(cat) == slot && !(keepBgm && cat == AudioCategory.BGM))
                 ps.StopImmediate();
         }
     }
@@ -363,30 +434,30 @@ public sealed class PlaybackController
     public void StopMovieAudioPads()
     {
         if (_project == null) return;
-        StopVideoPads(_engine.ActiveBank, -1);
+        StopVideoPads(-1);
     }
 
-    private void StopVideoPads(int bank, int exceptPad)
+    private void StopVideoPads(int exceptKey)
     {
-        for (int p = 0; p < BankData.PadCount; p++)
+        for (int k = 0; k < KeyCount; k++)
         {
-            if (p == exceptPad) continue;
-            var src = _engine.GetSource(bank, p);
-            var ps  = _project!.Banks[bank].Pads[p];
-            if (src.State != PadPlayState.Idle && ps.IsVideo)
+            if (k == exceptKey) continue;
+            var src = SourceOf(k);
+            if (src.State == PadPlayState.Idle) continue;
+            var ps = SettingsOf(k)!;
+            if (ps.IsVideo)
             {
                 src.StopImmediate();
                 int slot = SlotOf(ps.Category);
-                if (_activePad[slot] == p) _activePad[slot] = -1;
+                if (_activePad[slot] == k) _activePad[slot] = -1;
             }
         }
     }
 
     public void PanicStopAll()
     {
-        int bank = _engine.ActiveBank;
-        for (int p = 0; p < BankData.PadCount; p++)
-            _engine.GetSource(bank, p).StopImmediate();
+        for (int k = 0; k < KeyCount; k++)
+            SourceOf(k).StopImmediate();
         ResetActivePads();
     }
 
@@ -396,27 +467,18 @@ public sealed class PlaybackController
     }
 
     // ------------------------------------------------------------------
-    // バンク切り替え
+    // バンク切り替え（v2.1.3〜 再生中でも切り替えられ、再生は止めない）
     // ------------------------------------------------------------------
     public void SwitchBank(int bankIndex)
     {
         if (_project == null) return;
-        StopAllCurrentBank();
         _engine.ActiveBank = bankIndex;
         _project.ActiveBankIndex = bankIndex;
-        LoadBank(bankIndex);
-        ResetActivePads();
-    }
-
-    private void StopAllCurrentBank()
-    {
-        int bank = _engine.ActiveBank;
-        for (int p = 0; p < BankData.PadCount; p++)
-            _engine.GetSource(bank, p).StopImmediate();
+        if (!_bankLoaded[bankIndex]) LoadBank(bankIndex); // 裏の読み込みがまだなら先に読む
     }
 
     // ------------------------------------------------------------------
-    // 状態取得（UI更新用 – UIスレッドから）
+    // 状態取得（UI更新用 – UIスレッドから。表示中のバンク）
     // ------------------------------------------------------------------
     public PadPlayState GetPadState(int padIndex)
         => _engine.GetSource(_engine.ActiveBank, padIndex).State;
@@ -453,14 +515,6 @@ public sealed class PlaybackController
     // TALK（BGM/MOVIE の声帯域カット）
     public bool  TalkActive { get => _engine.TalkActive; set => _engine.TalkActive = value; }
     public float TalkDepth  { get => _engine.TalkDepth;  set => _engine.TalkDepth  = value; }
-
-    /// <summary>映像表示タイミングに合わせて Movie パッドの音声位置を補正する（映像→音声同期用）。</summary>
-    public void SeekMoviePadToSec(int padIndex, double targetSec)
-    {
-        var src = _engine.GetSource(_engine.ActiveBank, padIndex);
-        if (src.State != PadPlayState.Idle)
-            src.SeekToSec((float)targetSec);
-    }
 
     // WASAPIバッファを強制フラッシュ（ハードウェアループ解除）
     public void FlushOutput() => _engine.FlushOutput();
