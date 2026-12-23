@@ -288,6 +288,8 @@ public partial class MainWindow : Window
                 if (padSettings == null) return;
                 padSettings.AfterPlayback = behavior;
                 ApplyAfterPlaybackToSource(captured, padSettings);
+                // ループプレイ中のパッドを ↻ / ⇥ にした: そこでループが事実上止まるので、その種類のループを終える（紫 → 黄色）
+                if (IsLoopKey(ViewKey(captured)) && EndsLoopChain(padSettings)) EndLoopChainOf(ViewKey(captured));
                 MarkDirty();
             };
             // 「そのまま終了」でのフェードアウトが開始位置・フェードインと重なる場合は ON にしない
@@ -1954,13 +1956,14 @@ public partial class MainWindow : Window
         _imageDisplayingKey = -1;
     }
 
-    /// <summary>表示中の静止画をフェードアウトする（全体設定のフェードアウト時間）。</summary>
-    private void FadeOutImage()
+    /// <summary>表示中の静止画をフェードアウトする（既定は全体設定のフェードアウト時間）。</summary>
+    private void FadeOutImage(float sec = -1f)
     {
-        _movieCtrl.FadeVideo(_settings.LongFadeDuration);
+        if (sec <= 0f) sec = _settings.LongFadeDuration;
+        _movieCtrl.FadeVideo(sec);
         _imageFadingKey = _imageDisplayingKey;
         _imageFadeStartTick  = Environment.TickCount64;
-        _imageFadeDuration   = _settings.LongFadeDuration;
+        _imageFadeDuration   = sec;
         _imageDisplayingKey = -1;
     }
 
@@ -1974,19 +1977,24 @@ public partial class MainWindow : Window
         _imageEndTimer = null;
         if (pad.EndPositionSec <= 0f) return;
 
-        long   startTick = Environment.TickCount64;
-        double fadeSec   = pad.FadeOut ? Math.Max(_settings.LongFadeDuration, 0.01) : 0.0;
-        double stopAt    = Math.Max(0.0, pad.EndPositionSec - fadeSec);
+        long startTick = Environment.TickCount64;
         var t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) };
         t.Tick += (_, _) =>
         {
             // 別の操作で消えた・差し替わった → 何もしない
             if (_imageDisplayingKey != key || _imageEndTimer != t) { t.Stop(); return; }
-            if ((Environment.TickCount64 - startTick) / 1000.0 < stopAt) return;
+            // 表示中に ＞ を切り替えても効くよう、毎回その時点のフェードアウト設定を見る（v2.1.5〜）
+            double endSec  = pad.EndPositionSec;
+            if (endSec <= 0f) return; // 表示中に空欄にした → 出しっぱなし
+            double fadeSec = pad.FadeOut ? Math.Max(_settings.LongFadeDuration, 0.01) : 0.0;
+            double elapsed = (Environment.TickCount64 - startTick) / 1000.0;
+            if (elapsed < Math.Max(0.0, endSec - fadeSec)) return;
             t.Stop();
             _imageEndTimer = null;
-            Logger.Log($"[MW] Image end position reached: key={key} end={pad.EndPositionSec:F2}s fade={fadeSec > 0}");
-            if (fadeSec > 0) FadeOutImage();
+            // フェード開始位置を過ぎてから ON にした場合は、残り時間でフェードして表示時間ちょうどで消す
+            double remain = Math.Clamp(endSec - elapsed, 0.01, Math.Max(fadeSec, 0.01));
+            Logger.Log($"[MW] Image end position reached: key={key} end={endSec:F2}s fade={(fadeSec > 0 ? remain : 0):F2}s");
+            if (fadeSec > 0) FadeOutImage((float)remain);
             else             StopImage();
         };
         _imageEndTimer = t;

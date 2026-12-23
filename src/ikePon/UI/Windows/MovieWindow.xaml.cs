@@ -852,6 +852,8 @@ public partial class MovieWindow : Window
             if (timeMs > 0 && timeMs / 1000.0 >= startAt)
             {
                 _endFadeStarted = true;
+                // 再生中に ＞ を ON にして、すでにフェード開始位置を過ぎていた場合は残り時間でフェードする（v2.1.5〜）
+                fadeSec = Math.Clamp(endAt - timeMs / 1000.0, 0.01, fadeSec);
                 int sess = _playSession;
                 Logger.Log($"[MW] End fade: {timeMs / 1000.0:F2}s >= {startAt:F2}s → FadeVideo({fadeSec:F2})");
                 Dispatcher.BeginInvoke(() => { if (sess == _playSession) FadeVideo(fadeSec); });
