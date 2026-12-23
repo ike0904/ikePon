@@ -103,7 +103,6 @@
     <sys:String x:Key="Str_Info_RedoLimit">やり直せる操作がありません</sys:String>
     <sys:String x:Key="Str_Info_Undone">元に戻しました</sys:String>
     <sys:String x:Key="Str_Info_Redone">やり直しました</sys:String>
-    <sys:String x:Key="Str_Info_SwitchPlaying">再生中のバンク切り替えは出来ません</sys:String>
     <sys:String x:Key="Str_Info_DiscardConfirm">現在のプロジェクトを破棄しますか？&#xA;[Y] 確定  /  [N] キャンセル</sys:String>
     <sys:String x:Key="Str_Info_NewProject">新規プロジェクトを作成しました。</sys:String>
     <sys:String x:Key="Str_Info_LoadFailed">読み込みに失敗しました。</sys:String>
@@ -132,6 +131,9 @@
     <sys:String x:Key="Str_CM_FadeOut">フェードアウト</sys:String>
     <sys:String x:Key="Str_CM_CutOut">カットアウト</sys:String>
     <sys:String x:Key="Str_CM_PauseResume">一時停止／再開</sys:String>
+    <sys:String x:Key="Str_CM_LoopStart">ループ再生開始</sys:String>
+    <sys:String x:Key="Str_Info_LoopUnsupported">ループ再生できません（対応はバンク内が MOV のみ・PIC のみ・BGM のみ・PIC と BGM のみ）</sys:String>
+    <sys:String x:Key="Str_Info_LoopStarted">Bank {0} のループ再生を開始しました</sys:String>
     <sys:String x:Key="Str_CM_Detail">詳細設定...</sys:String>
     <sys:String x:Key="Str_CM_Copy">コピー</sys:String>
     <sys:String x:Key="Str_CM_Paste">ペースト</sys:String>

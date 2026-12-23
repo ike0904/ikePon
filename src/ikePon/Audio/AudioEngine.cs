@@ -331,14 +331,15 @@ public sealed class AudioEngine : ISampleProvider, IDisposable
             if (count > _tempBuf.Length)
                 count = _tempBuf.Length;
 
-            int bank = _activeBank;
             float mstr = _muteMaster ? 0f : _masterVol;
             bool separate = _paSeparate;
             bool hasMusic = false;
             Array.Clear(_musicBuf, 0, count);
 
-            for (int pad = 0; pad < PadCount; pad++)
+            // 全バンクを混ぜる（v2.1.3〜 バンクを切り替えても再生は続く）。止まっているソースはすぐ飛ばすので負荷は小さい
+            for (int key = 0; key < BankCount * PadCount; key++)
             {
+                int bank = key / PadCount, pad = key % PadCount;
                 var src = _sources[bank, pad];
                 if (src.State == PadPlayState.Idle) continue;
 

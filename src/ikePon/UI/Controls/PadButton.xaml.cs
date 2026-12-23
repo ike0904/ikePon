@@ -25,6 +25,7 @@ public partial class PadButton : UserControl
     private static readonly SolidColorBrush BrushPause       = new(Color.FromRgb(0x0E, 0x3A, 0x0E));
     private static readonly SolidColorBrush BrushBorderNormal  = new(Color.FromRgb(0x55, 0x55, 0x55));
     private static readonly SolidColorBrush BrushBorderPlay   = new(Color.FromRgb(0xFF, 0xD7, 0x00));
+    private static readonly SolidColorBrush BrushBorderLoop   = new(Color.FromRgb(0xB0, 0x60, 0xFF)); // バンクのループプレイ中（紫）
     private static readonly SolidColorBrush BrushBorderMissing = new(Colors.Red);
     private static readonly SolidColorBrush BrushTextNormal  = new(Colors.White);
     private static readonly SolidColorBrush BrushTextPlay    = new(Color.FromRgb(0xFF, 0xD7, 0x00));
@@ -63,6 +64,7 @@ public partial class PadButton : UserControl
     private bool _blinkPhase;
     private bool _isImagePad;
     private bool _isPreparingVideo;
+    private bool _loopPlay;
 
     public bool CanEdit { get; set; } = true;
 
@@ -609,7 +611,7 @@ public partial class PadButton : UserControl
 
     public void SetKey(string label) => KeyLabel.Text = label;
 
-    public void UpdateState(PadPlayState state, float progress, PadSettings? settings, float fadeGain = 1f, float totalSec = 0f, bool imageDisplaying = false, float imageFadeGain = -1f, bool isMissing = false, bool isPreparingVideo = false)
+    public void UpdateState(PadPlayState state, float progress, PadSettings? settings, float fadeGain = 1f, float totalSec = 0f, bool imageDisplaying = false, float imageFadeGain = -1f, bool isMissing = false, bool isPreparingVideo = false, bool loopPlay = false)
     {
         int newGainInt = settings != null ? Math.Clamp((int)Math.Round(settings.PadGain * 100), 0, 500) : 100;
         bool fileExists = settings != null && !string.IsNullOrEmpty(settings.FilePath);
@@ -637,6 +639,7 @@ public partial class PadButton : UserControl
                        (state == PadPlayState.FadingOut && Math.Abs(_fadeGain - fadeGain) > 0.01f) ||
                        _isMissing != isMissing ||
                        _isPreparingVideo != isPreparingVideo ||
+                       _loopPlay != loopPlay ||
                        (isMissing && _blinkPhase != newBlinkPhase) ||
                        state == PadPlayState.Paused;
         _initialized = true;
@@ -649,6 +652,10 @@ public partial class PadButton : UserControl
         _imageFadeGain = imageFadeGain;
         _isMissing = isMissing;
         _isPreparingVideo = isPreparingVideo;
+        _loopPlay = loopPlay;
+        // 再生中の枠の色: 通常は黄色、バンクのループプレイで出しているパッドは紫（v2.1.3〜）
+        byte pr = loopPlay ? (byte)0xB0 : (byte)0xFF, pg = loopPlay ? (byte)0x60 : (byte)0xD7, pb = loopPlay ? (byte)0xFF : (byte)0x00;
+        var brushPlay = loopPlay ? BrushBorderLoop : BrushBorderPlay;
         _blinkPhase = newBlinkPhase;
         _syncedStartSec = newStartSec; // padSettings値を常に追跡（!changedでも更新）
 
@@ -743,7 +750,7 @@ public partial class PadButton : UserControl
         {
             // 静止画フェードアウト中: 黄色→グレー補間
             float g = Math.Clamp(imageFadeGain, 0f, 1f);
-            byte br = Lerp(0x55, 0xFF, g); byte bg2 = Lerp(0x55, 0xD7, g); byte bb = Lerp(0x55, 0x00, g);
+            byte br = Lerp(0x55, pr, g); byte bg2 = Lerp(0x55, pg, g); byte bb = Lerp(0x55, pb, g);
             BorderRoot.BorderBrush = new SolidColorBrush(Color.FromRgb(br, bg2, bb));
             SetBorderThickness(new Thickness(2.5));
             FileNameLabel.Foreground = BrushTextNormal;
@@ -753,7 +760,7 @@ public partial class PadButton : UserControl
         else if (imageDisplaying)
         {
             // 静止画表示中: 黄色ボーダー
-            BorderRoot.BorderBrush = BrushBorderPlay;
+            BorderRoot.BorderBrush = brushPlay;
             SetBorderThickness(new Thickness(2.5));
             FileNameLabel.Foreground = BrushTextNormal;
             KeyLabel.Foreground  = BrushKeyGray;
@@ -762,7 +769,7 @@ public partial class PadButton : UserControl
         else if (state == PadPlayState.FadingOut)
         {
             float g = Math.Clamp(fadeGain, 0f, 1f);
-            byte br = Lerp(0x55, 0xFF, g); byte bg2 = Lerp(0x55, 0xD7, g); byte bb = Lerp(0x55, 0x00, g);
+            byte br = Lerp(0x55, pr, g); byte bg2 = Lerp(0x55, pg, g); byte bb = Lerp(0x55, pb, g);
             BorderRoot.BorderBrush = new SolidColorBrush(Color.FromRgb(br, bg2, bb));
             SetBorderThickness(new Thickness(2.5));
             FileNameLabel.Foreground = BrushTextNormal;
@@ -774,9 +781,9 @@ public partial class PadButton : UserControl
             // 一時停止中: 黄色⇔グレー じんわり点滅（サイン波 1秒周期）
             float t = (float)(Environment.TickCount64 % 1000) / 1000.0f;
             float gain = (float)(0.5 - 0.5 * Math.Cos(2 * Math.PI * t));
-            byte br = Lerp(0x55, 0xFF, gain);
-            byte bg2 = Lerp(0x55, 0xD7, gain);
-            byte bb = Lerp(0x55, 0x00, gain);
+            byte br = Lerp(0x55, pr, gain);
+            byte bg2 = Lerp(0x55, pg, gain);
+            byte bb = Lerp(0x55, pb, gain);
             BorderRoot.BorderBrush     = new SolidColorBrush(Color.FromRgb(br, bg2, bb));
             SetBorderThickness(new Thickness(2.5));
             FileNameLabel.Foreground   = BrushTextNormal;
@@ -785,7 +792,7 @@ public partial class PadButton : UserControl
         }
         else
         {
-            BorderRoot.BorderBrush = playing ? BrushBorderPlay : BrushBorderNormal;
+            BorderRoot.BorderBrush = playing ? brushPlay : BrushBorderNormal;
             SetBorderThickness(playing ? new Thickness(2.5) : new Thickness(1.5));
             FileNameLabel.Foreground = BrushTextNormal;
             KeyLabel.Foreground  = BrushKeyGray;

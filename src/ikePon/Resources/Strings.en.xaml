@@ -103,7 +103,6 @@
     <sys:String x:Key="Str_Info_RedoLimit">Nothing to redo</sys:String>
     <sys:String x:Key="Str_Info_Undone">Undone</sys:String>
     <sys:String x:Key="Str_Info_Redone">Redone</sys:String>
-    <sys:String x:Key="Str_Info_SwitchPlaying">Cannot switch banks while playing</sys:String>
     <sys:String x:Key="Str_Info_DiscardConfirm">Discard current project?&#xA;[Y] Confirm  /  [N] Cancel</sys:String>
     <sys:String x:Key="Str_Info_NewProject">New project created.</sys:String>
     <sys:String x:Key="Str_Info_LoadFailed">Failed to load.</sys:String>
@@ -132,6 +131,9 @@
     <sys:String x:Key="Str_CM_FadeOut">Fade Out</sys:String>
     <sys:String x:Key="Str_CM_CutOut">Cut Out</sys:String>
     <sys:String x:Key="Str_CM_PauseResume">Pause/Resume</sys:String>
+    <sys:String x:Key="Str_CM_LoopStart">Start Loop Play</sys:String>
+    <sys:String x:Key="Str_Info_LoopUnsupported">Cannot loop this bank (supported: MOV only, PIC only, BGM only, or PIC and BGM only)</sys:String>
+    <sys:String x:Key="Str_Info_LoopStarted">Started loop play of Bank {0}</sys:String>
     <sys:String x:Key="Str_CM_Detail">Details...</sys:String>
     <sys:String x:Key="Str_CM_Copy">Copy</sys:String>
     <sys:String x:Key="Str_CM_Paste">Paste</sys:String>
