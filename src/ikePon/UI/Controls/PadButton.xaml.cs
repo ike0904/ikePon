@@ -119,21 +119,22 @@ public partial class PadButton : UserControl
             CategoryTapped?.Invoke(this, EventArgs.Empty);
             e.Handled = true;
         };
+        // ‖ ＜ ＞ ■ は LOCK OFF なら再生中も変更できる（v2.1.5〜。今の再生にも効く）。カテゴリは停止中のみ
         AfterPlaybackBadge.MouseLeftButtonDown += (s, e) =>
         {
-            if (!CanEdit || _state != PadPlayState.Idle) { e.Handled = true; return; }
+            if (!CanEdit) { e.Handled = true; return; }
             CycleAfterPlayback();
             e.Handled = true;
         };
         TapBehaviorBadge.MouseLeftButtonDown += (s, e) =>
         {
-            if (!CanEdit || _state != PadPlayState.Idle) { e.Handled = true; return; }
+            if (!CanEdit) { e.Handled = true; return; }
             CycleTapBehavior();
             e.Handled = true;
         };
         FadeInBadge.MouseLeftButtonDown += (s, e) =>
         {
-            if (!CanEdit || _state != PadPlayState.Idle) { e.Handled = true; return; }
+            if (!CanEdit) { e.Handled = true; return; }
             if (!_fadeIn && CanEnableFadeIn?.Invoke() == false) { e.Handled = true; return; }
             _fadeIn = !_fadeIn;
             UpdateFadeInIcon();
@@ -142,7 +143,7 @@ public partial class PadButton : UserControl
         };
         FadeOutBadge.MouseLeftButtonDown += (s, e) =>
         {
-            if (!CanEdit || _state != PadPlayState.Idle) { e.Handled = true; return; }
+            if (!CanEdit) { e.Handled = true; return; }
             if (!_fadeOut && CanEnableFadeOut?.Invoke() == false) { e.Handled = true; return; }
             _fadeOut = !_fadeOut;
             UpdateFadeInIcon();

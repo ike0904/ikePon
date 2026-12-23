@@ -420,7 +420,9 @@ public sealed class PadAudioSource : ISampleProvider, IDisposable
                 if (curSec >= fadeStartSec)
                 {
                     _inCrossfade = false;
-                    _fade.StartFadeOut(_endFadeSec, sr * ch);
+                    // 再生中に ＞ を ON にして、すでにフェード開始位置を過ぎていた場合は残り時間でフェードする（v2.1.5〜）
+                    float fadeSec = Math.Clamp(endPos - curSec, 0.01f, _endFadeSec);
+                    _fade.StartFadeOut(fadeSec, sr * ch);
                     _stateInt = (int)PadPlayState.FadingOut;
                     st = PadPlayState.FadingOut;
                     continue;
