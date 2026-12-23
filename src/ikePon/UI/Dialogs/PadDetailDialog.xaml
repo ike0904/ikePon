@@ -247,7 +247,7 @@
                      PreviewMouseMove="NumericBox_MouseMove"
                      PreviewMouseUp="NumericBox_MouseUp"
                      PreviewMouseWheel="PosBox_MouseWheel"/>
-            <Label Content="{StaticResource Str_Dlg_Pad_EndHint}" Grid.Column="2" Margin="8,0,0,0"/>
+            <Label x:Name="LblEndHint" Content="{StaticResource Str_Dlg_Pad_EndHint}" Grid.Column="2" Margin="8,0,0,0"/>
         </Grid>
 
         <!-- ループ再生開始位置 -->
@@ -268,21 +268,24 @@
             <Label Content="{StaticResource Str_Dlg_Pad_LoopHint}" Grid.Column="2" Margin="8,0,0,0"/>
         </Grid>
 
-        <!-- フェードイン（時間は詳細設定で一括指定） -->
+        <!-- フェードイン・フェードアウト（時間は全体設定で一括指定） -->
         <Grid Margin="0,0,0,8">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="130"/>
                 <ColumnDefinition Width="80"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
-            <TextBlock Text="{StaticResource Str_Dlg_Pad_FadeIn}" Grid.Column="0"/>
-            <ComboBox x:Name="CbFadeIn" Grid.Column="1"
-                      ItemContainerStyle="{StaticResource DarkComboBoxItem}"
-                      SelectionChanged="CbFadeIn_SelectionChanged">
-                <ComboBoxItem Content="OFF"/>
-                <ComboBoxItem Content="ON"/>
-            </ComboBox>
-            <Label Content="{StaticResource Str_Dlg_Pad_FadeInHint}" Grid.Column="2" Margin="8,0,0,0"/>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="24"/>
+                <RowDefinition Height="24"/>
+            </Grid.RowDefinitions>
+            <TextBlock Text="{StaticResource Str_Dlg_Pad_FadeIn}" Grid.Row="0" Grid.Column="0"/>
+            <CheckBox x:Name="CkFadeIn" Grid.Row="0" Grid.Column="1"
+                      Checked="CkFadeIn_Checked"/>
+            <TextBlock Text="{StaticResource Str_Dlg_Pad_FadeOut}" Grid.Row="1" Grid.Column="0"/>
+            <CheckBox x:Name="CkFadeOut" Grid.Row="1" Grid.Column="1"
+                      Checked="CkFadeOut_Checked"/>
+            <Label Content="{StaticResource Str_Dlg_Pad_FadeInHint}" Grid.Row="0" Grid.RowSpan="2" Grid.Column="2" Margin="8,0,0,0"/>
         </Grid>
 
         <Separator Background="#383838" Margin="0,0,0,10"/>
@@ -298,7 +301,6 @@
                       ItemContainerStyle="{StaticResource DarkComboBoxItem}"
                       SelectionChanged="CbAfterPlayback_SelectionChanged">
                 <ComboBoxItem x:Name="CbAfterStop"    Content="{StaticResource Str_Dlg_Pad_AfterStop}"/>
-                <ComboBoxItem x:Name="CbAfterFadeOut" Content="{StaticResource Str_Dlg_Pad_AfterFadeOut}"/>
                 <ComboBoxItem x:Name="CbAfterFreeze"  Content="{StaticResource Str_Dlg_Pad_AfterFreeze}"/>
                 <ComboBoxItem x:Name="CbAfterLoop"    Content="{StaticResource Str_Dlg_Pad_AfterLoop}"/>
             </ComboBox>
@@ -313,8 +315,7 @@
             <TextBlock Text="{StaticResource Str_Dlg_Pad_TapBehavior}" Grid.Column="0"/>
             <ComboBox x:Name="CbTapBehavior" Grid.Column="1"
                       ItemContainerStyle="{StaticResource DarkComboBoxItem}">
-                <ComboBoxItem Content="{StaticResource Str_Dlg_Pad_TapFade}"/>
-                <ComboBoxItem Content="{StaticResource Str_Dlg_Pad_TapCut}"/>
+                <ComboBoxItem Content="{StaticResource Str_Dlg_Pad_TapStop}"/>
                 <ComboBoxItem x:Name="CbTapPauseResume" Content="{StaticResource Str_Dlg_Pad_TapPause}"/>
             </ComboBox>
         </Grid>

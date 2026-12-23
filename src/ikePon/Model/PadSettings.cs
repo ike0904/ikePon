@@ -10,9 +10,24 @@ public class PadSettings
     public float EndPositionSec { get; set; } = -1f; // -1 = end of file
     public AfterPlaybackBehavior AfterPlayback { get; set; } = AfterPlaybackBehavior.Stop;
     public string? PadBackgroundColor { get; set; }  // null = default (#3C3C3C)
-    public TapBehavior TapBehavior { get; set; } = TapBehavior.FadeOut;
+    public TapBehavior TapBehavior { get; set; } = TapBehavior.Stop;
     public float LoopStartSec { get; set; } = -1f; // -1 = loop from StartPositionSec
-    public bool FadeIn { get; set; } = false; // 再生開始時にフェードイン（時間は詳細設定で一括指定）
+    public bool FadeIn { get; set; } = false; // 再生開始時にフェードイン（時間は全体設定で一括指定）
+    // 終わるときにフェードアウト（時間は全体設定で一括指定、v2.1.2〜）。
+    // 「そのまま終了」では終了位置でちょうど消えるように、タップでの停止ではその場からフェードアウトする
+    public bool FadeOut { get; set; } = false;
+
+    /// <summary>v2.1.1 以前の形式（終了時の挙動 = フェードアウト、再生中タップ = カットアウト）を現行形式に変換する。</summary>
+    public void MigrateLegacyFade()
+    {
+        if (AfterPlayback == AfterPlaybackBehavior.FadeOut)
+        {
+            AfterPlayback = AfterPlaybackBehavior.Stop;
+            FadeOut = true;
+        }
+        if (TapBehavior == TapBehavior.CutOut)
+            TapBehavior = TapBehavior.Stop;
+    }
 
     private static readonly HashSet<string> ImageExts = new(StringComparer.OrdinalIgnoreCase)
         { ".jpg", ".jpeg", ".png", ".bmp", ".gif", ".webp", ".tiff", ".tif" };
@@ -20,7 +35,7 @@ public class PadSettings
     private static readonly HashSet<string> VideoExts = new(StringComparer.OrdinalIgnoreCase)
         { ".mp4", ".mov", ".mkv", ".avi", ".wmv" };
 
-    /// <summary>最後まで再生した後「フェードアウト」が、再生開始位置（フェードイン ON ならフェードインの終わり）と
+    /// <summary>「そのまま終了」でのフェードアウトが、再生開始位置（フェードイン ON ならフェードインの終わり）と
     /// 重ならずに収まるか。終了位置もファイル長も分からないときは true。</summary>
     public static bool FadeOutFits(float startSec, float endSec, float totalSec, bool fadeIn, float fadeInSec, float fadeOutSec)
     {
@@ -85,7 +100,7 @@ public class PadSettings
     /// <summary>指定カテゴリで最後に使っていた「最後まで再生した後」「再生中タップ」を返す（記憶がなければ false）。</summary>
     public bool TryGetCategoryMemory(AudioCategory cat, out AfterPlaybackBehavior after, out TapBehavior tap)
     {
-        after = AfterPlaybackBehavior.Stop; tap = TapBehavior.FadeOut;
+        after = AfterPlaybackBehavior.Stop; tap = TapBehavior.Stop;
         if (_categoryMemory == null || !_categoryMemory.TryGetValue(cat, out var mem)) return false;
         (after, tap) = mem;
         return true;
@@ -104,8 +119,8 @@ public class PadSettings
             AfterPlayback = AfterPlaybackBehavior.Stop;
         if (AfterPlayback == AfterPlaybackBehavior.Loop && Category == AudioCategory.SE)
             AfterPlayback = AfterPlaybackBehavior.Stop;
-        if (TapBehavior == TapBehavior.PauseResume && Category == AudioCategory.SE)
-            TapBehavior = TapBehavior.FadeOut;
+        if (TapBehavior == TapBehavior.PauseResume && (Category == AudioCategory.SE || IsImagePath(FilePath)))
+            TapBehavior = TapBehavior.Stop;
     }
 
     public PadSettings Clone() => new()
@@ -121,6 +136,7 @@ public class PadSettings
         TapBehavior = TapBehavior,
         LoopStartSec = LoopStartSec,
         FadeIn = FadeIn,
+        FadeOut = FadeOut,
         _categoryMemory = _categoryMemory == null ? null : new(_categoryMemory),
     };
 }

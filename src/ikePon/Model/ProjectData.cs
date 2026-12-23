@@ -59,7 +59,10 @@ public class ProjectData
             data.MigrateMixerLayout();
             foreach (var bank in data.Banks)
                 foreach (var pad in bank.Pads)
+                {
                     pad.NormalizeCategory(); // 旧版で MOV として保存された静止画パッドを PIC へ
+                    pad.MigrateLegacyFade(); // v2.1.1 以前のフェードアウト・カットアウト設定を変換
+                }
             return data;
         }
         catch { return null; }

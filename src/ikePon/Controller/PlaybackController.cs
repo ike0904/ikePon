@@ -134,16 +134,20 @@ public sealed class PlaybackController
 
         int catIdx = SlotOf(pad.Category);
 
-        // 同スロット（MOV/BGM は共通）の別パッドが再生中/フェードアウト中なら即座に停止
+        // 同スロット（MOV/BGM は共通）の別パッドが再生中/フェードアウト中なら即座に停止。
+        // BGM 再生中にフェードイン ON の BGM を出したときは、旧 BGM をフェードアウトさせながら重ねる（クロスフェード、v2.1.2〜）
         int prev = _activePad[catIdx];
+        bool crossfade = false;
         if (prev >= 0 && prev != padIndex)
         {
             var prevSrc = _engine.GetSource(bank, prev);
-            prevSrc.StopImmediate();
+            crossfade = CanCrossfade(bank, prev, pad);
+            if (crossfade) prevSrc.Stop(_settings.FadeInDuration);
+            else           prevSrc.StopImmediate();
         }
 
-        // _activePad 管理外でフェードアウト中の同スロットパッドも即座に停止
-        StopFadingInSlot(bank, padIndex, catIdx);
+        // _activePad 管理外でフェードアウト中の同スロットパッドも即座に停止（クロスフェード時は BGM のフェードアウトを続ける）
+        StopFadingInSlot(bank, padIndex, catIdx, keepBgm: crossfade || IsCrossfadeIn(pad));
 
         _activePad[catIdx] = padIndex;
 
@@ -158,8 +162,7 @@ public sealed class PlaybackController
                 else if (src.State == PadPlayState.Paused) src.Resume();
                 return; // _activePad[catIdx] はそのまま（一時停止中も「アクティブ」）
             }
-            if (pad.TapBehavior == TapBehavior.CutOut) src.StopImmediate();
-            else src.Stop(_settings.LongFadeDuration);
+            StopByTap(src, pad);
             _activePad[catIdx] = -1;
             return;
         }
@@ -179,9 +182,42 @@ public sealed class PlaybackController
         PadSettings.FadeOutFits(pad.StartPositionSec, pad.EndPositionSec, totalSec, fadeIn,
                                 _settings.FadeInDuration, Math.Max(_settings.LongFadeDuration, 0.01f));
 
-    /// <summary>最後まで再生した後「フェードアウト」のフェード時間（それ以外なら 0）。</summary>
+    /// <summary>「そのまま終了」でフェードアウト ON のときのフェード時間（それ以外なら 0）。</summary>
     public float EndFadeSecOf(PadSettings pad) =>
-        pad.AfterPlayback == AfterPlaybackBehavior.FadeOut ? Math.Max(_settings.LongFadeDuration, 0.01f) : 0f;
+        pad.FadeOut && pad.AfterPlayback == AfterPlaybackBehavior.Stop ? Math.Max(_settings.LongFadeDuration, 0.01f) : 0f;
+
+    /// <summary>映像ウィンドウに渡す終了時の挙動（「そのまま終了」でフェードアウト ON なら FadeOut）。</summary>
+    public static AfterPlaybackBehavior VideoAfterOf(PadSettings pad) =>
+        pad.AfterPlayback == AfterPlaybackBehavior.Stop && pad.FadeOut ? AfterPlaybackBehavior.FadeOut : pad.AfterPlayback;
+
+    /// <summary>再生中タップ「停止」のフェード時間（フェードアウト OFF ならカットアウト＝0）。</summary>
+    public float TapStopSecOf(PadSettings pad) => pad.FadeOut ? Math.Max(_settings.LongFadeDuration, 0.01f) : 0f;
+
+    private void StopByTap(PadAudioSource src, PadSettings pad)
+    {
+        float sec = TapStopSecOf(pad);
+        if (sec > 0f) src.Stop(sec);
+        else          src.StopImmediate();
+    }
+
+    /// <summary>新しいパッドがクロスフェードで入る BGM（フェードイン ON）か。</summary>
+    private static bool IsCrossfadeIn(PadSettings pad) => pad.Category == AudioCategory.BGM && pad.FadeIn;
+
+    /// <summary>再生中の BGM（prev）から、フェードイン ON の BGM（pad）へクロスフェードできるか。</summary>
+    private bool CanCrossfade(int bank, int prev, PadSettings pad) =>
+        IsCrossfadeIn(pad)
+        && _project!.Banks[bank].Pads[prev].Category == AudioCategory.BGM
+        && _engine.GetSource(bank, prev).State == PadPlayState.Playing;
+
+    /// <summary>指定パッドをフェードアウトする（インターロック対象外。黒を通した切り替え用）。</summary>
+    public void FadeOutPad(int padIndex, float sec)
+    {
+        if (_project == null) return;
+        int bank = _engine.ActiveBank;
+        _engine.GetSource(bank, padIndex).Stop(sec);
+        int slot = SlotOf(_project.Banks[bank].Pads[padIndex].Category);
+        if (_activePad[slot] == padIndex) _activePad[slot] = -1;
+    }
 
     // ------------------------------------------------------------------
     // PAUSE ボタン：MOV/BGM の一時停止・再開
@@ -310,14 +346,15 @@ public sealed class PlaybackController
         return true;
     }
 
-    private void StopFadingInSlot(int bank, int exceptPad, int slot)
+    private void StopFadingInSlot(int bank, int exceptPad, int slot, bool keepBgm = false)
     {
         for (int p = 0; p < BankData.PadCount; p++)
         {
             if (p == exceptPad) continue;
-            var ps = _engine.GetSource(bank, p);
-            if (ps.State == PadPlayState.FadingOut &&
-                SlotOf(_project!.Banks[bank].Pads[p].Category) == slot)
+            var ps  = _engine.GetSource(bank, p);
+            var cat = _project!.Banks[bank].Pads[p].Category;
+            if (ps.State == PadPlayState.FadingOut && SlotOf(cat) == slot
+                && !(keepBgm && cat == AudioCategory.BGM))
                 ps.StopImmediate();
         }
     }

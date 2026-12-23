@@ -22,9 +22,9 @@ public partial class SettingsDialog : Window
     {
         _settings = settings;
         InitializeComponent();
-        CbPaSeparate.SelectedIndex = settings.PaSeparateMode ? 1 : 0;
+        CkPaSeparate.IsChecked = settings.PaSeparateMode;
         TbFadeIn.Text = settings.FadeInDuration.ToString("F1");
-        CbStandbyFadeIn.SelectedIndex = settings.StandbyFadeIn ? 1 : 0;
+        CkStandbyFadeIn.IsChecked = settings.StandbyFadeIn;
         TbLongFade.Text  = settings.LongFadeDuration.ToString("F1");
         TbInterlock.Text = settings.InterLockMs.ToString();
         TbPreload.Text   = settings.PreloadThresholdSeconds.ToString();
@@ -93,9 +93,9 @@ public partial class SettingsDialog : Window
         if (!TryParseInt(TbInterlock.Text, 0, 5000, out int interlock))         { ShowError(TbInterlock, "0〜5000");  return; }
         if (!TryParseInt(TbPreload.Text,   1, 600,  out int preload))           { ShowError(TbPreload,   "1〜600");   return; }
 
-        _settings.PaSeparateMode          = CbPaSeparate.SelectedIndex == 1;
+        _settings.PaSeparateMode          = CkPaSeparate.IsChecked == true;
         _settings.FadeInDuration          = fadeIn;
-        _settings.StandbyFadeIn           = CbStandbyFadeIn.SelectedIndex == 1;
+        _settings.StandbyFadeIn           = CkStandbyFadeIn.IsChecked == true;
         _settings.LongFadeDuration        = longFade;
         _settings.InterLockMs             = interlock;
         _settings.PreloadThresholdSeconds = preload;

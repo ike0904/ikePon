@@ -34,7 +34,7 @@ public partial class PadButton : UserControl
     private static readonly SolidColorBrush BrushCatBgm      = new(Color.FromRgb(0x3A, 0x7F, 0xC1));
     private static readonly SolidColorBrush BrushCatSe       = new(Color.FromRgb(0x3A, 0xA0, 0x4A));
     private static readonly SolidColorBrush BrushCatMovie    = new(Color.FromRgb(0x9A, 0x4A, 0xCC));
-    private static readonly SolidColorBrush BrushTapCut      = new(Color.FromRgb(0xFF, 0x44, 0x44)); // 赤
+    private static readonly SolidColorBrush BrushTapStop     = new(Color.FromRgb(0xFF, 0x44, 0x44)); // 赤
     private static readonly SolidColorBrush BrushTapFade     = new(Color.FromRgb(0x44, 0x88, 0xFF)); // 青
     private static readonly SolidColorBrush BrushTapPause    = new(Color.FromRgb(0x44, 0xCC, 0x44)); // 緑
     private static readonly SolidColorBrush BrushFadeInOn    = new(Color.FromRgb(0xAA, 0xAA, 0xAA)); // 他アイコンと同色
@@ -43,8 +43,9 @@ public partial class PadButton : UserControl
     private PadPlayState _state = PadPlayState.Idle;
     private AudioCategory _category = AudioCategory.BGM;
     private AfterPlaybackBehavior _afterPlayback = AfterPlaybackBehavior.Stop;
-    private TapBehavior _tapBehavior = TapBehavior.FadeOut;
+    private TapBehavior _tapBehavior = TapBehavior.Stop;
     private bool _fadeIn;
+    private bool _fadeOut;
     private float _progress;
     private float _fadeGain = 1f;
     private float _totalSec;
@@ -90,8 +91,9 @@ public partial class PadButton : UserControl
     public event EventHandler<AfterPlaybackBehavior>? AfterPlaybackChanged;
     public event EventHandler<TapBehavior>? TapBehaviorChanged;
     public event EventHandler<bool>? FadeInChanged;
-    /// <summary>「最後まで再生した後」をフェードアウトにできるか（false なら選択肢を飛ばす。警告表示は呼び出し側）</summary>
-    public Func<bool>? CanSelectFadeOut;
+    public event EventHandler<bool>? FadeOutChanged;
+    /// <summary>フェードアウトを ON にできるか（false なら ON にしない。警告表示は呼び出し側）</summary>
+    public Func<bool>? CanEnableFadeOut;
     /// <summary>フェードインを ON にできるか（false なら ON にしない。警告表示は呼び出し側）</summary>
     public Func<bool>? CanEnableFadeIn;
     public event EventHandler<float>? SeekRequested;
@@ -136,6 +138,16 @@ public partial class PadButton : UserControl
             _fadeIn = !_fadeIn;
             UpdateFadeInIcon();
             FadeInChanged?.Invoke(this, _fadeIn);
+            e.Handled = true;
+        };
+        FadeOutBadge.MouseLeftButtonDown += (s, e) =>
+        {
+            if (!CanEdit || _state != PadPlayState.Idle) { e.Handled = true; return; }
+            if (!_fadeOut && CanEnableFadeOut?.Invoke() == false) { e.Handled = true; return; }
+            _fadeOut = !_fadeOut;
+            UpdateFadeInIcon();
+            UpdateTapBehaviorIcon(); // C / F の表示が変わる
+            FadeOutChanged?.Invoke(this, _fadeOut);
             e.Handled = true;
         };
         ProgressBorder.MouseLeftButtonDown += (s, e) =>
@@ -520,16 +532,12 @@ public partial class PadButton : UserControl
         AfterPlaybackChanged?.Invoke(this, _afterPlayback);
     }
 
+    // 停止（C / F）⇔ 一時停止（P）。SE・静止画は一時停止がないため変わらない
     private void CycleTapBehavior()
     {
         bool noPause = _category == AudioCategory.SE || _isImagePad;
-        TapBehavior next = _tapBehavior switch
-        {
-            TapBehavior.CutOut      => TapBehavior.FadeOut,
-            TapBehavior.FadeOut     => noPause ? TapBehavior.CutOut : TapBehavior.PauseResume,
-            TapBehavior.PauseResume => TapBehavior.CutOut,
-            _                       => TapBehavior.FadeOut
-        };
+        TapBehavior next = _tapBehavior == TapBehavior.Stop && !noPause ? TapBehavior.PauseResume : TapBehavior.Stop;
+        if (next == _tapBehavior) return;
         _tapBehavior = next;
         UpdateTapBehaviorIcon();
         TapBehaviorChanged?.Invoke(this, next);
@@ -541,18 +549,10 @@ public partial class PadButton : UserControl
         TapBehaviorMark.Visibility = isSE ? Visibility.Hidden : Visibility.Visible;
         if (!isSE)
         {
-            TapBehaviorLetter.Text = _tapBehavior switch
-            {
-                TapBehavior.CutOut      => "C",
-                TapBehavior.PauseResume => "P",
-                _                       => "F"
-            };
-            TapBehaviorDot.Fill = _tapBehavior switch
-            {
-                TapBehavior.CutOut      => BrushTapCut,
-                TapBehavior.PauseResume => BrushTapPause,
-                _                       => BrushTapFade
-            };
+            // 停止はフェードアウトの ON / OFF で F（フェードアウト）/ C（カットアウト）を表示し分ける
+            bool pause = _tapBehavior == TapBehavior.PauseResume;
+            TapBehaviorLetter.Text = pause ? "P" : _fadeOut ? "F" : "C";
+            TapBehaviorDot.Fill    = pause ? BrushTapPause : _fadeOut ? BrushTapFade : BrushTapStop;
         }
     }
 
@@ -564,8 +564,7 @@ public partial class PadButton : UserControl
             return AfterPlaybackBehavior.FreezeLastFrame;
         var next = current switch
         {
-            AfterPlaybackBehavior.Stop            => AfterPlaybackBehavior.FadeOut,
-            AfterPlaybackBehavior.FadeOut         => AfterPlaybackBehavior.FreezeLastFrame,
+            AfterPlaybackBehavior.Stop            => AfterPlaybackBehavior.FreezeLastFrame,
             AfterPlaybackBehavior.FreezeLastFrame => AfterPlaybackBehavior.Loop,
             AfterPlaybackBehavior.Loop            => AfterPlaybackBehavior.Stop,
             _                                     => AfterPlaybackBehavior.Stop
@@ -575,14 +574,13 @@ public partial class PadButton : UserControl
             return GetNextAfterPlayback(next);
         if (next == AfterPlaybackBehavior.Loop && _category == AudioCategory.SE)
             return GetNextAfterPlayback(next);
-        if (next == AfterPlaybackBehavior.FadeOut && CanSelectFadeOut?.Invoke() == false)
-            return GetNextAfterPlayback(next);
         return next;
     }
 
     private void UpdateFadeInIcon()
     {
-        IconFadeIn.Stroke = _fadeIn ? BrushFadeInOn : BrushFadeInOff;
+        IconFadeIn.Stroke  = _fadeIn  ? BrushFadeInOn : BrushFadeInOff;
+        IconFadeOut.Stroke = _fadeOut ? BrushFadeInOn : BrushFadeInOff;
     }
 
     private void UpdateAfterPlaybackIcon()
@@ -590,11 +588,8 @@ public partial class PadButton : UserControl
         IconStop.Visibility   = Visibility.Collapsed;
         IconFreeze.Visibility = Visibility.Collapsed;
         IconLoop.Visibility   = Visibility.Collapsed;
-        IconFadeOut.Visibility = Visibility.Collapsed;
         switch (_afterPlayback)
         {
-            case AfterPlaybackBehavior.FadeOut:
-                IconFadeOut.Visibility = Visibility.Visible; break;
             case AfterPlaybackBehavior.FreezeLastFrame:
                 IconFreeze.Visibility = Visibility.Visible; break;
             case AfterPlaybackBehavior.Loop:
@@ -620,7 +615,7 @@ public partial class PadButton : UserControl
         bool fileExists = settings != null && !string.IsNullOrEmpty(settings.FilePath);
         float newStartSec = settings?.StartPositionSec ?? 0f;
         float newEndSec   = settings?.EndPositionSec   ?? -1f;
-        TapBehavior newTap = settings?.TapBehavior ?? TapBehavior.FadeOut;
+        TapBehavior newTap = settings?.TapBehavior ?? TapBehavior.Stop;
         bool newBlinkPhase = (Environment.TickCount64 / 500) % 2 == 0;
         bool startSecChanged = Math.Abs(_syncedStartSec - newStartSec) > 0.05f;
         bool wasUninitialized = !_initialized;
@@ -632,6 +627,7 @@ public partial class PadButton : UserControl
                        (settings != null && _category != settings.Category) ||
                        (settings != null && _afterPlayback != settings.AfterPlayback) ||
                        (settings != null && _fadeIn != settings.FadeIn) ||
+                       (settings != null && _fadeOut != settings.FadeOut) ||
                        (settings?.IsVideo == true && totalSec > 0f
                            ? (int)(progress * totalSec) != (int)(_progress * _totalSec)
                            : Math.Abs(_progress - progress) > 0.001f) ||
@@ -661,6 +657,7 @@ public partial class PadButton : UserControl
             _category = settings.Category;
             _afterPlayback = settings.AfterPlayback;
             _fadeIn = settings.FadeIn;
+            _fadeOut = settings.FadeOut;
             string label = settings.CustomLabel
                 ?? System.IO.Path.GetFileNameWithoutExtension(settings.FilePath ?? "");
             string displayName = string.IsNullOrEmpty(label) ? "---" : label;
