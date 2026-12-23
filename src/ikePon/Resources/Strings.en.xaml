@@ -69,18 +69,18 @@
     <sys:String x:Key="Str_Dlg_Pad_StartPos">Start Position</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_EndPos">End Position</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_EndHint">(empty=end of file)</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_EndHintImage">(empty=keep showing)</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_LoopStart">Loop Start Position</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_FadeIn">Fade In</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_FadeInHint">Duration in Settings</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_FadeOut">Fade Out</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_LoopHint">(empty=from start position)</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_AfterPlay">At End Position</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_AfterStop">Stop</sys:String>
-    <sys:String x:Key="Str_Dlg_Pad_AfterFadeOut">Fade Out</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_AfterFreeze">Freeze Last Frame</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_AfterLoop">Loop</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_TapBehavior">Tap While Playing</sys:String>
-    <sys:String x:Key="Str_Dlg_Pad_TapFade">Fade Out</sys:String>
-    <sys:String x:Key="Str_Dlg_Pad_TapCut">Cut Out</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_TapStop">Stop</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_TapPause">Pause/Resume</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_TotalTime">/ {0}  (total)</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_GainError">Volume: integer 0–500</sys:String>

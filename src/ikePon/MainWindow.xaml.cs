@@ -279,24 +279,33 @@ public partial class MainWindow : Window
                 if (padSettings == null) return;
                 padSettings.AfterPlayback = behavior;
                 ApplyAfterPlaybackToSource(captured, padSettings);
-                if (IsVideoPad(padSettings))
-                    _movieCtrl.UpdateAfterPlayback(behavior);
                 MarkDirty();
             };
-            pad.CanSelectFadeOut = () =>
+            // 「そのまま終了」でのフェードアウトが開始位置・フェードインと重なる場合は ON にしない
+            pad.CanEnableFadeOut = () =>
             {
                 var ps = _playback.GetPadSettings(captured);
-                if (ps == null || _playback.FadeOutFits(ps, ps.FadeIn, _playback.GetPadTotalTime(captured))) return true;
+                if (ps == null || ps.AfterPlayback != AfterPlaybackBehavior.Stop
+                    || _playback.FadeOutFits(ps, ps.FadeIn, _playback.GetPadTotalTime(captured))) return true;
                 SetInfo2Warning(L.S("Str_Info_FadeOutOverlap"));
                 return false;
             };
             pad.CanEnableFadeIn = () =>
             {
                 var ps = _playback.GetPadSettings(captured);
-                if (ps == null || ps.AfterPlayback != AfterPlaybackBehavior.FadeOut
+                if (ps == null || !ps.FadeOut || ps.AfterPlayback != AfterPlaybackBehavior.Stop
                     || _playback.FadeOutFits(ps, true, _playback.GetPadTotalTime(captured))) return true;
                 SetInfo2Warning(L.S("Str_Info_FadeOutOverlap"));
                 return false;
+            };
+            pad.FadeOutChanged += (_, on) =>
+            {
+                PushUndo();
+                var padSettings = _playback.GetPadSettings(captured);
+                if (padSettings == null) return;
+                padSettings.FadeOut = on;
+                ApplyAfterPlaybackToSource(captured, padSettings);
+                MarkDirty();
             };
             pad.FadeInChanged += (_, on) =>
             {
@@ -850,6 +859,9 @@ public partial class MainWindow : Window
             bool isPreparingVideo = _videoBufferingPadIndex == i;
             // 動画ループの300ms黒画面中はオーディオ状態がIdleになるが、黄色枠を維持する
             if (state == PadPlayState.Idle && _videoLoopingPadIndex == i)
+                state = PadPlayState.Playing;
+            // 黒を通した切り替えの待ち中も黄色枠で表示する
+            if (state == PadPlayState.Idle && _dipPadIndex == i)
                 state = PadPlayState.Playing;
             // FreezeLastFrame 中: 一時停止扱い（黄色点滅）・プログレスバーは freeze 時点の位置
             if (_freezeLastFramePadIndex == i)
@@ -1587,37 +1599,44 @@ public partial class MainWindow : Window
     // ------------------------------------------------------------------
     // パッドトリガー（音声 + 動画連動）
     // ------------------------------------------------------------------
-    private void TriggerPadWithMovie(int padIndex, bool fadeOut = false, bool stopImmediate = false)
+    private void TriggerPadWithMovie(int padIndex, bool fadeOut = false, bool stopImmediate = false, bool afterDip = false)
     {
-        Logger.Log($"[MW] TriggerPad idx={padIndex} fadeOut={fadeOut} stopImmediate={stopImmediate}");
+        Logger.Log($"[MW] TriggerPad idx={padIndex} fadeOut={fadeOut} stopImmediate={stopImmediate} afterDip={afterDip}");
         var pad = _playback.GetPadSettings(padIndex);
         bool isImagePad = IsImageFile(pad?.FilePath);
         bool isMoviePad = IsVideoPad(pad);
+
+        // 黒を通した切り替えの待ち中に操作があった場合
+        if (!afterDip && _dipPadIndex >= 0)
+        {
+            if (_dipPadIndex == padIndex && !fadeOut && !stopImmediate)
+            {
+                // 待ち中のパッドを再度押した: 連打（インターロック時間内）は無視、それ以外は取り消し
+                if (Environment.TickCount64 - _dipStartTick >= (long)_settings.InterLockMs) CancelDip();
+                return;
+            }
+            CancelDip();
+        }
+
+        // 映像がからむ切り替えで新しいパッドがフェードイン ON: 今の映像・音声をフェードアウトしてから再生する（v2.1.2〜）
+        if (!afterDip && !fadeOut && !stopImmediate && pad != null && TryStartDip(padIndex, pad)) return;
 
         if (isImagePad)
         {
             // 静止画パッド: 音声なし、映像のみ制御
             if (stopImmediate)
             {
-                _movieCtrl.StopVideo();
-                _imageDisplayingPadIndex = -1;
+                StopImage();
             }
             else if (fadeOut)
             {
-                _movieCtrl.FadeVideo(_settings.LongFadeDuration);
-                _imageFadingPadIndex = _imageDisplayingPadIndex;
-                _imageFadeStartTick  = Environment.TickCount64;
-                _imageFadeDuration   = _settings.LongFadeDuration;
-                _imageDisplayingPadIndex = -1;
+                FadeOutImage();
             }
             else if (_imageDisplayingPadIndex == padIndex)
             {
-                // 同じ画像が表示中 → フェードアウト
-                _movieCtrl.FadeVideo(_settings.LongFadeDuration);
-                _imageFadingPadIndex = padIndex;
-                _imageFadeStartTick  = Environment.TickCount64;
-                _imageFadeDuration   = _settings.LongFadeDuration;
-                _imageDisplayingPadIndex = -1;
+                // 同じ画像が表示中 → 停止（フェードアウト ON ならフェードアウト、OFF ならカットアウト）
+                if (pad!.FadeOut) FadeOutImage();
+                else              StopImage();
             }
             else
             {
@@ -1627,9 +1646,10 @@ public partial class MainWindow : Window
                 _freezeLastFramePadIndex = -1; // MOV の最終フレーム静止も PIC で置き換える
                 _pendingAudioPadIndex    = -1;
                 _currentVideoIsPic       = false;
-                _movieCtrl.PlayVideo(pad!.FilePath!, pad.StartPositionSec, pad.EndPositionSec, pad.AfterPlayback,
+                _movieCtrl.PlayVideo(pad!.FilePath!, pad.StartPositionSec, pad.EndPositionSec, PlaybackController.VideoAfterOf(pad),
                                      _playback.FadeInSecOf(pad));
                 _imageDisplayingPadIndex = padIndex;
+                StartImageEndTimer(padIndex, pad);
             }
             return;
         }
@@ -1679,11 +1699,11 @@ public partial class MainWindow : Window
             CancelVideoLoop();
             _currentMoviePadIndex = -1;
             _pendingAudioPadIndex = -1;
-            if (pad?.TapBehavior == TapBehavior.FadeOut)
+            if (pad?.FadeOut == true)
                 _movieCtrl.FadeVideo(_settings.LongFadeDuration);
             else
                 _movieCtrl.StopVideo();
-            Logger.Log($"[MW] FreezeLastFrame tap: TapBehavior={pad?.TapBehavior}");
+            Logger.Log($"[MW] FreezeLastFrame tap: FadeOut={pad?.FadeOut}");
             return;
         }
 
@@ -1705,7 +1725,7 @@ public partial class MainWindow : Window
             if (_movieCtrl.DisplayActive)
             {
                 // DISPLAY ON: VideoShown 発火まで音声を保留
-                _movieCtrl.PlayVideo(pad.FilePath!, startSecOverride, pad.EndPositionSec, pad.AfterPlayback,
+                _movieCtrl.PlayVideo(pad.FilePath!, startSecOverride, pad.EndPositionSec, PlaybackController.VideoAfterOf(pad),
                                      _pendingAudioFadeInSec);
                 _videoBufferingPadIndex = VideoImageExtensions.Contains(System.IO.Path.GetExtension(pad.FilePath!))
                                           && !IsImageFile(pad.FilePath) ? padIndex : -1;
@@ -1774,8 +1794,8 @@ public partial class MainWindow : Window
         }
         else if (wasActive)
         {
-            // 同パッド再押し → 音声停止済み → 映像も同様に停止（TapBehavior準拠）
-            bool cutOut = pad?.TapBehavior == TapBehavior.CutOut;
+            // 同パッド再押し → 音声停止済み → 映像も同様に停止（フェードアウト ON ならフェード、OFF ならカット）
+            bool cutOut = pad?.FadeOut != true;
             CancelVideoLoop(); _currentMoviePadIndex = -1;
             _pendingAudioPadIndex = -1;
             if (cutOut)
@@ -1786,9 +1806,161 @@ public partial class MainWindow : Window
         }
     }
 
+    // ------------------------------------------------------------------
+    // 黒を通した切り替え（v2.1.2〜）
+    // 映像がからむ切り替え（MOV ⇔ BGM、MOV / PIC ⇔ MOV / PIC）で新しいパッドがフェードイン ON のとき、
+    // 今出ている映像・音声をフェードアウト時間でフェードアウトし、終わってから新しいパッドをフェードインで出す。
+    // BGM → BGM は PlaybackController.TriggerPad でクロスフェードする。
+    // ------------------------------------------------------------------
+    private int  _dipPadIndex = -1;  // フェードアウトの完了を待っているパッド（-1 = なし）
+    private long _dipStartTick;
+    private DispatcherTimer? _dipTimer;
+
+    /// <summary>黒を通した切り替えが必要なら、旧パッドのフェードアウトを始めて新パッドの再生を予約し true を返す。</summary>
+    private bool TryStartDip(int padIndex, PadSettings pad)
+    {
+        if (!pad.FadeIn || string.IsNullOrEmpty(pad.FilePath) || pad.Category == AudioCategory.SE) return false;
+
+        bool newIsImage = IsImageFile(pad.FilePath);
+        bool newIsMov   = pad.Category == AudioCategory.Movie;
+        bool newIsBgm   = pad.Category == AudioCategory.BGM;
+
+        // 新規再生のときだけ（同じパッドの再押しは再生中タップの処理）
+        bool sameActive = newIsImage
+            ? _imageDisplayingPadIndex == padIndex
+            : _playback.GetPadState(padIndex) is PadPlayState.Playing or PadPlayState.Paused
+              || _freezeLastFramePadIndex == padIndex;
+        if (sameActive) return false;
+        // 映像の初回フレーム待ち・ループの黒画面中・PAUSE 中は従来どおり（即切り替え）
+        if (IsVideoStarting() || _isPauseAllActive) return false;
+
+        // 今出ているもの
+        var audioPads = new List<int>(); // フェードアウトする音声パッド（映像付きを含む）
+        int bank = _playback.ActiveBank;
+        for (int i = 0; i < BankData.PadCount; i++)
+        {
+            if (i == padIndex || _playback.GetPadState(i) != PadPlayState.Playing) continue;
+            var ps = _playback.GetPadSettings(i);
+            if (ps == null) continue;
+            bool target = ps.Category switch
+            {
+                AudioCategory.Movie   => true,      // MOV はどの切り替えでも対象
+                AudioCategory.BGM     => newIsMov,  // BGM は MOV を出すときだけ（PIC とは共存、BGM 同士はクロスフェード）
+                AudioCategory.Picture => !newIsBgm, // PIC 動画は映像を出すときだけ
+                _                     => false
+            };
+            if (target) audioPads.Add(i);
+        }
+        bool imageShown = _imageDisplayingPadIndex >= 0 && !newIsBgm;
+        var frozen = _freezeLastFramePadIndex >= 0 ? _playback.GetPadSettings(_freezeLastFramePadIndex) : null;
+        bool frozenShown = frozen != null && (!newIsBgm || frozen.Category == AudioCategory.Movie);
+
+        if (audioPads.Count == 0 && !imageShown && !frozenShown) return false;
+
+        float fadeSec = Math.Max(_settings.LongFadeDuration, 0.01f);
+        Logger.Log($"[MW] Dip start: newPad={padIndex} audio=[{string.Join(",", audioPads)}] image={imageShown} frozen={frozenShown} fade={fadeSec:F2}s");
+
+        bool videoFading = false;
+        foreach (int i in audioPads)
+        {
+            _playback.FadeOutPad(i, fadeSec);
+            if (IsVideoPad(_playback.GetPadSettings(i)) && i == _currentMoviePadIndex) videoFading = true;
+        }
+        if (imageShown) FadeOutImage();
+        if (videoFading || frozenShown)
+        {
+            _freezeLastFramePadIndex = -1;
+            CancelVideoLoop();
+            _currentMoviePadIndex = -1; // FreezeLastFrame が再起動しないよう防止
+            _pendingAudioPadIndex = -1;
+            _movieSecPaused = false;
+            _movieSecTick   = -1;
+            _movieCtrl.FadeVideo(fadeSec);
+        }
+
+        // フェードアウトが終わったら新しいパッドを出す
+        string path = pad.FilePath;
+        _dipPadIndex  = padIndex;
+        _dipStartTick = Environment.TickCount64;
+        var t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(fadeSec * 1000 + 50) };
+        t.Tick += (_, _) =>
+        {
+            t.Stop();
+            if (_dipTimer != t) return; // 取り消し済み
+            _dipTimer    = null;
+            _dipPadIndex = -1;
+            // 待っている間にバンク切り替え・パッドの差し替えがあった場合は出さない
+            if (_playback.ActiveBank != bank || _playback.GetPadSettings(padIndex)?.FilePath != path) return;
+            Logger.Log($"[MW] Dip end: trigger pad={padIndex}");
+            TriggerPadWithMovie(padIndex, afterDip: true);
+        };
+        _dipTimer = t;
+        t.Start();
+        return true;
+    }
+
+    /// <summary>黒を通した切り替えの予約を取り消す（旧パッドのフェードアウトはそのまま続く）。</summary>
+    private void CancelDip()
+    {
+        if (_dipPadIndex < 0) return;
+        Logger.Log($"[MW] Dip canceled: pad={_dipPadIndex}");
+        _dipTimer?.Stop();
+        _dipTimer    = null;
+        _dipPadIndex = -1;
+    }
+
+    /// <summary>表示中の静止画をカットアウトする。</summary>
+    private void StopImage()
+    {
+        _movieCtrl.StopVideo();
+        _imageDisplayingPadIndex = -1;
+    }
+
+    /// <summary>表示中の静止画をフェードアウトする（全体設定のフェードアウト時間）。</summary>
+    private void FadeOutImage()
+    {
+        _movieCtrl.FadeVideo(_settings.LongFadeDuration);
+        _imageFadingPadIndex = _imageDisplayingPadIndex;
+        _imageFadeStartTick  = Environment.TickCount64;
+        _imageFadeDuration   = _settings.LongFadeDuration;
+        _imageDisplayingPadIndex = -1;
+    }
+
+    // 静止画の再生終了位置（表示時間、v2.1.2〜）。空欄・0 なら出しっぱなし
+    private DispatcherTimer? _imageEndTimer;
+
+    /// <summary>静止画の表示時間を数え始める。終了位置に来たら停止（フェードアウト ON なら終了位置でちょうど消えるようにフェードアウト）。</summary>
+    private void StartImageEndTimer(int padIndex, PadSettings pad)
+    {
+        _imageEndTimer?.Stop();
+        _imageEndTimer = null;
+        if (pad.EndPositionSec <= 0f) return;
+
+        long   startTick = Environment.TickCount64;
+        double fadeSec   = pad.FadeOut ? Math.Max(_settings.LongFadeDuration, 0.01) : 0.0;
+        double stopAt    = Math.Max(0.0, pad.EndPositionSec - fadeSec);
+        var t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) };
+        t.Tick += (_, _) =>
+        {
+            // 別の操作で消えた・差し替わった → 何もしない
+            if (_imageDisplayingPadIndex != padIndex || _imageEndTimer != t) { t.Stop(); return; }
+            if ((Environment.TickCount64 - startTick) / 1000.0 < stopAt) return;
+            t.Stop();
+            _imageEndTimer = null;
+            Logger.Log($"[MW] Image end position reached: pad={padIndex} end={pad.EndPositionSec:F2}s fade={fadeSec > 0}");
+            if (fadeSec > 0) FadeOutImage();
+            else             StopImage();
+        };
+        _imageEndTimer = t;
+        t.Start();
+    }
+
     /// <summary>動画の音声がまだ始まっていない区間（新規再生の初回フレーム待ち・ループ間の黒画面）なら true。
     /// この間は音声が Idle のため、ALL CUT / ALL FADE の「再生中なし」判定から漏れないようにする。</summary>
     private bool IsVideoStarting() => _pendingAudioPadIndex >= 0 || _videoLoopingPadIndex >= 0;
+
+    /// <summary>黒を通した切り替えの待ち中も「再生中」として扱う（ALL CUT / ALL FADE で取り消せるように）。</summary>
+    private bool IsAnyStarting() => IsVideoStarting() || _dipPadIndex >= 0;
 
     /// <summary>動画ループ再起動（300ms 黒画面後の再開）をキャンセルし、ループ中の黄色枠維持も解除する。</summary>
     private void CancelVideoLoop()
@@ -1831,6 +2003,7 @@ public partial class MainWindow : Window
         dest.TapBehavior        = _clipboardPad.TapBehavior;
         dest.LoopStartSec       = _clipboardPad.LoopStartSec;
         dest.FadeIn             = _clipboardPad.FadeIn;
+        dest.FadeOut            = _clipboardPad.FadeOut;
         _engine.SetPadCategory(_playback.ActiveBank, padIndex, dest.Category);
         string padMsg = L.F("Str_Info_PadPasted", padIndex + 1);
         _playback.LoadBank(_playback.ActiveBank, () => SetInfo2(padMsg));
@@ -1870,6 +2043,8 @@ public partial class MainWindow : Window
         var src = _engine.GetSource(_playback.ActiveBank, padIndex);
         src.SetLoop(pad.AfterPlayback == AfterPlaybackBehavior.Loop && pad.Category != AudioCategory.SE);
         src.SetEndFade(_playback.EndFadeSecOf(pad));
+        if (IsVideoPad(pad) && padIndex == _currentMoviePadIndex)
+            _movieCtrl.UpdateAfterPlayback(PlaybackController.VideoAfterOf(pad));
     }
 
     private void CyclePadCategory(int padIndex)
@@ -1908,9 +2083,10 @@ public partial class MainWindow : Window
         pad.StartPositionSec   = 0f;
         pad.EndPositionSec     = -1f;
         pad.AfterPlayback      = AfterPlaybackBehavior.Stop;
-        pad.TapBehavior        = TapBehavior.FadeOut;
+        pad.TapBehavior        = TapBehavior.Stop;
         pad.LoopStartSec       = -1f;
         pad.FadeIn             = false;
+        pad.FadeOut            = false;
         pad.Category           = padIndex < 8 ? AudioCategory.BGM : AudioCategory.SE;
         _engine.SetPadCategory(_playback.ActiveBank, padIndex, pad.Category);
         MarkDirty();
@@ -1941,6 +2117,7 @@ public partial class MainWindow : Window
         pad.TapBehavior          = dlg.ResultTapBehavior;
         pad.LoopStartSec         = dlg.ResultLoopStartSec;
         pad.FadeIn               = dlg.ResultFadeIn;
+        pad.FadeOut              = dlg.ResultFadeOut;
         pad.NormalizeCategory();
 
         _engine.SetPadCategory(_playback.ActiveBank, padIndex, pad.Category);
@@ -2495,7 +2672,7 @@ public partial class MainWindow : Window
             var imgPad = _playback.GetPadSettings(_imageDisplayingPadIndex);
             if (imgPad != null && !string.IsNullOrEmpty(imgPad.FilePath) && IsImageFile(imgPad.FilePath))
             {
-                _movieCtrl.PlayVideo(imgPad.FilePath, imgPad.StartPositionSec, imgPad.EndPositionSec, imgPad.AfterPlayback);
+                _movieCtrl.PlayVideo(imgPad.FilePath, imgPad.StartPositionSec, imgPad.EndPositionSec, PlaybackController.VideoAfterOf(imgPad));
                 return;
             }
         }
@@ -2541,7 +2718,7 @@ public partial class MainWindow : Window
                 _movieSecPaused = true;
                 _pendingPauseAfterVideoShown = true;
             }
-            _movieCtrl.PlayVideo(pad.FilePath, startSec, pad.EndPositionSec, pad.AfterPlayback);
+            _movieCtrl.PlayVideo(pad.FilePath, startSec, pad.EndPositionSec, PlaybackController.VideoAfterOf(pad));
             break;
         }
     }
@@ -2598,7 +2775,8 @@ public partial class MainWindow : Window
 
     private void ExecuteAllFade()
     {
-        if (!_playback.HasAnyPlaying() && _imageDisplayingPadIndex < 0 && _freezeLastFramePadIndex < 0 && !IsVideoStarting()) return;
+        if (!_playback.HasAnyPlaying() && _imageDisplayingPadIndex < 0 && _freezeLastFramePadIndex < 0 && !IsAnyStarting()) return;
+        CancelDip();
 
         _fadeCutBd ??= FadeCutButton.Template.FindName("FadeCutBd", FadeCutButton) as System.Windows.Controls.Border;
         if (_fadeCutBd != null)
@@ -2653,7 +2831,8 @@ public partial class MainWindow : Window
     private void ExecutePanic()
     {
         if (!_playback.HasAnyPlaying() && _imageDisplayingPadIndex < 0 && _freezeLastFramePadIndex < 0 && !_movieCtrl.IsFading
-            && !IsVideoStarting()) return;
+            && !IsAnyStarting()) return;
+        CancelDip();
 
         _panicBd ??= PanicButton.Template.FindName("Bd", PanicButton) as System.Windows.Controls.Border;
         if (_panicBd != null)
@@ -2706,6 +2885,7 @@ public partial class MainWindow : Window
 
     private void ExecutePauseAll()
     {
+        CancelDip(); // 黒を通した切り替えの待ち中なら、新しいパッドは出さない
         // 一時停止対象がなく、かつ再開すべき状態でもない場合は無反応
         if (!_playback.HasMovieBgmPlaying() && !_isPauseAllActive) return;
 
@@ -2738,6 +2918,7 @@ public partial class MainWindow : Window
             return;
         }
         CancelVideoLoop(); _currentMoviePadIndex = -1; // ループ再起動キャンセル
+        CancelDip();
         _playback.SwitchBank(bankIndex);
         UpdateBankHighlight();
         _pendingBankSwitchMsg = L.F("Str_Info_BankSwitched", BankNames[bankIndex]);
@@ -3135,9 +3316,10 @@ public partial class MainWindow : Window
             pad.StartPositionSec   = 0f;
             pad.EndPositionSec     = -1f;
             pad.AfterPlayback      = AfterPlaybackBehavior.Stop;
-            pad.TapBehavior        = TapBehavior.FadeOut;
+            pad.TapBehavior        = TapBehavior.Stop;
             pad.LoopStartSec       = -1f;
             pad.FadeIn             = false;
+            pad.FadeOut            = false;
             pad.Category           = p < 8 ? AudioCategory.BGM : AudioCategory.SE;
             _engine.SetPadCategory(bankIdx, p, pad.Category);
         }

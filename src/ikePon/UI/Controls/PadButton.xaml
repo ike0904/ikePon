@@ -71,7 +71,8 @@
                                            Foreground="#999"
                                            TextAlignment="Center"/>
                             </Border>
-                            <!-- 再生中タップ設定アイコン（色つき● + 文字 C/F/P。色は ALL CUT / ALL FADE / PAUSE ボタンと対応） -->
+                            <!-- 再生中タップ設定アイコン（色つき● + 文字 C/F/P。色は ALL CUT / ALL FADE / PAUSE ボタンと対応。
+                                 停止はフェードアウト OFF なら C（カットアウト）、ON なら F（フェードアウト）） -->
                             <Border x:Name="TapBehaviorBadge"
                                     Background="#444"
                                     CornerRadius="2"
@@ -109,7 +110,7 @@
                                  Visibility="Collapsed"
                                  Panel.ZIndex="2"/>
 
-                        <!-- 右グループ（フェードイン＜ + 再生後アイコン）: どう始まり、どう終わるか -->
+                        <!-- 右グループ（フェードイン＜ + フェードアウト＞ + 再生後アイコン）: どう始まり、どう終わるか -->
                         <StackPanel Grid.Column="2" Orientation="Horizontal">
                         <!-- フェードインバッジ（＜ クレッシェンド。タップで ON/OFF。OFF は薄く表示） -->
                         <Border x:Name="FadeInBadge"
@@ -121,6 +122,21 @@
                             <Grid Width="10" Height="14">
                                 <Path x:Name="IconFadeIn"
                                       Data="M 8 0 L 0 4.5 L 8 9" Stretch="Fill" Width="8" Height="9"
+                                      Stroke="#4E4E4E" StrokeThickness="1.6"
+                                      StrokeLineJoin="Miter"
+                                      HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
+                        <!-- フェードアウトバッジ（＞ デクレッシェンド。タップで ON/OFF。OFF は薄く表示、v2.1.2〜） -->
+                        <Border x:Name="FadeOutBadge"
+                                Background="#444"
+                                CornerRadius="2"
+                                Padding="4,1"
+                                Margin="0,0,4,0"
+                                Cursor="Arrow">
+                            <Grid Width="10" Height="14">
+                                <Path x:Name="IconFadeOut"
+                                      Data="M 0 0 L 8 4.5 L 0 9" Stretch="Fill" Width="8" Height="9"
                                       Stroke="#4E4E4E" StrokeThickness="1.6"
                                       StrokeLineJoin="Miter"
                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
@@ -157,13 +173,6 @@
                                            HorizontalAlignment="Center"
                                            VerticalAlignment="Center"
                                            Visibility="Collapsed"/>
-                                <!-- フェードアウトアイコン（＞ デクレッシェンド） -->
-                                <Path x:Name="IconFadeOut"
-                                      Data="M 0 0 L 8 4.5 L 0 9" Stretch="Fill" Width="8" Height="9"
-                                      Stroke="#AAAAAA" StrokeThickness="1.6"
-                                      StrokeLineJoin="Miter"
-                                      HorizontalAlignment="Center" VerticalAlignment="Center"
-                                      Visibility="Collapsed"/>
                             </Grid>
                         </Border>
                         </StackPanel>
