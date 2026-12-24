@@ -197,7 +197,8 @@ public sealed class PlaybackController
         int catIdx = SlotOf(pad.Category);
 
         // 同スロット（MOV/BGM は共通）の別パッドが再生中/フェードアウト中なら即座に停止。
-        // BGM 再生中にフェードイン ON の BGM を出したときは、旧 BGM をフェードアウトさせながら重ねる（クロスフェード、v2.1.2〜）
+        // フェードアウト ON の BGM の再生中にフェードイン ON の BGM を出したときは、旧 BGM をフェードアウトさせながら重ねる
+        // （クロスフェード、v2.1.2〜。v2.2.1〜 旧 BGM のフェードアウト OFF・新 BGM のフェードイン OFF ならカットアウト）
         int prev = _activePad[catIdx];
         bool crossfade = false;
         if (prev >= 0 && prev != key)
@@ -231,7 +232,7 @@ public sealed class PlaybackController
             return;
         }
 
-        bool shouldLoop = pad.AfterPlayback == AfterPlaybackBehavior.Loop
+        bool shouldLoop = pad.EffectiveAfterPlayback == AfterPlaybackBehavior.Loop
                        && pad.Category != AudioCategory.SE;
         float startSec = startSecOverride >= 0f ? startSecOverride : pad.StartPositionSec;
         src.Trigger(startSec, pad.EndPositionSec, 0.0f, shouldLoop, pad.LoopStartSec,
@@ -248,11 +249,11 @@ public sealed class PlaybackController
 
     /// <summary>「そのまま終了」でフェードアウト ON のときのフェード時間（それ以外なら 0）。</summary>
     public float EndFadeSecOf(PadSettings pad) =>
-        pad.FadeOut && pad.AfterPlayback == AfterPlaybackBehavior.Stop ? Math.Max(_settings.LongFadeDuration, 0.01f) : 0f;
+        pad.FadeOut && pad.EffectiveAfterPlayback == AfterPlaybackBehavior.Stop ? Math.Max(_settings.LongFadeDuration, 0.01f) : 0f;
 
     /// <summary>映像ウィンドウに渡す終了時の挙動（「そのまま終了」でフェードアウト ON なら FadeOut）。</summary>
     public static AfterPlaybackBehavior VideoAfterOf(PadSettings pad) =>
-        pad.AfterPlayback == AfterPlaybackBehavior.Stop && pad.FadeOut ? AfterPlaybackBehavior.FadeOut : pad.AfterPlayback;
+        pad.EffectiveAfterPlayback == AfterPlaybackBehavior.Stop && pad.FadeOut ? AfterPlaybackBehavior.FadeOut : pad.EffectiveAfterPlayback;
 
     /// <summary>再生中タップ「停止」のフェード時間（フェードアウト OFF ならカットアウト＝0）。</summary>
     public float TapStopSecOf(PadSettings pad) => pad.FadeOut ? Math.Max(_settings.LongFadeDuration, 0.01f) : 0f;
@@ -267,22 +268,12 @@ public sealed class PlaybackController
     /// <summary>新しいパッドがクロスフェードで入る BGM（フェードイン ON）か。</summary>
     private static bool IsCrossfadeIn(PadSettings pad) => pad.Category == AudioCategory.BGM && pad.FadeIn;
 
-    /// <summary>再生中の BGM（prev）から、フェードイン ON の BGM（pad）へクロスフェードできるか。</summary>
+    /// <summary>再生中のフェードアウト ON の BGM（prev）から、フェードイン ON の BGM（pad）へクロスフェードできるか。</summary>
     private bool CanCrossfade(int prev, PadSettings pad) =>
         IsCrossfadeIn(pad)
-        && SettingsOf(prev)?.Category == AudioCategory.BGM
+        && SettingsOf(prev) is { Category: AudioCategory.BGM, FadeOut: true }
         && SourceOf(prev).State == PadPlayState.Playing;
 
-    /// <summary>指定パッドをフェードアウトする（インターロック対象外。黒を通した切り替え用）。</summary>
-    public void FadeOutPad(int key, float sec)
-    {
-        if (_project == null) return;
-        SourceOf(key).Stop(sec);
-        var ps = SettingsOf(key);
-        if (ps == null) return;
-        int slot = SlotOf(ps.Category);
-        if (_activePad[slot] == key) _activePad[slot] = -1;
-    }
 
     // ------------------------------------------------------------------
     // キー（全バンク通し番号）での取得

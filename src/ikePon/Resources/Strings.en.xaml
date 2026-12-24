@@ -127,12 +127,12 @@
     <sys:String x:Key="Str_CM_FadeOut">Fade Out</sys:String>
     <sys:String x:Key="Str_CM_CutOut">Cut Out</sys:String>
     <sys:String x:Key="Str_CM_PauseResume">Pause/Resume</sys:String>
-    <sys:String x:Key="Str_CM_LoopStart">Start Loop Play</sys:String>
-    <sys:String x:Key="Str_Info_LoopUnsupported">Cannot loop this bank (supported: MOV only, PIC only, BGM only, or PIC and BGM only)</sys:String>
-    <sys:String x:Key="Str_Info_LoopStatus">↻ LOOP  {0}</sys:String>
+    <sys:String x:Key="Str_CM_ContinuousSuffix" xml:space="preserve"> Continuous Play</sys:String>
+    <sys:String x:Key="Str_Info_LoopSuppressed">The {0} in continuous play is set to loop, so it plays once without looping</sys:String>
+    <sys:String x:Key="Str_Info_LoopStatus">▶▶ CONTINUOUS  {0}</sys:String>
     <sys:String x:Key="Str_Info_LoopEntry" xml:space="preserve"> ({0})</sys:String>
     <sys:String x:Key="Str_Info_LoopStatusSep" xml:space="preserve">, </sys:String>
-    <sys:String x:Key="Str_Info_LoopStarted">Started loop play of Bank {0}</sys:String>
+    <sys:String x:Key="Str_Info_LoopStarted">Started {1} continuous play in Bank {0}</sys:String>
     <sys:String x:Key="Str_CM_Detail">Details...</sys:String>
     <sys:String x:Key="Str_CM_Copy">Copy</sys:String>
     <sys:String x:Key="Str_CM_Paste">Paste</sys:String>
