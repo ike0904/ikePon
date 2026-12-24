@@ -22,7 +22,10 @@
 - 黒を通した切り替え（TryStartDip）を削除。再生中に次の MOV・BGM などを出したら、旧パッドはフェードアウトを待たずカットアウト。
 - クロスフェードは「フェードアウト ON の BGM → フェードイン ON の BGM」のときだけ（PlaybackController.CanCrossfade）。それ以外の BGM → BGM はカットアウト。
 - PIC のカテゴリバッジを濃い赤（#B83030）に（MOV は紫のまま。ミキサーの MOV/BGM ラベルは変更なし）。
-- 仕様書 7.1.1・7.5 などを更新。Debug ビルド成功。実機での再生確認は未実施。
+- 仕様書 7.1.1・7.5 などを更新。Debug ビルド成功。
+- **実機テスト**（利用者の目視つき。テスト素材・conttest.ikp は scratchpad に作成）: BGM連続再生 BGM1→（クロスフェード）BGM2（ループ設定→通常再生の表示）→BGM3→BGM1、
+  並行して PIC連続再生 PIC1→PIC2→PIC3→PIC1、SE の右クリックで「連続再生」がグレーアウト、MOV連続再生で BGM・PIC の連続再生が終わり MOV1→MOV2（ループ→通常再生）→MOV1、
+  MOV1（フェードアウト ON）再生中に BGM3 をタップで映像・音声ともカットアウト、をスクリーンショットとログで確認。撮影前の settings.json は settings.json.bak_before_cont221_test に保存し、撮影後に復元。
 
 **バージョン**: v2.2.0 → v2.2.1
 
