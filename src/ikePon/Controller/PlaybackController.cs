@@ -232,7 +232,7 @@ public sealed class PlaybackController
             return;
         }
 
-        bool shouldLoop = pad.EffectiveAfterPlayback == AfterPlaybackBehavior.Loop
+        bool shouldLoop = pad.AfterPlayback == AfterPlaybackBehavior.Loop
                        && pad.Category != AudioCategory.SE;
         float startSec = startSecOverride >= 0f ? startSecOverride : pad.StartPositionSec;
         src.Trigger(startSec, pad.EndPositionSec, 0.0f, shouldLoop, pad.LoopStartSec,
@@ -249,11 +249,11 @@ public sealed class PlaybackController
 
     /// <summary>「そのまま終了」でフェードアウト ON のときのフェード時間（それ以外なら 0）。</summary>
     public float EndFadeSecOf(PadSettings pad) =>
-        pad.FadeOut && pad.EffectiveAfterPlayback == AfterPlaybackBehavior.Stop ? Math.Max(_settings.LongFadeDuration, 0.01f) : 0f;
+        pad.FadeOut && pad.AfterPlayback == AfterPlaybackBehavior.Stop ? Math.Max(_settings.LongFadeDuration, 0.01f) : 0f;
 
     /// <summary>映像ウィンドウに渡す終了時の挙動（「そのまま終了」でフェードアウト ON なら FadeOut）。</summary>
     public static AfterPlaybackBehavior VideoAfterOf(PadSettings pad) =>
-        pad.EffectiveAfterPlayback == AfterPlaybackBehavior.Stop && pad.FadeOut ? AfterPlaybackBehavior.FadeOut : pad.EffectiveAfterPlayback;
+        pad.AfterPlayback == AfterPlaybackBehavior.Stop && pad.FadeOut ? AfterPlaybackBehavior.FadeOut : pad.AfterPlayback;
 
     /// <summary>再生中タップ「停止」のフェード時間（フェードアウト OFF ならカットアウト＝0）。</summary>
     public float TapStopSecOf(PadSettings pad) => pad.FadeOut ? Math.Max(_settings.LongFadeDuration, 0.01f) : 0f;
