@@ -12,6 +12,18 @@ public class PadSettings
     public string? PadBackgroundColor { get; set; }  // null = default (#3C3C3C)
     public TapBehavior TapBehavior { get; set; } = TapBehavior.Stop;
     public float LoopStartSec { get; set; } = -1f; // -1 = loop from StartPositionSec
+    /// <summary>
+    /// 連続再生（v2.2.1〜）がループ設定のパッドに来たとき true。そのときだけループせず 1 回再生して終える（保存しない）。
+    /// 手で再生したとき・「最後まで再生した後」を変えたときに false に戻す。
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool SuppressLoop { get; set; }
+
+    /// <summary>再生に使う「最後まで再生した後」（連続再生中のループ設定は「そのまま終了」として扱う）。</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public AfterPlaybackBehavior EffectiveAfterPlayback =>
+        SuppressLoop && AfterPlayback == AfterPlaybackBehavior.Loop ? AfterPlaybackBehavior.Stop : AfterPlayback;
+
     public bool FadeIn { get; set; } = false; // 再生開始時にフェードイン（時間は全体設定で一括指定）
     // 終わるときにフェードアウト（時間は全体設定で一括指定、v2.1.2〜）。
     // 「そのまま終了」では終了位置でちょうど消えるように、タップでの停止ではその場からフェードアウトする

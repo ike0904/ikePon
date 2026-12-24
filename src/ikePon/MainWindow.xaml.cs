@@ -287,9 +287,11 @@ public partial class MainWindow : Window
                 var padSettings = _playback.GetPadSettings(captured);
                 if (padSettings == null) return;
                 padSettings.AfterPlayback = behavior;
+                padSettings.SuppressLoop  = false; // 手で変えた設定どおりに再生する
                 ApplyAfterPlaybackToSource(captured, padSettings);
-                // ループプレイ中のパッドを ↻ / ⇥ にした: そこでループが事実上止まるので、その種類のループを終える（紫 → 黄色）
-                if (IsLoopKey(ViewKey(captured)) && EndsLoopChain(padSettings)) EndLoopChainOf(ViewKey(captured));
+                // 連続再生中のパッドを ↻ / ⇥ にした: そこで連続再生が止まるので、その種類の連続再生を終える（紫 → 黄色）
+                if (IsLoopKey(ViewKey(captured)) && (behavior == AfterPlaybackBehavior.Loop || EndsLoopChain(padSettings)))
+                    EndLoopChainOf(ViewKey(captured));
                 MarkDirty();
             };
             // 「そのまま終了」でのフェードアウトが開始位置・フェードインと重なる場合は ON にしない
@@ -876,9 +878,6 @@ public partial class MainWindow : Window
             // 動画ループの300ms黒画面中はオーディオ状態がIdleになるが、黄色枠を維持する
             if (state == PadPlayState.Idle && _videoLoopingKey == key)
                 state = PadPlayState.Playing;
-            // 黒を通した切り替えの待ち中も黄色枠で表示する
-            if (state == PadPlayState.Idle && _dipKey == key)
-                state = PadPlayState.Playing;
             // FreezeLastFrame 中: 一時停止扱い（黄色点滅）・プログレスバーは freeze 時点の位置
             if (_freezeLastFrameKey == key)
             {
@@ -1352,7 +1351,7 @@ public partial class MainWindow : Window
         bool isFrozen = _freezeLastFrameKey == key; // FreezeLastFrame フリーズ中
 
         // LOCK中はアイドル時は「ループ再生開始」だけ（編集はできない。再生中・フリーズ中は許可）
-        bool idle = state == PadPlayState.Idle && !imageActive && !isFrozen && _dipKey != key;
+        bool idle = state == PadPlayState.Idle && !imageActive && !isFrozen;
         var pad0 = _playback.GetPadSettings(padIndex);
         if (_isLocked && idle)
         {
@@ -1633,30 +1632,23 @@ public partial class MainWindow : Window
     // ------------------------------------------------------------------
     /// <param name="key">パッドの通し番号（bank * 16 + pad）。表示中以外のバンクのパッドも指定できる</param>
     /// <param name="fromLoop">バンクのループプレイが次のパッドを出すとき true（ループの状態は呼び出し元が管理する）</param>
-    private void TriggerPadWithMovie(int key, bool fadeOut = false, bool stopImmediate = false, bool afterDip = false, bool fromLoop = false)
+    private void TriggerPadWithMovie(int key, bool fadeOut = false, bool stopImmediate = false, bool fromLoop = false)
     {
-        Logger.Log($"[MW] TriggerPad key={key} fadeOut={fadeOut} stopImmediate={stopImmediate} afterDip={afterDip} fromLoop={fromLoop}");
+        Logger.Log($"[MW] TriggerPad key={key} fadeOut={fadeOut} stopImmediate={stopImmediate} fromLoop={fromLoop}");
         var pad = PadAt(key);
         bool isImagePad = IsImageFile(pad?.FilePath);
         bool isMoviePad = IsVideoPad(pad);
 
-        // 手で操作したとき: ループプレイ中のパッドの停止・同じ種類の別パッドへの飛び越し・ほかのパッドとの排他を反映する
-        if (!fromLoop && !afterDip) OnUserTriggerForLoop(key, pad, fadeOut, stopImmediate);
-
-        // 黒を通した切り替えの待ち中に操作があった場合
-        if (!afterDip && _dipKey >= 0)
+        // 手で操作したとき: 連続再生中のパッドの停止・同じ種類の別パッドへの飛び越し・ほかのパッドとの排他を反映する
+        if (!fromLoop)
         {
-            if (_dipKey == key && !fadeOut && !stopImmediate)
-            {
-                // 待ち中のパッドを再度押した: 連打（インターロック時間内）は無視、それ以外は取り消し
-                if (Environment.TickCount64 - _dipStartTick >= (long)_settings.InterLockMs) CancelDip();
-                return;
-            }
-            CancelDip();
+            // 手で新しく出すときはループ設定どおり（連続再生中のパッドの一時停止・再開では変えない）
+            if (pad != null && !fadeOut && !stopImmediate && !IsLoopKey(key)) pad.SuppressLoop = false;
+            OnUserTriggerForLoop(key, pad, fadeOut, stopImmediate);
         }
 
-        // 映像がからむ切り替えで新しいパッドがフェードイン ON: 今の映像・音声をフェードアウトしてから再生する（v2.1.2〜）
-        if (!afterDip && !fadeOut && !stopImmediate && pad != null && TryStartDip(key, pad, fromLoop)) return;
+        // v2.2.1〜 旧パッドのフェードアウトは待たない（黒を通した切り替えを廃止）。次のパッドを出すことを優先し、旧パッドはカットアウト
+        // （BGM → BGM のクロスフェードは PlaybackController.TriggerPad）
 
         if (isImagePad)
         {
@@ -1756,7 +1748,7 @@ public partial class MainWindow : Window
             _pendingAudioKey     = key;
             _pendingAudioEndSec       = pad!.EndPositionSec;
             _pendingAudioLoopStartSec = pad.LoopStartSec;
-            _pendingAudioShouldLoop   = pad.AfterPlayback == AfterPlaybackBehavior.Loop;
+            _pendingAudioShouldLoop   = pad.EffectiveAfterPlayback == AfterPlaybackBehavior.Loop;
             _pendingAudioFadeInSec    = _playback.FadeInSecOf(pad);
             _pendingAudioEndFadeSec   = _playback.EndFadeSecOf(pad);
             _freezeLastFrameKey  = -1;
@@ -1846,109 +1838,6 @@ public partial class MainWindow : Window
         }
     }
 
-    // ------------------------------------------------------------------
-    // 黒を通した切り替え（v2.1.2〜）
-    // 映像がからむ切り替え（MOV ⇔ BGM、MOV / PIC ⇔ MOV / PIC）で新しいパッドがフェードイン ON のとき、
-    // 今出ている映像・音声をフェードアウト時間でフェードアウトし、終わってから新しいパッドをフェードインで出す。
-    // BGM → BGM は PlaybackController.TriggerPad でクロスフェードする。
-    // ------------------------------------------------------------------
-    private int  _dipKey = -1;  // フェードアウトの完了を待っているパッド（-1 = なし）
-    private long _dipStartTick;
-    private DispatcherTimer? _dipTimer;
-
-    /// <summary>黒を通した切り替えが必要なら、旧パッドのフェードアウトを始めて新パッドの再生を予約し true を返す。</summary>
-    private bool TryStartDip(int key, PadSettings pad, bool fromLoop)
-    {
-        if (!pad.FadeIn || string.IsNullOrEmpty(pad.FilePath) || pad.Category == AudioCategory.SE) return false;
-
-        bool newIsImage = IsImageFile(pad.FilePath);
-        bool newIsMov   = pad.Category == AudioCategory.Movie;
-        bool newIsBgm   = pad.Category == AudioCategory.BGM;
-
-        // 新規再生のときだけ（同じパッドの再押しは再生中タップの処理）
-        bool sameActive = newIsImage
-            ? _imageDisplayingKey == key
-            : StateAt(key) is PadPlayState.Playing or PadPlayState.Paused
-              || _freezeLastFrameKey == key;
-        if (sameActive) return false;
-        // 映像の初回フレーム待ち・ループの黒画面中・PAUSE 中は従来どおり（即切り替え）
-        if (IsVideoStarting() || _isPauseAllActive) return false;
-
-        // 今出ているもの
-        var audioPads = new List<int>(); // フェードアウトする音声パッド（映像付きを含む。キー）
-        for (int i = 0; i < PlaybackController.KeyCount; i++)
-        {
-            if (i == key || StateAt(i) != PadPlayState.Playing) continue;
-            var ps = PadAt(i);
-            if (ps == null) continue;
-            bool target = ps.Category switch
-            {
-                AudioCategory.Movie   => true,      // MOV はどの切り替えでも対象
-                AudioCategory.BGM     => newIsMov,  // BGM は MOV を出すときだけ（PIC とは共存、BGM 同士はクロスフェード）
-                AudioCategory.Picture => !newIsBgm, // PIC 動画は映像を出すときだけ
-                _                     => false
-            };
-            if (target) audioPads.Add(i);
-        }
-        bool imageShown = _imageDisplayingKey >= 0 && !newIsBgm;
-        var frozen = PadAt(_freezeLastFrameKey);
-        bool frozenShown = frozen != null && (!newIsBgm || frozen.Category == AudioCategory.Movie);
-
-        if (audioPads.Count == 0 && !imageShown && !frozenShown) return false;
-
-        float fadeSec = Math.Max(_settings.LongFadeDuration, 0.01f);
-        Logger.Log($"[MW] Dip start: newKey={key} audio=[{string.Join(",", audioPads)}] image={imageShown} frozen={frozenShown} fade={fadeSec:F2}s");
-
-        bool videoFading = false;
-        foreach (int i in audioPads)
-        {
-            _playback.FadeOutPad(i, fadeSec);
-            if (IsVideoPad(PadAt(i)) && i == _currentMovieKey) videoFading = true;
-        }
-        if (imageShown) FadeOutImage();
-        if (videoFading || frozenShown)
-        {
-            _freezeLastFrameKey = -1;
-            CancelVideoLoop();
-            _currentMovieKey = -1; // FreezeLastFrame が再起動しないよう防止
-            _pendingAudioKey = -1;
-            _movieSecPaused = false;
-            _movieSecTick   = -1;
-            _movieCtrl.FadeVideo(fadeSec);
-        }
-
-        // フェードアウトが終わったら新しいパッドを出す
-        string path = pad.FilePath;
-        _dipKey  = key;
-        _dipStartTick = Environment.TickCount64;
-        var t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(fadeSec * 1000 + 50) };
-        t.Tick += (_, _) =>
-        {
-            t.Stop();
-            if (_dipTimer != t) return; // 取り消し済み
-            _dipTimer    = null;
-            _dipKey = -1;
-            // 待っている間にパッドの差し替えがあった場合は出さない（バンクを切り替えても出す）
-            if (PadAt(key)?.FilePath != path) return;
-            Logger.Log($"[MW] Dip end: trigger key={key}");
-            TriggerPadWithMovie(key, afterDip: true, fromLoop: fromLoop);
-        };
-        _dipTimer = t;
-        t.Start();
-        return true;
-    }
-
-    /// <summary>黒を通した切り替えの予約を取り消す（旧パッドのフェードアウトはそのまま続く）。</summary>
-    private void CancelDip()
-    {
-        if (_dipKey < 0) return;
-        Logger.Log($"[MW] Dip canceled: key={_dipKey}");
-        EndLoopChainOf(_dipKey); // ループプレイの次のパッドを待っていたなら、そのループは終える（取り消したまま次へ進まないように）
-        _dipTimer?.Stop();
-        _dipTimer    = null;
-        _dipKey = -1;
-    }
-
     /// <summary>表示中の静止画をカットアウトする。</summary>
     private void StopImage()
     {
@@ -2004,9 +1893,6 @@ public partial class MainWindow : Window
     /// <summary>動画の音声がまだ始まっていない区間（新規再生の初回フレーム待ち・ループ間の黒画面）なら true。
     /// この間は音声が Idle のため、ALL CUT / ALL FADE の「再生中なし」判定から漏れないようにする。</summary>
     private bool IsVideoStarting() => _pendingAudioKey >= 0 || _videoLoopingKey >= 0;
-
-    /// <summary>黒を通した切り替えの待ち中も「再生中」として扱う（ALL CUT / ALL FADE で取り消せるように）。</summary>
-    private bool IsAnyStarting() => IsVideoStarting() || _dipKey >= 0;
 
     /// <summary>動画ループ再起動（300ms 黒画面後の再開）をキャンセルし、ループ中の黄色枠維持も解除する。</summary>
     private void CancelVideoLoop()
@@ -2087,7 +1973,7 @@ public partial class MainWindow : Window
     private void ApplyAfterPlaybackToSource(int padIndex, PadSettings pad)
     {
         var src = _engine.GetSource(_playback.ActiveBank, padIndex);
-        src.SetLoop(pad.AfterPlayback == AfterPlaybackBehavior.Loop && pad.Category != AudioCategory.SE);
+        src.SetLoop(pad.EffectiveAfterPlayback == AfterPlaybackBehavior.Loop && pad.Category != AudioCategory.SE);
         src.SetEndFade(_playback.EndFadeSecOf(pad));
         if (IsVideoPad(pad) && ViewKey(padIndex) == _currentMovieKey)
             _movieCtrl.UpdateAfterPlayback(PlaybackController.VideoAfterOf(pad));
@@ -2825,8 +2711,7 @@ public partial class MainWindow : Window
 
     private void ExecuteAllFade()
     {
-        if (!_playback.HasAnyPlaying() && _imageDisplayingKey < 0 && _freezeLastFrameKey < 0 && !IsAnyStarting()) return;
-        CancelDip();
+        if (!_playback.HasAnyPlaying() && _imageDisplayingKey < 0 && _freezeLastFrameKey < 0 && !IsVideoStarting()) return;
         EndBankLoop();
 
         _fadeCutBd ??= FadeCutButton.Template.FindName("FadeCutBd", FadeCutButton) as System.Windows.Controls.Border;
@@ -2882,8 +2767,7 @@ public partial class MainWindow : Window
     private void ExecutePanic()
     {
         if (!_playback.HasAnyPlaying() && _imageDisplayingKey < 0 && _freezeLastFrameKey < 0 && !_movieCtrl.IsFading
-            && !IsAnyStarting()) return;
-        CancelDip();
+            && !IsVideoStarting()) return;
         EndBankLoop();
 
         _panicBd ??= PanicButton.Template.FindName("Bd", PanicButton) as System.Windows.Controls.Border;
@@ -2937,7 +2821,6 @@ public partial class MainWindow : Window
 
     private void ExecutePauseAll()
     {
-        CancelDip(); // 黒を通した切り替えの待ち中なら、新しいパッドは出さない
         // 一時停止対象がなく、かつ再開すべき状態でもない場合は無反応
         if (!_playback.HasMovieBgmPlaying() && !_isPauseAllActive) return;
 
@@ -3002,7 +2885,7 @@ public partial class MainWindow : Window
     private bool IsBankSounding(int bank)
     {
         if (_playback.IsBankActive(bank)) return true;
-        foreach (int key in new[] { _imageDisplayingKey, _imageFadingKey, _freezeLastFrameKey, _pendingAudioKey, _videoLoopingKey, _dipKey })
+        foreach (int key in new[] { _imageDisplayingKey, _imageFadingKey, _freezeLastFrameKey, _pendingAudioKey, _videoLoopingKey })
             if (key >= 0 && PlaybackController.BankOfKey(key) == bank) return true;
         return false;
     }

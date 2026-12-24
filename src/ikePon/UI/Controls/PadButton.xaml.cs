@@ -35,6 +35,7 @@ public partial class PadButton : UserControl
     private static readonly SolidColorBrush BrushCatBgm      = new(Color.FromRgb(0x3A, 0x7F, 0xC1));
     private static readonly SolidColorBrush BrushCatSe       = new(Color.FromRgb(0x3A, 0xA0, 0x4A));
     private static readonly SolidColorBrush BrushCatMovie    = new(Color.FromRgb(0x9A, 0x4A, 0xCC));
+    private static readonly SolidColorBrush BrushCatPic      = new(Color.FromRgb(0xB8, 0x30, 0x30)); // 濃い赤（v2.2.1〜 MOV と分ける）
     private static readonly SolidColorBrush BrushTapPause    = new(Color.FromRgb(0x44, 0xCC, 0x44)); // 一時停止 ON（緑、PAUSE ボタンと同色）
     private static readonly SolidColorBrush BrushFadeInOn    = new(Color.FromRgb(0xAA, 0xAA, 0xAA)); // 他アイコンと同色
     private static readonly SolidColorBrush BrushFadeInOff   = new(Color.FromRgb(0x4E, 0x4E, 0x4E)); // 薄く表示
@@ -680,8 +681,9 @@ public partial class PadButton : UserControl
             CategoryLabel.Foreground = settings.Category switch
             {
                 AudioCategory.BGM   => BrushCatBgm,
-                AudioCategory.SE    => BrushCatSe,
-                _                   => BrushCatMovie // MOV・PIC 共通
+                AudioCategory.SE      => BrushCatSe,
+                AudioCategory.Picture => BrushCatPic,
+                _                     => BrushCatMovie
             };
 
             if (_padBgColor != settings.PadBackgroundColor)
