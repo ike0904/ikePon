@@ -107,7 +107,7 @@ public partial class MainWindow
     private void NotifyLoopSuppressed(int key, PadSettings pad)
     {
         Logger.Log($"[Loop] key={key} is set to loop: play once");
-        SetInfo2(L.F("Str_Info_LoopSuppressed", KindName(pad)));
+        SetInfo2Error(L.F("Str_Info_LoopSuppressed", KindName(pad))); // 設定と違う再生になるので警告色で知らせる（YES/NO は出さない）
     }
 
     // ------------------------------------------------------------------
