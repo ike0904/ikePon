@@ -287,11 +287,9 @@ public partial class MainWindow : Window
                 var padSettings = _playback.GetPadSettings(captured);
                 if (padSettings == null) return;
                 padSettings.AfterPlayback = behavior;
-                padSettings.SuppressLoop  = false; // 手で変えた設定どおりに再生する
                 ApplyAfterPlaybackToSource(captured, padSettings);
                 // 連続再生中のパッドを ↻ / ⇥ にした: そこで連続再生が止まるので、その種類の連続再生を終える（紫 → 黄色）
-                if (IsLoopKey(ViewKey(captured)) && (behavior == AfterPlaybackBehavior.Loop || EndsLoopChain(padSettings)))
-                    EndLoopChainOf(ViewKey(captured));
+                if (IsLoopKey(ViewKey(captured)) && EndsLoopChain(padSettings)) EndLoopChainOf(ViewKey(captured));
                 MarkDirty();
             };
             // 「そのまま終了」でのフェードアウトが開始位置・フェードインと重なる場合は ON にしない
@@ -1640,12 +1638,7 @@ public partial class MainWindow : Window
         bool isMoviePad = IsVideoPad(pad);
 
         // 手で操作したとき: 連続再生中のパッドの停止・同じ種類の別パッドへの飛び越し・ほかのパッドとの排他を反映する
-        if (!fromLoop)
-        {
-            // 手で新しく出すときはループ設定どおり（連続再生中のパッドの一時停止・再開では変えない）
-            if (pad != null && !fadeOut && !stopImmediate && !IsLoopKey(key)) pad.SuppressLoop = false;
-            OnUserTriggerForLoop(key, pad, fadeOut, stopImmediate);
-        }
+        if (!fromLoop) OnUserTriggerForLoop(key, pad, fadeOut, stopImmediate);
 
         // v2.2.1〜 旧パッドのフェードアウトは待たない（黒を通した切り替えを廃止）。次のパッドを出すことを優先し、旧パッドはカットアウト
         // （BGM → BGM のクロスフェードは PlaybackController.TriggerPad）
@@ -1748,7 +1741,7 @@ public partial class MainWindow : Window
             _pendingAudioKey     = key;
             _pendingAudioEndSec       = pad!.EndPositionSec;
             _pendingAudioLoopStartSec = pad.LoopStartSec;
-            _pendingAudioShouldLoop   = pad.EffectiveAfterPlayback == AfterPlaybackBehavior.Loop;
+            _pendingAudioShouldLoop   = pad.AfterPlayback == AfterPlaybackBehavior.Loop;
             _pendingAudioFadeInSec    = _playback.FadeInSecOf(pad);
             _pendingAudioEndFadeSec   = _playback.EndFadeSecOf(pad);
             _freezeLastFrameKey  = -1;
@@ -1973,7 +1966,7 @@ public partial class MainWindow : Window
     private void ApplyAfterPlaybackToSource(int padIndex, PadSettings pad)
     {
         var src = _engine.GetSource(_playback.ActiveBank, padIndex);
-        src.SetLoop(pad.EffectiveAfterPlayback == AfterPlaybackBehavior.Loop && pad.Category != AudioCategory.SE);
+        src.SetLoop(pad.AfterPlayback == AfterPlaybackBehavior.Loop && pad.Category != AudioCategory.SE);
         src.SetEndFade(_playback.EndFadeSecOf(pad));
         if (IsVideoPad(pad) && ViewKey(padIndex) == _currentMovieKey)
             _movieCtrl.UpdateAfterPlayback(PlaybackController.VideoAfterOf(pad));

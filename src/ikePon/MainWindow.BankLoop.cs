@@ -12,7 +12,7 @@ namespace ikePon;
 /// 同じカテゴリのパッドだけを順に（左→右・上→下、4 段目の次は 1 段目）再生し続ける。ほかのカテゴリのパッドは飛ばす（SE は連続再生不可）。
 /// v2.2.1〜 バンク内のカテゴリの組み合わせは問わない。始めたカテゴリだけが回る（BGM を始めても PIC は回らない。逆も同じ）。
 /// 絵（MOV または PIC）と音（BGM）の連続再生はそれぞれ自分のバンクを持つ（Bank B の PIC と Bank C の BGM を同時に回せる）。
-/// ループ設定のパッドに来たら、ループせず 1 回再生して次へ進む（PadSettings.SuppressLoop）。
+/// ループ設定のパッドに来たら（そこから始めたときも）、連続再生をやめてそのパッドを普通にループ再生する（黄色枠）。インフォメーションに警告色で表示。
 /// 連続再生中に再生しているパッドは紫枠、連続再生中のバンクのボタンも紫枠。
 /// </summary>
 public partial class MainWindow
@@ -89,24 +89,19 @@ public partial class MainWindow
         _                     => "BGM"
     };
 
-    /// <summary>そこで連続再生が事実上止まるパッドか（最終フレームで止める・再生終了位置が空欄の静止画）。
-    /// ループ設定のパッドは v2.2.1〜 通常再生にして先へ進むので、ここには含めない。</summary>
+    /// <summary>そこで連続再生が事実上止まるパッドか（ループ再生・最終フレームで止める・再生終了位置が空欄の静止画）。</summary>
     private static bool EndsLoopChain(PadSettings? pad) =>
         pad == null
-        || pad.AfterPlayback == AfterPlaybackBehavior.FreezeLastFrame
+        || pad.AfterPlayback is AfterPlaybackBehavior.Loop or AfterPlaybackBehavior.FreezeLastFrame
         || (IsImageFile(pad.FilePath) && pad.EndPositionSec <= 0f);
 
-    /// <summary>連続再生でループ設定のパッドを出すとき、ループしないようにする（静止画は対象外）。してあれば true。</summary>
-    private bool SuppressLoopForChain(PadSettings pad)
-    {
-        bool suppress = pad.AfterPlayback == AfterPlaybackBehavior.Loop && !IsImageFile(pad.FilePath);
-        pad.SuppressLoop = suppress;
-        return suppress;
-    }
+    private static bool IsLoopSetting(PadSettings pad) =>
+        pad.AfterPlayback == AfterPlaybackBehavior.Loop && !IsImageFile(pad.FilePath);
 
+    /// <summary>ループ設定のパッドで連続再生をやめ、普通のループ再生にしたことを知らせる。</summary>
     private void NotifyLoopSuppressed(int key, PadSettings pad)
     {
-        Logger.Log($"[Loop] key={key} is set to loop: play once");
+        Logger.Log($"[Loop] key={key} is set to loop: end continuous play, normal loop");
         SetInfo2Error(L.F("Str_Info_LoopSuppressed", KindName(pad))); // 設定と違う再生になるので警告色で知らせる（YES/NO は出さない）
     }
 
@@ -138,7 +133,7 @@ public partial class MainWindow
         Logger.Log($"[Loop] start bank={bank} key={key} kind={kind} cat={pad.Category}");
 
         if (!EndsLoopChain(pad)) SetInfo2(L.F("Str_Info_LoopStarted", BankNames[bank], KindName(pad)));
-        StartLoopPad(kind, key); // ループ設定のパッドなら、開始のお知らせを「通常再生にします」で置き換える
+        StartLoopPad(kind, key); // ループ設定のパッドなら連続再生に入らず、普通のループ再生（黄色枠）とお知らせ
         UpdateLoopBankState();
     }
 
@@ -149,12 +144,11 @@ public partial class MainWindow
         if (key < 0) return;
         var pad = PadAt(key)!;
         Logger.Log($"[Loop] {kind} next key={key}");
-        bool suppressed = SuppressLoopForChain(pad);
         TriggerPadWithMovie(key, fromLoop: true);
-        if (suppressed) NotifyLoopSuppressed(key, pad);
+        if (IsLoopSetting(pad)) NotifyLoopSuppressed(key, pad);
         if (EndsLoopChain(pad))
         {
-            Logger.Log($"[Loop] {kind} ends at key={key} (freeze / image without end)");
+            Logger.Log($"[Loop] {kind} ends at key={key} (loop / freeze / image without end)");
             SetLoopKey(kind, -1);
         }
     }
@@ -272,8 +266,7 @@ public partial class MainWindow
     {
         Logger.Log($"[Loop] {kind} jump to key={key}");
         SetLoopKey(kind, EndsLoopChain(pad) ? -1 : key);
-        // 連続再生に加わるので、ループ設定なら通常再生にする（呼び出し元がこのあと再生する）
-        if (SuppressLoopForChain(pad)) NotifyLoopSuppressed(key, pad);
+        if (IsLoopSetting(pad)) NotifyLoopSuppressed(key, pad); // 連続再生は終わり、普通にループ再生する
         UpdateLoopBankState();
     }
 
