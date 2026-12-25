@@ -80,7 +80,7 @@ public class PadSettings
     private Dictionary<AudioCategory, (AfterPlaybackBehavior after, TapBehavior tap)>? _categoryMemory;
 
     /// <summary>カテゴリを切り替え、カテゴリごとの再生設定を保存・復元する。
-    /// 初めてのカテゴリでは、そのカテゴリで使えない設定のみ既定値に補正する（PIC 動画は Loop が既定）。</summary>
+    /// 初めてのカテゴリでは、そのカテゴリで使えない設定のみ既定値に補正する（v2.3.16〜 PIC 動画もループを既定にしない）。</summary>
     public void SwitchCategory(AudioCategory newCat)
     {
         if (newCat == Category) return;
@@ -92,10 +92,6 @@ public class PadSettings
         {
             AfterPlayback = mem.after;
             TapBehavior   = mem.tap;
-        }
-        else if (newCat == AudioCategory.Picture && !IsImagePath(FilePath))
-        {
-            AfterPlayback = AfterPlaybackBehavior.Loop;
         }
         FixForCategory();
     }
@@ -119,6 +115,9 @@ public class PadSettings
         if (IsStillFrame)
             AfterPlayback = AfterPlaybackBehavior.FreezeLastFrame;
         if (AfterPlayback == AfterPlaybackBehavior.FreezeLastFrame && !isVideo)
+            AfterPlayback = AfterPlaybackBehavior.Stop;
+        // 静止画にループはない（v2.3.16〜。空の PIC パッドに静止画を入れたときなど）
+        if (AfterPlayback == AfterPlaybackBehavior.Loop && IsImagePath(FilePath))
             AfterPlayback = AfterPlaybackBehavior.Stop;
         if ((AfterPlayback is AfterPlaybackBehavior.Loop or AfterPlaybackBehavior.PlayNext) && Category == AudioCategory.SE)
             AfterPlayback = AfterPlaybackBehavior.Stop;

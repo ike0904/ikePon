@@ -2408,6 +2408,7 @@ public partial class MainWindow : Window
             else
                 pad.Category = AudioCategory.BGM; // 音声ファイルは BGM（空きパッドに前のカテゴリが残っていても）
             pad.NormalizeCategory();
+            pad.FixForCategory();
             _missingPads[bankIdx, p] = false;
             filled.Add(p);
         }
@@ -2463,6 +2464,7 @@ public partial class MainWindow : Window
         else if (pad.Category == AudioCategory.Picture)
             pad.Category = AudioCategory.BGM;
         pad.NormalizeCategory();
+        pad.FixForCategory(); // 入れたファイルで使えない設定を補正（静止画のループなど）
         _missingPads[_playback.ActiveBank, padIndex] = false;
         string? resDir = System.IO.Path.GetDirectoryName(filePath);
         if (!string.IsNullOrEmpty(resDir)) _settings.LastSelectedResourceDirectory = resDir;

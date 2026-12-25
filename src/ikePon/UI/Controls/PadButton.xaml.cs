@@ -697,6 +697,8 @@ public partial class PadButton : UserControl
             default:
                 IconStop.Visibility = Visibility.Visible; break;
         }
+        // 選び替えられないとき（表示時間が空の静止画は「そのまま終了」だけ）はグレー（v2.3.16〜）
+        IconStop.Fill = GetNextAfterPlayback(_afterPlayback) == _afterPlayback ? BrushFadeInOff : BrushKeyGray;
     }
 
     // 枠の太さを変えても中身の位置・大きさが変わらないよう、太くなった分は外側（BorderRoot の Margin）に広げる
@@ -903,8 +905,8 @@ public partial class PadButton : UserControl
                         && ImageExts.Contains(System.IO.Path.GetExtension(settings.FilePath));
         _isImagePad = isImgPad;
         UpdateAfterPlaybackIcon();
-        // 静止画は表示時間（終了位置）があるときだけ（そのまま終了 / 次のPICを再生）
-        AfterPlaybackBadge.Visibility = isImgPad && newEndSec <= 0f ? Visibility.Collapsed : Visibility.Visible;
+        // 静止画も常に表示（v2.3.16〜。表示時間がなければ「そのまま終了」だけで押しても変わらない。v2.3.15 までは隠していた）
+        AfterPlaybackBadge.Visibility = Visibility.Visible;
         UpdateFadeInIcon();
         UpdateTapBehaviorIcon();
         UpdateTimeLabel(state, progress, totalSec, _startSec, newEndSec);
