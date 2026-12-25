@@ -811,7 +811,7 @@ public partial class PadButton : UserControl
             VolumeLabel.Visibility = Visibility.Collapsed;
         }
 
-        if (!changed) return;
+        if (!changed) { if (IsMouseOver) RefreshHoverFrames(); return; }
         _progress  = progress;
         _totalSec  = totalSec;
         // padSettings変更・初期化・再生→アイドル遷移時のみローカル表示値をリセット
