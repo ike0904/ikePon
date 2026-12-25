@@ -187,6 +187,8 @@
                                             <Border x:Name="Bd" Background="#BB1111"
                                                     BorderBrush="#FF4444" BorderThickness="2" CornerRadius="6">
                                                 <Grid>
+                                                    <!-- マウスオーバーでうっすら明るく（v2.3.12〜。ほかのボタンとそろえた） -->
+                                                    <Border x:Name="Hover" Background="#18FFFFFF" Visibility="Collapsed" IsHitTestVisible="False" CornerRadius="4"/>
                                                     <TextBlock x:Name="PanicText"
                                                                Text="ALL CUT"
                                                                FontSize="14" FontWeight="Bold"
@@ -212,10 +214,10 @@
                                             </Border>
                                             <ControlTemplate.Triggers>
                                                 <Trigger Property="IsMouseOver" Value="True">
-                                                    <Setter TargetName="Bd" Property="Background" Value="#DD1111"/>
+                                                    <Setter TargetName="Hover" Property="Visibility" Value="Visible"/>
                                                 </Trigger>
                                                 <Trigger Property="IsPressed" Value="True">
-                                                    <Setter TargetName="Bd" Property="Background" Value="#FF2222"/>
+                                                    <Setter TargetName="Hover" Property="Background" Value="#30FFFFFF"/>
                                                 </Trigger>
                                             </ControlTemplate.Triggers>
                                         </ControlTemplate>
@@ -528,14 +530,17 @@
                                                     <ControlTemplate TargetType="Button">
                                                         <Border x:Name="Bd" Background="#1A5C1A" BorderBrush="#33AA33"
                                                                 BorderThickness="1" CornerRadius="3">
-                                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                            <Grid>
+                                                                <Border x:Name="Hover" Background="#18FFFFFF" Visibility="Collapsed" IsHitTestVisible="False" CornerRadius="2"/>
+                                                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                            </Grid>
                                                         </Border>
                                                         <ControlTemplate.Triggers>
                                                             <Trigger Property="IsMouseOver" Value="True">
-                                                                <Setter TargetName="Bd" Property="Background" Value="#227722"/>
+                                                                <Setter TargetName="Hover" Property="Visibility" Value="Visible"/>
                                                             </Trigger>
                                                             <Trigger Property="IsPressed" Value="True">
-                                                                <Setter TargetName="Bd" Property="Background" Value="#33AA33"/>
+                                                                <Setter TargetName="Hover" Property="Background" Value="#30FFFFFF"/>
                                                             </Trigger>
                                                         </ControlTemplate.Triggers>
                                                     </ControlTemplate>
@@ -559,14 +564,17 @@
                                                     <ControlTemplate TargetType="Button">
                                                         <Border x:Name="Bd" Background="#5C1A1A" BorderBrush="#AA3333"
                                                                 BorderThickness="1" CornerRadius="3">
-                                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                            <Grid>
+                                                                <Border x:Name="Hover" Background="#18FFFFFF" Visibility="Collapsed" IsHitTestVisible="False" CornerRadius="2"/>
+                                                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                            </Grid>
                                                         </Border>
                                                         <ControlTemplate.Triggers>
                                                             <Trigger Property="IsMouseOver" Value="True">
-                                                                <Setter TargetName="Bd" Property="Background" Value="#772222"/>
+                                                                <Setter TargetName="Hover" Property="Visibility" Value="Visible"/>
                                                             </Trigger>
                                                             <Trigger Property="IsPressed" Value="True">
-                                                                <Setter TargetName="Bd" Property="Background" Value="#AA3333"/>
+                                                                <Setter TargetName="Hover" Property="Background" Value="#30FFFFFF"/>
                                                             </Trigger>
                                                         </ControlTemplate.Triggers>
                                                     </ControlTemplate>

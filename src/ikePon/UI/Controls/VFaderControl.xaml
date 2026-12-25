@@ -148,14 +148,18 @@
                                             BorderBrush="{TemplateBinding BorderBrush}"
                                             BorderThickness="{TemplateBinding BorderThickness}"
                                             CornerRadius="2">
-                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        <!-- マウスオーバーは白の重ね板（v2.3.12〜。背景を #444 にすると MU の赤などが灰色に変わって不自然だった） -->
+                                        <Grid>
+                                            <Border x:Name="Hover" Background="#18FFFFFF" Visibility="Collapsed" IsHitTestVisible="False" CornerRadius="1"/>
+                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Grid>
                                     </Border>
                                     <ControlTemplate.Triggers>
                                         <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter TargetName="Bd" Property="Background" Value="#444"/>
+                                            <Setter TargetName="Hover" Property="Visibility" Value="Visible"/>
                                         </Trigger>
                                         <Trigger Property="IsPressed" Value="True">
-                                            <Setter TargetName="Bd" Property="Background" Value="#555"/>
+                                            <Setter TargetName="Hover" Property="Background" Value="#30FFFFFF"/>
                                         </Trigger>
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>
@@ -191,15 +195,16 @@
                                 <Grid>
                                     <!-- マウスオーバーでうっすら明るく（v2.3.6〜） -->
                                     <Border x:Name="Hover" Background="#18FFFFFF" CornerRadius="2" Visibility="Collapsed" IsHitTestVisible="False"/>
+                                    <!-- キー表示バッジ（パッドと同じ大きさ）と重ならないよう少し上へ（v2.3.12〜） -->
                                     <TextBlock Text="TALK" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                               Panel.ZIndex="1"/>
-                                    <!-- 上部ボタン（ESC 等）と同じキー表示バッジ -->
+                                               Margin="0,0,0,20" Panel.ZIndex="1"/>
+                                    <!-- パッドと同じキー表示バッジ（v2.3.12〜 文字 16・余白 4,1 にそろえた。v2.3.11 までは 13・4,0） -->
                                     <Border Background="#1C1C1C" BorderBrush="#AAAAAA"
                                             BorderThickness="1" CornerRadius="2"
-                                            Padding="4,0"
+                                            Padding="4,1"
                                             HorizontalAlignment="Right" VerticalAlignment="Bottom"
-                                            Margin="0,0,3,3">
-                                        <TextBlock Text="L" FontSize="13" FontWeight="Bold"
+                                            Margin="0,0,4,4">
+                                        <TextBlock Text="L" FontSize="16" FontWeight="Bold"
                                                    FontFamily="Consolas" Foreground="#AAAAAA"/>
                                     </Border>
                                 </Grid>
