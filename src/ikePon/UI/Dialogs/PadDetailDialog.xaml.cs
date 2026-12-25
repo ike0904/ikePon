@@ -331,7 +331,7 @@ public partial class PadDetailDialog : Window
         var cat = SelectedCategory();
         if (_lastCat is AudioCategory prev && prev != cat)
         {
-            // 切り替え前カテゴリの選択を覚え、切り替え先の選択を復元（初めての PIC 動画は Loop）
+            // 切り替え前カテゴリの選択を覚え、切り替え先の選択を復元
             _catMemory[prev] = (CbAfterPlayback.SelectedIndex, TapIndex);
             if (_catMemory.TryGetValue(cat, out var mem))
             {
@@ -343,10 +343,7 @@ public partial class PadDetailDialog : Window
                 CbAfterPlayback.SelectedIndex = AfterIndexOf(after);
                 TapIndex   = TapIndexOf(tap);
             }
-            else if (cat == AudioCategory.Picture && IsVideoFileSelected())
-            {
-                CbAfterPlayback.SelectedIndex = AfterLoop;
-            }
+            // v2.3.16〜 初めての PIC 動画もループを既定にしない（そのまま）
         }
         _lastCat = cat;
         UpdateAfterPlaybackItemStates();
