@@ -10,6 +10,22 @@
 
 ---
 
+## 作業記録 (v2.3.6 / 2026-12-25)
+
+### マウスオーバーの色変化を広げる・パッド小ボタンの説明表示 ※プロンプト直接指示
+
+- 要望: フォーカス時の微妙な色変化を TALK・FULL SCR・DISPLAY・16 パッド・8 バンクにも。他にもあれば。→ 背景色は状態でコードが書き換えるので、うっすら白の重ね板（#18FFFFFF、押下中 #30FFFFFF、IsHitTestVisible=False）をマウスオーバーで出す方式に統一。
+  - FULL SCR・DISPLAY: 従来の IsMouseOver トリガー（背景色）はコードで背景を直接設定しているため効いていなかった → 重ね板に置き換え。
+  - TALK（VFaderControl）・バンクボタン（CreateBankButtonStyle にトリガーを追加）・パッド（PadButton の HoverOverlay、MouseEnter/Leave）。
+  - 他: ALL CUT・ALL FADE・PAUSE・LOCK・M1〜MU・YES/NO・フェーダーのつまみは既に変化あり。ダイアログの OK / キャンセルは Windows 標準の変化があるので今回は触っていない。
+- 要望: パッド内の小ボタンにフォーカスしたとき、MIDI 表示ゾーン（右上）に「フェードイン：OFF」のような説明。→ PadButton.HintChanged（RefreshHoverFrames で、マウスが乗っている要素の説明を作る。状態が変われば更新）。MainWindow.ShowPadHint で MidiMonitor に表示し、離れたら消す（MIDI 受信時は MIDI 表示が優先）。対象はカテゴリ・‖・＜・＞・AfterPlayback バッジ・音量・時間表示・プログレスバー。日英の文字列を追加。
+- 実機確認（Debug、自動操作で撮影）: パッド 1・バンク B・FULL SCR・TALK が明るくなる。＞ で「フェードアウト：ON」、➾ で「再生終了位置での挙動：次のBGMを再生」、音量で「音量：100%」、パッドから離れると消える。
+- 仕様書を更新（マウスオーバー枠の説明表示、ボタンのマウスオーバー、バージョン履歴）。
+
+**バージョン**: v2.3.5 → v2.3.6
+
+---
+
 ## 作業記録 (v2.3.5 / 2026-12-25)
 
 ### フォルダドロップの開始位置・音声ファイルのカテゴリ ※プロンプト直接指示

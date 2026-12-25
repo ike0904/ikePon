@@ -253,6 +253,10 @@ public partial class PadButton : UserControl
         VolumeLabel.PreviewMouseLeftButtonUp += VolumeLabel_MouseUp;
         VolumeLabel.PreviewMouseWheel += VolumeLabel_MouseWheel;
 
+        // パッド全体のマウスオーバー（v2.3.6〜）
+        MouseEnter += (_, _) => HoverOverlay.Visibility = Visibility.Visible;
+        MouseLeave += (_, _) => { HoverOverlay.Visibility = Visibility.Collapsed; RefreshHoverFrames(); };
+
         AddHoverFrame(CategoryBadge,      b => CategoryBadge.BorderBrush = b,      () => _canEdit && _state == PadPlayState.Idle);
         AddHoverFrame(TapBehaviorBadge,   b => TapBehaviorBadge.BorderBrush = b,   () => _canEdit && _category != AudioCategory.SE && !_isImagePad);
         AddHoverFrame(FadeInBadge,        b => FadeInBadge.BorderBrush = b,        () => _canEdit);
@@ -275,13 +279,55 @@ public partial class PadButton : UserControl
     /// <summary>マウスオーバー枠を今の状態に合わせる（マウスの出入り・LOCK・再生状態が変わったとき）。</summary>
     private void RefreshHoverFrames()
     {
+        string? hint = null;
         foreach (var (el, set, canUse, focused) in _hoverFrames)
         {
+            bool over = el.IsMouseOver && el.IsVisible;
             Brush brush = focused() ? BrushFocusFrame
-                        : el.IsMouseOver && el.IsVisible && canUse() ? BrushHoverFrame
+                        : over && canUse() ? BrushHoverFrame
                         : Brushes.Transparent;
             set(brush);
+            if (over && hint == null) hint = HintOf(el);
         }
+        if (hint != _hint) { _hint = hint; HintChanged?.Invoke(this, hint); }
+    }
+
+    // マウスオーバー中の小ボタンの説明（メニューバー右端に出す。v2.3.6〜）
+    private string? _hint;
+    /// <summary>マウスオーバー中の小ボタンの説明が変わったとき（離れたら null）。</summary>
+    public event EventHandler<string?>? HintChanged;
+
+    private string CategoryName(AudioCategory c) => c switch
+    {
+        AudioCategory.BGM     => "BGM",
+        AudioCategory.SE      => "SE",
+        AudioCategory.Picture => "PIC",
+        _                     => "MOV"
+    };
+
+    private string? HintOf(FrameworkElement el)
+    {
+        static string OnOff(bool on) => on ? "ON" : "OFF";
+        if (el == CategoryBadge)    return L.F("Str_Hint_Category", CategoryName(_category));
+        if (el == TapBehaviorBadge) return L.F("Str_Hint_Tap", L.S(_tapBehavior switch
+        {
+            TapBehavior.PauseResume => "Str_Hint_TapPause",
+            TapBehavior.CutOut      => "Str_Hint_TapCutOut",
+            _                       => "Str_Hint_TapStop"
+        }));
+        if (el == FadeInBadge)  return L.F("Str_Hint_FadeIn",  OnOff(_fadeIn));
+        if (el == FadeOutBadge) return L.F("Str_Hint_FadeOut", OnOff(_fadeOut));
+        if (el == AfterPlaybackBadge) return L.F("Str_Hint_After", _afterPlayback switch
+        {
+            AfterPlaybackBehavior.Loop            => L.S("Str_Dlg_Pad_AfterLoop"),
+            AfterPlaybackBehavior.FreezeLastFrame => L.S("Str_Dlg_Pad_AfterFreeze"),
+            AfterPlaybackBehavior.PlayNext        => L.F("Str_Dlg_Pad_AfterNext", CategoryName(_category)),
+            _                                     => L.S("Str_Dlg_Pad_AfterStop")
+        });
+        if (el == VolumeLabel)    return L.F("Str_Hint_Volume", _padGainInt);
+        if (el == CurrentTimeBox) return L.F(_state == PadPlayState.Idle ? "Str_Hint_StartPos" : "Str_Hint_PlayPos", CurrentTimeBox.Text);
+        if (el == ProgressBorder) return _state == PadPlayState.Idle ? null : L.S("Str_Hint_Seek");
+        return null;
     }
 
     // ------------------------------------------------------------------
