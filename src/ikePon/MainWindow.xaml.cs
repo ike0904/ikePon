@@ -174,7 +174,6 @@ public partial class MainWindow : Window
     private static readonly SolidColorBrush BrushBankNormal   = new(Color.FromRgb(0x30, 0x30, 0x30));
     private static readonly SolidColorBrush BrushBankBorderN  = new(Color.FromRgb(0x55, 0x55, 0x55));
     private static readonly SolidColorBrush BrushBankBorderS  = new(Color.FromRgb(0xFF, 0xD7, 0x00)); // 黄色ボーダー（選択中）
-    private static readonly SolidColorBrush BrushBankBorderLoop = new(Color.FromRgb(0xB0, 0x60, 0xFF)); // 紫ボーダー（ループプレイ中）
     private static readonly SolidColorBrush BrushInfoWarnBg   = new(Color.FromRgb(0x44, 0x22, 0x00));
     private static readonly SolidColorBrush BrushInfoWarnText = new(Color.FromRgb(0xFF, 0xDD, 0x00));
     private static readonly SolidColorBrush BrushInfoNormal   = new(Colors.White);
@@ -288,15 +287,14 @@ public partial class MainWindow : Window
                 if (padSettings == null) return;
                 padSettings.AfterPlayback = behavior;
                 ApplyAfterPlaybackToSource(captured, padSettings);
-                // 連続再生中のパッドを ↻ / ⇥ にした: そこで連続再生が止まるので、その種類の連続再生を終える（紫 → 黄色）
-                if (IsLoopKey(ViewKey(captured)) && EndsLoopChain(padSettings)) EndLoopChainOf(ViewKey(captured));
+                OnAfterPlaybackChangedForLoop(ViewKey(captured), padSettings); // 再生中に「次を再生」にした・やめた
                 MarkDirty();
             };
             // 「そのまま終了」でのフェードアウトが開始位置・フェードインと重なる場合は ON にしない
             pad.CanEnableFadeOut = () =>
             {
                 var ps = _playback.GetPadSettings(captured);
-                if (ps == null || ps.AfterPlayback != AfterPlaybackBehavior.Stop
+                if (ps == null || !ps.StopsAtEnd
                     || _playback.FadeOutFits(ps, ps.FadeIn, _playback.GetPadTotalTime(captured))) return true;
                 SetInfo2Warning(L.S("Str_Info_FadeOutOverlap"));
                 return false;
@@ -304,7 +302,7 @@ public partial class MainWindow : Window
             pad.CanEnableFadeIn = () =>
             {
                 var ps = _playback.GetPadSettings(captured);
-                if (ps == null || !ps.FadeOut || ps.AfterPlayback != AfterPlaybackBehavior.Stop
+                if (ps == null || !ps.FadeOut || !ps.StopsAtEnd
                     || _playback.FadeOutFits(ps, true, _playback.GetPadTotalTime(captured))) return true;
                 SetInfo2Warning(L.S("Str_Info_FadeOutOverlap"));
                 return false;
@@ -854,7 +852,7 @@ public partial class MainWindow : Window
             }
         }
 
-        TickBankLoop(); // バンクのループプレイ: 今のパッドが終わったら次へ
+        TickBankLoop(); // 「次の同じカテゴリを再生」: 今のパッドが終わったら次へ
 
         for (int i = 0; i < BankData.PadCount; i++)
         {
@@ -884,8 +882,7 @@ public partial class MainWindow : Window
                     ? Math.Clamp((float)_freezeLastFrameDisplayedSec / totalSec, 0f, 1f)
                     : 1.0f;
             }
-            bool loopPlay = IsLoopKey(key); // バンクのループプレイで出しているパッドは紫枠
-            _padButtons[i].UpdateState(state, pos, pad, fadeGain, totalSec, imageDisplaying, iGain, isMissing, isPreparingVideo, loopPlay);
+            _padButtons[i].UpdateState(state, pos, pad, fadeGain, totalSec, imageDisplaying, iGain, isMissing, isPreparingVideo);
         }
         UpdateActionButtons();
         UpdateBankBlink();
@@ -1348,18 +1345,11 @@ public partial class MainWindow : Window
         bool imageActive = _imageDisplayingKey == key;
         bool isFrozen = _freezeLastFrameKey == key; // FreezeLastFrame フリーズ中
 
-        // LOCK中はアイドル時は「ループ再生開始」だけ（編集はできない。再生中・フリーズ中は許可）
+        // LOCK中はアイドル時のメニューなし（編集はできない。再生中・フリーズ中は許可）
         bool idle = state == PadPlayState.Idle && !imageActive && !isFrozen;
         var pad0 = _playback.GetPadSettings(padIndex);
         if (_isLocked && idle)
         {
-            if (!string.IsNullOrEmpty(pad0?.FilePath))
-            {
-                var lockMenu = new ContextMenu();
-                lockMenu.Items.Add(CreateLoopStartItem(key));
-                lockMenu.Closed += (_, _) => Dispatcher.BeginInvoke(Keyboard.ClearFocus);
-                lockMenu.IsOpen = true;
-            }
             e.Handled = true;
             return;
         }
@@ -1468,8 +1458,6 @@ public partial class MainWindow : Window
 
             if (pad != null)
             {
-                cm.Items.Add(new Separator());
-                cm.Items.Add(CreateLoopStartItem(key));
                 cm.Items.Add(new Separator());
 
                 var copyItem = new MenuItem { Header = L.S("Str_CM_Copy"), IsEnabled = !string.IsNullOrEmpty(pad.FilePath) };
@@ -1629,7 +1617,7 @@ public partial class MainWindow : Window
     // パッドトリガー（音声 + 動画連動）
     // ------------------------------------------------------------------
     /// <param name="key">パッドの通し番号（bank * 16 + pad）。表示中以外のバンクのパッドも指定できる</param>
-    /// <param name="fromLoop">バンクのループプレイが次のパッドを出すとき true（ループの状態は呼び出し元が管理する）</param>
+    /// <param name="fromLoop">「次の同じカテゴリを再生」が次のパッドを出すとき true（その状態は呼び出し元が管理する）</param>
     private void TriggerPadWithMovie(int key, bool fadeOut = false, bool stopImmediate = false, bool fromLoop = false)
     {
         Logger.Log($"[MW] TriggerPad key={key} fadeOut={fadeOut} stopImmediate={stopImmediate} fromLoop={fromLoop}");
@@ -1637,7 +1625,7 @@ public partial class MainWindow : Window
         bool isImagePad = IsImageFile(pad?.FilePath);
         bool isMoviePad = IsVideoPad(pad);
 
-        // 手で操作したとき: 連続再生中のパッドの停止・同じ種類の別パッドへの飛び越し・ほかのパッドとの排他を反映する
+        // 手で操作したとき: 「次を再生」のパッドの停止・新しく出したパッドからの続き・ほかのパッドとの排他を反映する
         if (!fromLoop) OnUserTriggerForLoop(key, pad, fadeOut, stopImmediate);
 
         // v2.2.1〜 旧パッドのフェードアウトは待たない（黒を通した切り替えを廃止）。次のパッドを出すことを優先し、旧パッドはカットアウト
@@ -1712,7 +1700,7 @@ public partial class MainWindow : Window
         }
 
         // パッドの現在時間表示値を再生開始位置として使用（詳細設定の StartPositionSec とは独立）。
-        // ループプレイ・表示中以外のバンクのパッドは詳細設定の再生開始位置
+        // 「次を再生」で出すパッド・表示中以外のバンクのパッドは詳細設定の再生開始位置
         float startSecOverride = !fromLoop && IsViewKey(key)
             ? _padButtons[PlaybackController.PadOfKey(key)].CurrentStartSec
             : pad?.StartPositionSec ?? 0f;
@@ -2860,7 +2848,6 @@ public partial class MainWindow : Window
     // 一時停止中のパッドと同じく 1 秒周期でじんわり点滅する。毎フレーム新しいブラシを作らないよう 16 段階で使い回す
     private const int BankBlinkSteps = 16;
     private static readonly SolidColorBrush[] BrushBankBlinkPlay = MakeBlinkBrushes(0xFF, 0xD7, 0x00);
-    private static readonly SolidColorBrush[] BrushBankBlinkLoop = MakeBlinkBrushes(0xB0, 0x60, 0xFF);
     private readonly bool[] _bankBlinking = new bool[ProjectData.BankCount];
 
     private static SolidColorBrush[] MakeBlinkBrushes(byte r, byte g, byte b)
@@ -2893,7 +2880,7 @@ public partial class MainWindow : Window
             bool blink = i != active && IsBankSounding(i);
             if (blink)
             {
-                var brush = (IsLoopBank(i) ? BrushBankBlinkLoop : BrushBankBlinkPlay)[level];
+                var brush = BrushBankBlinkPlay[level];
                 if (_bankButtons[i].BorderBrush != brush) _bankButtons[i].BorderBrush = brush;
                 if (!_bankBlinking[i]) { _bankBlinking[i] = true; _bankButtons[i].BorderThickness = new Thickness(2); }
             }
@@ -2915,11 +2902,10 @@ public partial class MainWindow : Window
             _bankButtons[i].Background = string.IsNullOrEmpty(bgColor)
                 ? BrushBankNormal
                 : new SolidColorBrush((Color)ColorConverter.ConvertFromString(bgColor));
-            // 選択中は太枠。ループプレイ中のバンクは紫（v2.1.3〜）、それ以外の選択中は黄色
-            bool looping = IsLoopBank(i);
+            // 選択中は黄色の太枠
             _bankBlinking[i] = false; // 表示していないバンクで鳴っていれば、次の UpdateBankBlink で点滅に戻る
-            _bankButtons[i].BorderBrush      = looping ? BrushBankBorderLoop : sel ? BrushBankBorderS : BrushBankBorderN;
-            _bankButtons[i].BorderThickness  = sel ? new Thickness(2.5) : looping ? new Thickness(2) : new Thickness(1.5);
+            _bankButtons[i].BorderBrush      = sel ? BrushBankBorderS : BrushBankBorderN;
+            _bankButtons[i].BorderThickness  = sel ? new Thickness(2.5) : new Thickness(1.5);
 
             // ボタン内 TextBlock と badge の色更新（常に白）
             if (_bankButtons[i].Content is Grid g)
@@ -3335,7 +3321,6 @@ public partial class MainWindow : Window
 
     private void RefreshBankLabel(int bankIdx)
     {
-        if (IsLoopBank(bankIdx)) UpdateLoopStatusLabel();
         if (_bankButtons[bankIdx].Content is Grid g && g.Children[0] is TextBlock tb)
             tb.Text = _project.Banks[bankIdx].BankLabel ?? $"Bank {BankNames[bankIdx]}";
     }

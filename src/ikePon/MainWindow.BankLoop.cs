@@ -1,4 +1,3 @@
-using System.Windows.Controls;
 using ikePon.Audio;
 using ikePon.Controller;
 using ikePon.Model;
@@ -7,55 +6,36 @@ using TapBehavior = ikePon.Model.TapBehavior;
 namespace ikePon;
 
 /// <summary>
-/// 連続再生（v2.1.3〜。v2.2.1 で「ループプレイ」から改名）。
-/// 停止中のパッドを右クリック「BGM連続再生」「MOV連続再生」「PIC連続再生」で、そのパッドから同じバンク内の
-/// 同じカテゴリのパッドだけを順に（左→右・上→下、4 段目の次は 1 段目）再生し続ける。ほかのカテゴリのパッドは飛ばす（SE は連続再生不可）。
-/// v2.2.1〜 バンク内のカテゴリの組み合わせは問わない。始めたカテゴリだけが回る（BGM を始めても PIC は回らない。逆も同じ）。
-/// 絵（MOV または PIC）と音（BGM）の連続再生はそれぞれ自分のバンクを持つ（Bank B の PIC と Bank C の BGM を同時に回せる）。
-/// ループ設定のパッドに来たら（そこから始めたときも）、連続再生をやめてそのパッドを普通にループ再生する（黄色枠）。インフォメーションに警告色で表示。
-/// 連続再生中に再生しているパッドは紫枠、連続再生中のバンクのボタンも紫枠。
+/// 「最後まで再生した後」＝「次の同じカテゴリを再生」（v2.3.1〜。v2.1.3〜v2.3.0 の右クリック「連続再生」を置き換え）。
+/// そのパッドが最後まで再生したら、同じバンクの同じカテゴリの次のパッド（左→右・上→下、16 番の次は 1 番）を出す。
+/// ほかのカテゴリ・ファイルなしのパッドは飛ばす。次のパッドも「次を再生」ならさらに続き、それ以外（停止・ループなど）ならそのパッドの設定どおりに終わる。
+/// 絵（MOV または PIC）と音（BGM）は別々に進む（PIC と BGM は同時に回せる。BGM と MOV は同時に鳴らさない）。SE は対象外。
+/// 枠の色は普通の再生と同じ黄色（v2.3.0 までの紫は廃止）。
 /// </summary>
 public partial class MainWindow
 {
-    private int  _loopBankMask;        // 前回描いたときのループ中のバンク（ビット）。変わったらバンクボタンを描き直す
-    private int  _loopVisualKey = -1;  // 絵のループ（MOV または PIC）で今出しているパッドのキー（-1 = 回っていない）
-    private int  _loopAudioKey  = -1;  // 音のループ（BGM）で今鳴らしているパッドのキー（-1 = 回っていない）
-    private bool _loopVisualIsMov;     // 絵のループが MOV なら true、PIC なら false
+    private int  _loopVisualKey = -1;  // 絵（MOV または PIC）で「次を再生」のパッドとして今出しているキー（-1 = なし）
+    private int  _loopAudioKey  = -1;  // 音（BGM）で「次を再生」のパッドとして今鳴らしているキー（-1 = なし）
+    private bool _loopVisualIsMov;     // 絵が MOV なら true、PIC なら false
 
     private enum LoopKind { Visual, Audio }
 
     private bool AnyLoop => _loopVisualKey >= 0 || _loopAudioKey >= 0;
 
-    /// <summary>そのバンクで絵・音どちらかのループが回っていれば true（バンクボタンを紫にする）。</summary>
-    private bool IsLoopBank(int bank) =>
-        (_loopVisualKey >= 0 && PlaybackController.BankOfKey(_loopVisualKey) == bank)
-        || (_loopAudioKey >= 0 && PlaybackController.BankOfKey(_loopAudioKey) == bank);
+    private static bool IsPlayNext(PadSettings? pad) =>
+        pad != null && pad.AfterPlayback == AfterPlaybackBehavior.PlayNext && pad.Category != AudioCategory.SE;
 
-    /// <summary>そのバンクで回っているループだけを終える（そのバンクのパッドの入れ替え・削除など）。</summary>
+    private static LoopKind KindOf(PadSettings pad) =>
+        pad.Category == AudioCategory.BGM ? LoopKind.Audio : LoopKind.Visual;
+
+    /// <summary>そのバンクで進んでいる「次を再生」だけを終える（そのバンクのパッドの入れ替え・削除など）。</summary>
     private void EndLoopInBank(int bank)
     {
         if (_loopVisualKey >= 0 && PlaybackController.BankOfKey(_loopVisualKey) == bank) _loopVisualKey = -1;
         if (_loopAudioKey  >= 0 && PlaybackController.BankOfKey(_loopAudioKey)  == bank) _loopAudioKey  = -1;
-        UpdateLoopBankState();
     }
 
-    /// <summary>ループプレイで今出しているパッドなら true（紫枠で表示する）。</summary>
     private bool IsLoopKey(int key) => key >= 0 && (key == _loopVisualKey || key == _loopAudioKey);
-
-    /// <summary>右クリックの「BGM連続再生」「MOV連続再生」「PIC連続再生」。SE はグレーアウト。</summary>
-    private MenuItem CreateLoopStartItem(int key)
-    {
-        var pad = PadAt(key);
-        bool se = pad == null || pad.Category == AudioCategory.SE;
-        var item = new MenuItem
-        {
-            // 文字列リソースは「{」で始められないため、カテゴリ名はコードで前に付ける
-            Header    = se ? L.S("Str_CM_ContinuousSuffix").Trim() : KindName(pad!) + L.S("Str_CM_ContinuousSuffix"),
-            IsEnabled = !se && !string.IsNullOrEmpty(pad!.FilePath)
-        };
-        item.Click += (_, _) => StartBankLoop(key);
-        return item;
-    }
 
     /// <summary>パッドにファイルがあり、使える状態か（未リンクは飛ばす。音声・動画は読み込み済みのものだけ）。</summary>
     private bool LoopPadUsable(int key)
@@ -82,75 +62,18 @@ public partial class MainWindow
         return -1;
     }
 
-    private static string KindName(PadSettings pad) => pad.Category switch
+    /// <summary>そのパッドが今出ているか（タップすると止める・一時停止する状態か）。</summary>
+    private bool IsPadShowing(int key)
     {
-        AudioCategory.Movie   => "MOV",
-        AudioCategory.Picture => "PIC",
-        _                     => "BGM"
-    };
-
-    /// <summary>そこで連続再生が事実上止まるパッドか（ループ再生・最終フレームで止める・再生終了位置が空欄の静止画）。</summary>
-    private static bool EndsLoopChain(PadSettings? pad) =>
-        pad == null
-        || pad.AfterPlayback is AfterPlaybackBehavior.Loop or AfterPlaybackBehavior.FreezeLastFrame
-        || (IsImageFile(pad.FilePath) && pad.EndPositionSec <= 0f);
-
-    private static bool IsLoopSetting(PadSettings pad) =>
-        pad.AfterPlayback == AfterPlaybackBehavior.Loop && !IsImageFile(pad.FilePath);
-
-    /// <summary>ループ設定のパッドで連続再生をやめ、普通のループ再生にしたことを知らせる。</summary>
-    private void NotifyLoopSuppressed(int key, PadSettings pad)
-    {
-        Logger.Log($"[Loop] key={key} is set to loop: end continuous play, normal loop");
-        SetInfo2Error(L.F("Str_Info_LoopSuppressed", KindName(pad))); // 設定と違う再生になるので警告色で知らせる（YES/NO は出さない）
+        if (IsImageFile(PadAt(key)?.FilePath)) return _imageDisplayingKey == key;
+        return StateAt(key) is PadPlayState.Playing or PadPlayState.Paused || _freezeLastFrameKey == key;
     }
 
-    // ------------------------------------------------------------------
-    // 開始・終了
-    // ------------------------------------------------------------------
-    private void StartBankLoop(int key)
+    /// <summary>出したパッドが「次を再生」なら、その種類の今のパッドにする。そうでなければその種類はそこで終わり。</summary>
+    private void FollowLoop(LoopKind kind, int key, PadSettings pad)
     {
-        int bank = PlaybackController.BankOfKey(key);
-        var pad  = PadAt(key);
-        if (pad == null || pad.Category == AudioCategory.SE || !LoopPadUsable(key)) return;
-
-        // 回っている連続再生のうち、新しく始めるものとぶつかるものだけ終える（再生中のパッドは普通の再生として続く）
-        //   BGM → 音の連続再生と MOV の連続再生（BGM と MOV は同時に鳴らさない）、PIC → 絵の連続再生、MOV → 両方
-        LoopKind kind;
-        if (pad.Category == AudioCategory.BGM)
-        {
-            kind = LoopKind.Audio;
-            _loopAudioKey = -1;
-            if (_loopVisualIsMov) _loopVisualKey = -1;
-        }
-        else
-        {
-            kind = LoopKind.Visual;
-            _loopVisualKey   = -1;
-            _loopVisualIsMov = pad.Category == AudioCategory.Movie;
-            if (_loopVisualIsMov) _loopAudioKey = -1;
-        }
-        Logger.Log($"[Loop] start bank={bank} key={key} kind={kind} cat={pad.Category}");
-
-        if (!EndsLoopChain(pad)) SetInfo2(L.F("Str_Info_LoopStarted", BankNames[bank], KindName(pad)));
-        StartLoopPad(kind, key); // ループ設定のパッドなら連続再生に入らず、普通のループ再生（黄色枠）とお知らせ
-        UpdateLoopBankState();
-    }
-
-    /// <summary>その種類の連続再生で次のパッドを出す。連続再生が事実上止まるパッドなら、出したうえでその種類の連続再生を終える。</summary>
-    private void StartLoopPad(LoopKind kind, int key)
-    {
-        SetLoopKey(kind, key);
-        if (key < 0) return;
-        var pad = PadAt(key)!;
-        Logger.Log($"[Loop] {kind} next key={key}");
-        TriggerPadWithMovie(key, fromLoop: true);
-        if (IsLoopSetting(pad)) NotifyLoopSuppressed(key, pad);
-        if (EndsLoopChain(pad))
-        {
-            Logger.Log($"[Loop] {kind} ends at key={key} (loop / freeze / image without end)");
-            SetLoopKey(kind, -1);
-        }
+        if (kind == LoopKind.Visual) _loopVisualIsMov = pad.Category == AudioCategory.Movie;
+        SetLoopKey(kind, IsPlayNext(pad) ? key : -1);
     }
 
     private void SetLoopKey(LoopKind kind, int key)
@@ -159,61 +82,32 @@ public partial class MainWindow
         else                         _loopAudioKey  = key;
     }
 
-    /// <summary>
-    /// BANK 見出しの右に、回っているループを表示する（なければ空）。
-    /// 同じバンクなら「↻ LOOP  Bank B（PIC・BGM）」、別々のバンクなら「↻ LOOP  Bank B（PIC）・Bank C（BGM）」。
-    /// </summary>
-    private void UpdateLoopStatusLabel()
-    {
-        string sep = L.S("Str_Info_LoopStatusSep");
-        string BankName(int b) => _project.Banks[b].BankLabel ?? $"Bank {BankNames[b]}";
-        // 文字列リソースは「{」で始めると XAML の読み込みで失敗するため、バンク名はコードで前に付ける
-        string Entry(int b, string kinds) => BankName(b) + L.F("Str_Info_LoopEntry", kinds);
-
-        int vb = _loopVisualKey >= 0 ? PlaybackController.BankOfKey(_loopVisualKey) : -1;
-        int ab = _loopAudioKey  >= 0 ? PlaybackController.BankOfKey(_loopAudioKey)  : -1;
-        string visual = _loopVisualIsMov ? "MOV" : "PIC";
-        var entries = new List<string>();
-        if (vb >= 0 && vb == ab) entries.Add(Entry(vb, visual + sep + "BGM"));
-        else
-        {
-            if (vb >= 0) entries.Add(Entry(vb, visual));
-            if (ab >= 0) entries.Add(Entry(ab, "BGM"));
-        }
-        string text = entries.Count > 0 ? L.F("Str_Info_LoopStatus", string.Join(sep, entries)) : "";
-        if (LoopStatusLabel.Text != text) LoopStatusLabel.Text = text;
-    }
-
-    /// <summary>ループの状態が変わったら、バンクボタンの紫枠と BANK 見出しの表示を更新する。</summary>
-    private void UpdateLoopBankState()
-    {
-        int mask = 0;
-        for (int b = 0; b < ProjectData.BankCount; b++)
-            if (IsLoopBank(b)) mask |= 1 << b;
-        UpdateLoopStatusLabel();
-        if (mask != _loopBankMask)
-        {
-            Logger.Log($"[Loop] banks 0x{_loopBankMask:X2} -> 0x{mask:X2}");
-            _loopBankMask = mask;
-            UpdateBankHighlight();
-        }
-    }
-
-    /// <summary>ループプレイを終える（ALL CUT / ALL FADE など）。再生中のパッドは止めない。</summary>
+    /// <summary>ALL CUT / ALL FADE など: 「次を再生」をすべて止める。再生中のパッドは止めない。</summary>
     private void EndBankLoop()
     {
         _loopVisualKey = -1;
         _loopAudioKey  = -1;
-        UpdateLoopBankState();
     }
 
-    /// <summary>そのパッドがループ中なら、その種類のループだけ終える（PIC と BGM のループは別々に動く）。</summary>
+    /// <summary>そのパッドが「次を再生」で進んでいるなら、その種類だけ終える（PIC と BGM は別々に動く）。</summary>
     private void EndLoopChainOf(int key)
     {
         if (key < 0) return;
         if (key == _loopVisualKey) _loopVisualKey = -1;
         if (key == _loopAudioKey)  _loopAudioKey  = -1;
-        UpdateLoopBankState();
+    }
+
+    /// <summary>再生中に「最後まで再生した後」を変えたとき: 「次を再生」にしたら今の再生から続ける、ほかにしたらそこで終える。</summary>
+    private void OnAfterPlaybackChangedForLoop(int key, PadSettings pad)
+    {
+        if (IsLoopKey(key))
+        {
+            if (!IsPlayNext(pad)) EndLoopChainOf(key);
+        }
+        else if (IsPlayNext(pad) && IsPadShowing(key))
+        {
+            FollowLoop(KindOf(pad), key, pad);
+        }
     }
 
     // ------------------------------------------------------------------
@@ -221,53 +115,37 @@ public partial class MainWindow
     // ------------------------------------------------------------------
     private void OnUserTriggerForLoop(int key, PadSettings? pad, bool fadeOut, bool stopImmediate)
     {
-        if (!AnyLoop) return;
-
-        // 連続再生中のパッド（紫）: 再生中タップと同じ。一時停止・再開なら連続再生は続け、止めるならその種類の連続再生を終える
-        if (IsLoopKey(key))
+        // 出ているパッドのタップ・フェードアウト・カットアウト: 一時停止・再開なら続け、止めるならその種類を終える
+        if (fadeOut || stopImmediate || IsPadShowing(key))
         {
-            bool pauseTap = !fadeOut && !stopImmediate
-                            && pad?.TapBehavior == TapBehavior.PauseResume && !IsImageFile(pad.FilePath)
-                            && StateAt(key) is PadPlayState.Playing or PadPlayState.Paused;
+            if (!IsLoopKey(key)) return;
+            var st = StateAt(key);
+            bool pauseTap = !fadeOut && !stopImmediate && !IsImageFile(pad?.FilePath)
+                            && st is PadPlayState.Playing or PadPlayState.Paused
+                            && (pad?.TapBehavior == TapBehavior.PauseResume
+                                || (_isPauseAllActive && st == PadPlayState.Paused)); // PAUSE 中の個別再開
             if (!pauseTap) EndLoopChainOf(key);
             return;
         }
 
-        if (pad == null || string.IsNullOrEmpty(pad.FilePath) || fadeOut || stopImmediate) return;
+        if (pad == null || string.IsNullOrEmpty(pad.FilePath)) return;
 
-        // 新しく出すパッド: そのループのバンクの同じ種類なら、そこへ飛んでループを続ける。
-        // それ以外は排他のルールどおり（BGM → 音のループ・MOV のループを終える、MOV → すべて終える、PIC → 絵のループを終える）
-        int  bank       = PlaybackController.BankOfKey(key);
-        bool inVisualBank = _loopVisualKey >= 0 && PlaybackController.BankOfKey(_loopVisualKey) == bank;
-        bool inAudioBank  = _loopAudioKey  >= 0 && PlaybackController.BankOfKey(_loopAudioKey)  == bank;
+        // 新しく出すパッド: 排他のルール（BGM → MOV を止める、MOV → BGM を止める）に合わせて、ぶつかる種類を終える
         switch (pad.Category)
         {
             case AudioCategory.BGM:
-                if (inAudioBank) { JumpLoop(LoopKind.Audio, key, pad); return; }
-                _loopAudioKey = -1;
                 if (_loopVisualIsMov) _loopVisualKey = -1;
                 break;
             case AudioCategory.Movie:
-                if (inVisualBank && _loopVisualIsMov) { JumpLoop(LoopKind.Visual, key, pad); return; }
-                _loopVisualKey = -1;
-                _loopAudioKey  = -1;
+                _loopAudioKey = -1;
                 break;
             case AudioCategory.Picture:
-                if (inVisualBank && !_loopVisualIsMov) { JumpLoop(LoopKind.Visual, key, pad); return; }
-                _loopVisualKey = -1;
                 break;
             default:
-                return; // SE はループと関係なく鳴らせる
+                return; // SE は関係なく鳴らせる
         }
-        UpdateLoopBankState();
-    }
-
-    private void JumpLoop(LoopKind kind, int key, PadSettings pad)
-    {
-        Logger.Log($"[Loop] {kind} jump to key={key}");
-        SetLoopKey(kind, EndsLoopChain(pad) ? -1 : key);
-        if (IsLoopSetting(pad)) NotifyLoopSuppressed(key, pad); // 連続再生は終わり、普通にループ再生する
-        UpdateLoopBankState();
+        FollowLoop(KindOf(pad), key, pad);
+        if (IsLoopKey(key)) Logger.Log($"[Loop] play next from key={key} cat={pad.Category}");
     }
 
     // ------------------------------------------------------------------
@@ -278,10 +156,19 @@ public partial class MainWindow
         if (!AnyLoop) return;
         TickVisualLoop();
         TickAudioLoop();
-        UpdateLoopBankState();
     }
 
-    /// <summary>絵の連続再生: 今のパッドが完全に消えたら（終了位置のフェードアウトが終わってから）次を出す。</summary>
+    /// <summary>次のパッドを出す（そのパッドも「次を再生」なら続け、そうでなければそこで終わり）。</summary>
+    private void StartLoopPad(LoopKind kind, int key)
+    {
+        if (key < 0) { SetLoopKey(kind, -1); return; }
+        var pad = PadAt(key)!;
+        FollowLoop(kind, key, pad);
+        Logger.Log($"[Loop] {kind} next key={key} continue={IsLoopKey(key)}");
+        TriggerPadWithMovie(key, fromLoop: true);
+    }
+
+    /// <summary>絵: 今のパッドが完全に消えたら（終了位置のフェードアウトが終わってから）次を出す。</summary>
     private void TickVisualLoop()
     {
         int v = _loopVisualKey;
@@ -299,7 +186,7 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// 音のループ: 今の BGM が終わったら次を鳴らす。
+    /// 音: 今の BGM が終わったら次を鳴らす。
     /// 今の BGM が終了位置でフェードアウトしていて次の BGM がフェードイン ON なら、フェードアウトが始まった時点で次を始める（クロスフェード）。
     /// </summary>
     private void TickAudioLoop()

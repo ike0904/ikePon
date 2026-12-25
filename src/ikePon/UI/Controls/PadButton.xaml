@@ -7,15 +7,22 @@
         <!-- テーマ描画によるフォーカス枠を除去するTextBox用スタイル -->
         <Style x:Key="NoBorderTextBox" TargetType="TextBox">
             <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <!-- 枠は入力中・マウスオーバー時だけ色を付ける（v2.3.1〜。普段は透明） -->
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="TextBox">
-                        <ScrollViewer x:Name="PART_ContentHost"
-                                      Padding="{TemplateBinding Padding}"
-                                      Background="Transparent"
-                                      Focusable="False"
-                                      HorizontalScrollBarVisibility="Hidden"
-                                      VerticalScrollBarVisibility="Hidden"/>
+                        <Border BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="2">
+                            <ScrollViewer x:Name="PART_ContentHost"
+                                          Padding="{TemplateBinding Padding}"
+                                          Background="Transparent"
+                                          Focusable="False"
+                                          HorizontalScrollBarVisibility="Hidden"
+                                          VerticalScrollBarVisibility="Hidden"/>
+                        </Border>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
@@ -60,8 +67,9 @@
                             <!-- カテゴリバッジ（タップでカテゴリ循環変更） -->
                             <Border x:Name="CategoryBadge"
                                     Background="#444"
+                                    BorderBrush="Transparent" BorderThickness="1"
                                     CornerRadius="2"
-                                    Padding="4,1"
+                                    Padding="3,0"
                                     MinWidth="36"
                                     Cursor="Arrow">
                                 <TextBlock x:Name="CategoryLabel"
@@ -75,8 +83,9 @@
                                  OFF = 再生中タップで停止（薄く表示。フェードアウトするかは ＞ で決まる）。SE は表示しない -->
                             <Border x:Name="TapBehaviorBadge"
                                     Background="#444"
+                                    BorderBrush="Transparent" BorderThickness="1"
                                     CornerRadius="2"
-                                    Padding="5,2"
+                                    Padding="4,1"
                                     Margin="4,0,0,0"
                                     Cursor="Arrow">
                                 <StackPanel x:Name="TapBehaviorMark" Orientation="Horizontal" Height="12"
@@ -102,7 +111,8 @@
                                  Width="52"
                                  MaxLength="4"
                                  TextAlignment="Center"
-                                 Padding="2,0"
+                                 Padding="1,0"
+                                 Margin="0,-1"
                                  Cursor="SizeNS"
                                  Visibility="Collapsed"
                                  Panel.ZIndex="2"/>
@@ -112,8 +122,9 @@
                         <!-- フェードインバッジ（＜ クレッシェンド。タップで ON/OFF。OFF は薄く表示） -->
                         <Border x:Name="FadeInBadge"
                                 Background="#444"
+                                BorderBrush="Transparent" BorderThickness="1"
                                 CornerRadius="2"
-                                Padding="4,1"
+                                Padding="3,0"
                                 Margin="0,0,4,0"
                                 Cursor="Arrow">
                             <Grid Width="10" Height="14">
@@ -127,8 +138,9 @@
                         <!-- フェードアウトバッジ（＞ デクレッシェンド。タップで ON/OFF。OFF は薄く表示、v2.1.2〜） -->
                         <Border x:Name="FadeOutBadge"
                                 Background="#444"
+                                BorderBrush="Transparent" BorderThickness="1"
                                 CornerRadius="2"
-                                Padding="4,1"
+                                Padding="3,0"
                                 Margin="0,0,4,0"
                                 Cursor="Arrow">
                             <Grid Width="10" Height="14">
@@ -142,8 +154,9 @@
                         <!-- 再生後アイコンバッジ（タップで循環変更） -->
                         <Border x:Name="AfterPlaybackBadge"
                                 Background="#444"
+                                BorderBrush="Transparent" BorderThickness="1"
                                 CornerRadius="2"
-                                Padding="4,1"
+                                Padding="3,0"
                                 Cursor="Arrow">
                             <Grid Width="14" Height="14">
                                 <!-- 停止アイコン（■） -->
@@ -163,6 +176,15 @@
                                            Text="&#xE8EE;"
                                            FontFamily="Segoe MDL2 Assets"
                                            FontSize="13"
+                                           Foreground="#AAAAAA"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center"
+                                           Visibility="Collapsed"/>
+                                <!-- 次の同じカテゴリを再生アイコン（Segoe MDL2 Assets Next ▶|、v2.3.1〜） -->
+                                <TextBlock x:Name="IconNext"
+                                           Text="&#xE893;"
+                                           FontFamily="Segoe MDL2 Assets"
+                                           FontSize="12"
                                            Foreground="#AAAAAA"
                                            HorizontalAlignment="Center"
                                            VerticalAlignment="Center"
@@ -228,7 +250,7 @@
                          Style="{StaticResource NoBorderTextBox}"
                          CaretBrush="White" SelectionBrush="#3A7FC1"
                          MaxLength="5" TextAlignment="Right"
-                         Padding="0" IsReadOnly="True"
+                         Padding="0" Margin="0,-1" IsReadOnly="True"
                          Cursor="SizeNS"/>
                 <TextBlock x:Name="TotalTimeLabel"
                            FontSize="12" FontWeight="Bold" FontFamily="Consolas"

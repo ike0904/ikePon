@@ -610,10 +610,6 @@
                         </Grid.RowDefinitions>
                         <TextBlock Grid.Row="0" Text="BANK" FontSize="12" Foreground="#AAAAAA"
                                    FontWeight="Bold" Margin="2,0,0,4"/>
-                        <!-- ループプレイ中の表示（v2.1.6〜。インフォメーションと被らないようここに出す） -->
-                        <TextBlock x:Name="LoopStatusLabel" Grid.Row="0" Text="" FontSize="12" Foreground="#B060FF"
-                                   FontWeight="Bold" Margin="0,0,4,4" HorizontalAlignment="Right"
-                                   TextTrimming="CharacterEllipsis"/>
                         <UniformGrid x:Name="BankGrid" Grid.Row="1" Rows="4" Columns="2"/>
                     </Grid>
                 </Border>

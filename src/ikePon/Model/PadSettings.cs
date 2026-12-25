@@ -17,6 +17,9 @@ public class PadSettings
     // 「そのまま終了」では終了位置でちょうど消えるように、タップでの停止ではその場からフェードアウトする
     public bool FadeOut { get; set; } = false;
 
+    /// <summary>終わり方が「そのまま終了」と同じか（そのまま終了・次の同じカテゴリを再生）。終了位置のフェードアウトもこのとき効く。</summary>
+    public bool StopsAtEnd => AfterPlayback is AfterPlaybackBehavior.Stop or AfterPlaybackBehavior.PlayNext;
+
     /// <summary>v2.1.1 以前の形式（終了時の挙動 = フェードアウト、再生中タップ = カットアウト）を現行形式に変換する。</summary>
     public void MigrateLegacyFade()
     {
@@ -117,7 +120,7 @@ public class PadSettings
             AfterPlayback = AfterPlaybackBehavior.FreezeLastFrame;
         if (AfterPlayback == AfterPlaybackBehavior.FreezeLastFrame && !isVideo)
             AfterPlayback = AfterPlaybackBehavior.Stop;
-        if (AfterPlayback == AfterPlaybackBehavior.Loop && Category == AudioCategory.SE)
+        if ((AfterPlayback is AfterPlaybackBehavior.Loop or AfterPlaybackBehavior.PlayNext) && Category == AudioCategory.SE)
             AfterPlayback = AfterPlaybackBehavior.Stop;
         if (TapBehavior == TapBehavior.PauseResume && (Category == AudioCategory.SE || IsImagePath(FilePath)))
             TapBehavior = TapBehavior.Stop;

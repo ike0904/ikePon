@@ -27,13 +27,14 @@ public partial class PadDetailDialog : Window
     public bool                ResultFadeIn            { get; private set; }
     public bool                ResultFadeOut           { get; private set; }
 
-    private const int AfterStop = 0, AfterFreeze = 1, AfterLoop = 2; // CbAfterPlayback の並び
+    private const int AfterStop = 0, AfterFreeze = 1, AfterLoop = 2, AfterNext = 3; // CbAfterPlayback の並び
     private const int TapStop = 0, TapPause = 1;                     // 「再生中タップで一時停止」OFF / ON
 
     private static int AfterIndexOf(AfterPlaybackBehavior after) => after switch
     {
         AfterPlaybackBehavior.FreezeLastFrame => AfterFreeze,
         AfterPlaybackBehavior.Loop            => AfterLoop,
+        AfterPlaybackBehavior.PlayNext        => AfterNext,
         _                                     => AfterStop
     };
 
@@ -208,8 +209,7 @@ public partial class PadDetailDialog : Window
         // 終了位置は静止画の表示時間として使う（空欄・0 なら出しっぱなし、v2.1.2〜）
         LblEndHint.Content   = L.S("Str_Dlg_Pad_EndHintImage");
 
-        CbAfterPlayback.IsEnabled = false;
-        CbAfterPlayback.Opacity   = 0.4;
+        // 静止画の「最後まで再生した後」は そのまま終了 / 次のPICを再生 だけ（次へ進むのは表示時間があるときだけ）
 
         CkTapPause.IsEnabled = false;
         if (TapIndex == TapPause)
@@ -310,6 +310,7 @@ public partial class PadDetailDialog : Window
         {
             AfterFreeze => AfterPlaybackBehavior.FreezeLastFrame,
             AfterLoop   => AfterPlaybackBehavior.Loop,
+            AfterNext   => AfterPlaybackBehavior.PlayNext,
             _           => AfterPlaybackBehavior.Stop
         };
         ResultFadeIn  = CkFadeIn.IsChecked == true;
@@ -358,9 +359,9 @@ public partial class PadDetailDialog : Window
         UpdateLoopStartState();
     }
 
-    /// <summary>終了位置でフェードアウトする設定か（「そのまま終了」かつフェードアウト ON）。</summary>
+    /// <summary>終了位置でフェードアウトする設定か（「そのまま終了」「次を再生」かつフェードアウト ON）。</summary>
     private bool EndFadeActive() =>
-        CkFadeOut.IsChecked == true && CbAfterPlayback.SelectedIndex == AfterStop && !IsImageFileSelected();
+        CkFadeOut.IsChecked == true && CbAfterPlayback.SelectedIndex is AfterStop or AfterNext && !IsImageFileSelected();
 
     // フェードアウト・フェードインを ON にした結果、「そのまま終了」でのフェードアウトが開始位置・フェードインと重なる場合は警告して OFF に戻す
     private void CkFadeIn_Checked(object sender, RoutedEventArgs e)
@@ -401,11 +402,17 @@ public partial class PadDetailDialog : Window
 
     private void UpdateAfterPlaybackItemStates()
     {
-        if (CbAfterFreeze == null || CbAfterLoop == null) return;
+        if (CbAfterFreeze == null || CbAfterLoop == null || CbAfterNext == null) return;
         var cat = SelectedCategory();
         bool picVideo = cat == AudioCategory.Picture && IsVideoFileSelected();
         CbAfterFreeze.IsEnabled = cat == AudioCategory.Movie || picVideo;
         CbAfterLoop.IsEnabled   = cat != AudioCategory.SE && (cat != AudioCategory.Picture || picVideo);
+        // 次の同じカテゴリを再生: SE は不可。表示時間（終了位置）が空欄の静止画は終わらないので不可
+        string kind = cat switch { AudioCategory.Movie => "MOV", AudioCategory.Picture => "PIC", AudioCategory.SE => "SE", _ => "BGM" };
+        CbAfterNext.Content   = L.F("Str_Dlg_Pad_AfterNext", kind);
+        CbAfterNext.IsEnabled = cat != AudioCategory.SE && !(IsImageFileSelected() && !ImageHasEndNow());
+        if (!CbAfterNext.IsEnabled && CbAfterPlayback.SelectedIndex == AfterNext)
+            CbAfterPlayback.SelectedIndex = AfterStop;
 
         // 開始位置＝終了位置の動画は「最終フレームで止める」固定（静止画として表示）
         bool still = IsStillFrameNow();
@@ -413,6 +420,7 @@ public partial class PadDetailDialog : Window
         if (still)
         {
             CbAfterLoop.IsEnabled = false;
+            CbAfterNext.IsEnabled = false;
             CbAfterPlayback.SelectedIndex = AfterFreeze;
             return;
         }
@@ -515,6 +523,7 @@ public partial class PadDetailDialog : Window
         if (string.IsNullOrWhiteSpace(tb.Text))
         {
             _savedTexts[tb] = "";
+            if (tb == TbEndPos) UpdateAfterPlaybackItemStates();
             return;
         }
 
@@ -531,6 +540,7 @@ public partial class PadDetailDialog : Window
             string text = secs > 0f ? SecsToTimestamp(secs) : "";
             _savedTexts[tb] = text;
             tb.Text = text;
+            UpdateAfterPlaybackItemStates(); // 表示時間が空欄なら「次のPICを再生」は選べない
             return;
         }
 
@@ -584,6 +594,11 @@ public partial class PadDetailDialog : Window
         var cat = SelectedCategory();
         return IsVideoFileSelected() && (cat == AudioCategory.Movie || cat == AudioCategory.Picture);
     }
+
+    /// <summary>静止画の表示時間（終了位置）が入っているか。</summary>
+    private bool ImageHasEndNow() =>
+        !string.IsNullOrWhiteSpace(TbEndPos.Text)
+        && TryParseTimestampLenient(ToHalfWidth(TbEndPos.Text), out float sec) && sec > 0f;
 
     /// <summary>入力中の開始位置＝終了位置か（動画のみ有効）。</summary>
     private bool IsStillFrameNow()
