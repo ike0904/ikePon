@@ -189,6 +189,8 @@
                                     BorderThickness="{TemplateBinding BorderThickness}"
                                     CornerRadius="3">
                                 <Grid>
+                                    <!-- マウスオーバーでうっすら明るく（v2.3.6〜） -->
+                                    <Border x:Name="Hover" Background="#18FFFFFF" CornerRadius="2" Visibility="Collapsed" IsHitTestVisible="False"/>
                                     <TextBlock Text="TALK" HorizontalAlignment="Center" VerticalAlignment="Center"
                                                Panel.ZIndex="1"/>
                                     <!-- 上部ボタン（ESC 等）と同じキー表示バッジ -->
@@ -203,6 +205,9 @@
                                 </Grid>
                             </Border>
                             <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Hover" Property="Visibility" Value="Visible"/>
+                                </Trigger>
                                 <Trigger Property="IsPressed" Value="True">
                                     <Setter TargetName="Bd" Property="Opacity" Value="0.8"/>
                                 </Trigger>

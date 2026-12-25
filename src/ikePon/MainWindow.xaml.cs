@@ -280,6 +280,7 @@ public partial class MainWindow : Window
 
             int captured = i;
             pad.CategoryTapped += (_, _) => CyclePadCategory(captured);
+            pad.HintChanged    += (_, hint) => ShowPadHint(hint);
             pad.AfterPlaybackChanged += (_, behavior) =>
             {
                 PushUndo();
@@ -522,6 +523,9 @@ public partial class MainWindow : Window
             BankGrid.Children.Add(_bankButtons[idx]);
     }
 
+    private static readonly SolidColorBrush BrushHoverOverlay = Frozen(Color.FromArgb(0x18, 0xFF, 0xFF, 0xFF));
+    private static readonly SolidColorBrush BrushPressOverlay = Frozen(Color.FromArgb(0x30, 0xFF, 0xFF, 0xFF));
+
     private Style CreateBankButtonStyle()
     {
         var style = new Style(typeof(Button));
@@ -538,8 +542,24 @@ public partial class MainWindow : Window
         var cp = new FrameworkElementFactory(typeof(ContentPresenter));
         cp.SetValue(ContentPresenter.HorizontalAlignmentProperty, HorizontalAlignment.Stretch);
         cp.SetValue(ContentPresenter.VerticalAlignmentProperty, VerticalAlignment.Stretch);
-        bd.AppendChild(cp);
+        // マウスオーバーでうっすら明るく（v2.3.6〜。背景は状態でコードが変えるので重ね板で）
+        var hover = new FrameworkElementFactory(typeof(Border));
+        hover.Name = "Hover";
+        hover.SetValue(Border.BackgroundProperty, BrushHoverOverlay);
+        hover.SetValue(Border.CornerRadiusProperty, new CornerRadius(3));
+        hover.SetValue(UIElement.VisibilityProperty, Visibility.Collapsed);
+        hover.SetValue(UIElement.IsHitTestVisibleProperty, false);
+        var grid = new FrameworkElementFactory(typeof(Grid));
+        grid.AppendChild(hover);
+        grid.AppendChild(cp);
+        bd.AppendChild(grid);
         tpl.VisualTree = bd;
+        var over = new Trigger { Property = UIElement.IsMouseOverProperty, Value = true };
+        over.Setters.Add(new Setter(UIElement.VisibilityProperty, Visibility.Visible, "Hover"));
+        tpl.Triggers.Add(over);
+        var press = new Trigger { Property = System.Windows.Controls.Primitives.ButtonBase.IsPressedProperty, Value = true };
+        press.Setters.Add(new Setter(Border.BackgroundProperty, BrushPressOverlay, "Hover"));
+        tpl.Triggers.Add(press);
         style.Setters.Add(new Setter(Control.BackgroundProperty, BrushBankNormal));
         style.Setters.Add(new Setter(Control.BorderBrushProperty, BrushBankBorderN));
         style.Setters.Add(new Setter(Control.BorderThicknessProperty, new Thickness(1.5)));
@@ -2406,6 +2426,23 @@ public partial class MainWindow : Window
     // MIDI モニター（LOCK の左に受信内容を 5 秒表示）
     // ------------------------------------------------------------------
     private System.Windows.Threading.DispatcherTimer? _midiMonitorTimer;
+    private bool _padHintShown;
+
+    /// <summary>パッドの小ボタンにマウスオーバー中はその説明を MIDI モニターの場所に出す（v2.3.6〜。離れたら消す）。</summary>
+    private void ShowPadHint(string? hint)
+    {
+        if (hint != null)
+        {
+            _midiMonitorTimer?.Stop();
+            MidiMonitor.Text = hint;
+            _padHintShown = true;
+        }
+        else if (_padHintShown)
+        {
+            MidiMonitor.Text = "";
+            _padHintShown = false;
+        }
+    }
 
     private void ShowMidiMonitor(string source, string? func, int faderIndex)
     {
@@ -2413,6 +2450,7 @@ public partial class MainWindow : Window
         if (faderIndex >= 0 && !_ccPickedUp[faderIndex])
             text += L.F("Str_Midi_PickupWait", (int)Math.Round(_faders[faderIndex].Value * 100.0));
         MidiMonitor.Text = text;
+        _padHintShown = false;
 
         if (_midiMonitorTimer == null)
         {

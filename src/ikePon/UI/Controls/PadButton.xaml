@@ -274,6 +274,9 @@
                            FontFamily="Consolas"
                            Foreground="#AAAAAA"/>
             </Border>
+            <!-- マウスオーバーでパッド全体をうっすら明るく（v2.3.6〜） -->
+            <Border x:Name="HoverOverlay" Grid.RowSpan="3" Background="#18FFFFFF" CornerRadius="3"
+                    Visibility="Collapsed" IsHitTestVisible="False"/>
         </Grid>
     </Border>
 </UserControl>

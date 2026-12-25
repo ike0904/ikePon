@@ -398,6 +398,8 @@
                                         <Border x:Name="FullBd" Background="#0E3A0E"
                                                 BorderBrush="#2A7A2A" BorderThickness="2" CornerRadius="6">
                                             <Grid>
+                                                <!-- マウスオーバーでうっすら明るく（背景はコードで ON/OFF を描くので重ね板で。v2.3.6〜） -->
+                                                <Border x:Name="Hover" Background="#18FFFFFF" CornerRadius="4" Visibility="Collapsed" IsHitTestVisible="False"/>
                                                 <TextBlock x:Name="FullText"
                                                            Text="FULL SCR"
                                                            FontSize="14" FontWeight="Bold"
@@ -418,10 +420,10 @@
                                         </Border>
                                         <ControlTemplate.Triggers>
                                             <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="FullBd" Property="Background" Value="#1A5C1A"/>
+                                                <Setter TargetName="Hover" Property="Visibility" Value="Visible"/>
                                             </Trigger>
                                             <Trigger Property="IsPressed" Value="True">
-                                                <Setter TargetName="FullBd" Property="Background" Value="#226622"/>
+                                                <Setter TargetName="Hover" Property="Background" Value="#30FFFFFF"/>
                                             </Trigger>
                                         </ControlTemplate.Triggers>
                                     </ControlTemplate>
@@ -447,6 +449,8 @@
                                         <Border x:Name="DispBd" Background="#0E3A0E"
                                                 BorderBrush="#2A7A2A" BorderThickness="2" CornerRadius="6">
                                             <Grid>
+                                                <!-- マウスオーバーでうっすら明るく（背景はコードで ON/OFF を描くので重ね板で。v2.3.6〜） -->
+                                                <Border x:Name="Hover" Background="#18FFFFFF" CornerRadius="4" Visibility="Collapsed" IsHitTestVisible="False"/>
                                                 <TextBlock x:Name="DispText"
                                                            Text="DISPLAY"
                                                            FontSize="14" FontWeight="Bold"
@@ -467,10 +471,10 @@
                                         </Border>
                                         <ControlTemplate.Triggers>
                                             <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="DispBd" Property="Background" Value="#1A5C1A"/>
+                                                <Setter TargetName="Hover" Property="Visibility" Value="Visible"/>
                                             </Trigger>
                                             <Trigger Property="IsPressed" Value="True">
-                                                <Setter TargetName="DispBd" Property="Background" Value="#226622"/>
+                                                <Setter TargetName="Hover" Property="Background" Value="#30FFFFFF"/>
                                             </Trigger>
                                         </ControlTemplate.Triggers>
                                     </ControlTemplate>
