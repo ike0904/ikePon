@@ -118,6 +118,12 @@
     <sys:String x:Key="Str_Info_FileLoaded">Pad {0}: {1} を読み込みました</sys:String>
     <sys:String x:Key="Str_Info_FileLoading">Pad {0}: {1} を読み込み中...</sys:String>
     <sys:String x:Key="Str_Info_SwapPads">パッド {0} と {1} を入れ替えました</sys:String>
+    <sys:String x:Key="Str_Info_InsertPad">パッド {0} をパッド {1} に挿入しました</sys:String>
+    <sys:String x:Key="Str_Info_OverwritePad">パッド {0} でパッド {1} を上書きしました</sys:String>
+    <sys:String x:Key="Str_Info_PadMoveBusy">再生中のパッドは挿入・上書きで動かせません</sys:String>
+    <sys:String x:Key="Str_CM_Insert">挿入</sys:String>
+    <sys:String x:Key="Str_CM_Swap">入れ替え</sys:String>
+    <sys:String x:Key="Str_CM_Overwrite">上書き</sys:String>
     <sys:String x:Key="Str_Info_SwapBanks">Bank {0} と Bank {1} を入れ替えました</sys:String>
     <sys:String x:Key="Str_Info_BankSwitched">Bank {0} に切り替えました</sys:String>
     <sys:String x:Key="Str_Info_BankPasted">Bank {0} に設定をペーストしました。</sys:String>
