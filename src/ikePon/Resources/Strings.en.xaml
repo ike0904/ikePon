@@ -118,6 +118,12 @@
     <sys:String x:Key="Str_Info_FileLoaded">Pad {0}: {1} loaded</sys:String>
     <sys:String x:Key="Str_Info_FileLoading">Pad {0}: Loading {1}...</sys:String>
     <sys:String x:Key="Str_Info_SwapPads">Swapped Pads {0} and {1}</sys:String>
+    <sys:String x:Key="Str_Info_InsertPad">Inserted Pad {0} at Pad {1}</sys:String>
+    <sys:String x:Key="Str_Info_OverwritePad">Overwrote Pad {1} with Pad {0}</sys:String>
+    <sys:String x:Key="Str_Info_PadMoveBusy">Playing pads cannot be moved by insert or overwrite</sys:String>
+    <sys:String x:Key="Str_CM_Insert">Insert</sys:String>
+    <sys:String x:Key="Str_CM_Swap">Swap</sys:String>
+    <sys:String x:Key="Str_CM_Overwrite">Overwrite</sys:String>
     <sys:String x:Key="Str_Info_SwapBanks">Swapped Banks {0} and {1}</sys:String>
     <sys:String x:Key="Str_Info_BankSwitched">Switched to Bank {0}</sys:String>
     <sys:String x:Key="Str_Info_BankPasted">Pasted settings to Bank {0}.</sys:String>

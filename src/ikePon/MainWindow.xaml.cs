@@ -398,8 +398,9 @@ public partial class MainWindow : Window
             {
                 if (e.Data.GetData("PadDrop") is int srcIdx)
                 {
+                    // v2.3.1〜 ドロップしたら 挿入 / 入れ替え / 上書き / キャンセル を選ぶ（D&D が終わってから開く）
                     if (srcIdx != captured)
-                        SwapPads(srcIdx, captured);
+                        Dispatcher.BeginInvoke(() => ShowPadDropMenu(srcIdx, captured));
                     e.Handled = true;
                 }
                 else if (pad.CanEdit)
@@ -1982,10 +1983,10 @@ public partial class MainWindow : Window
         MarkDirty();
     }
 
-    private void ClearPad(int padIndex)
+    private void ClearPad(int padIndex, bool pushUndo = true)
     {
         if (_project == null) return;
-        PushUndo();
+        if (pushUndo) PushUndo();
         var pad = _project.Banks[_playback.ActiveBank].Pads[padIndex];
         _missingPads[_playback.ActiveBank, padIndex] = false;
         _engine.GetSource(_playback.ActiveBank, padIndex).Unload();
@@ -2456,12 +2457,51 @@ public partial class MainWindow : Window
     // ------------------------------------------------------------------
     // パッド / バンク 入れ替え（D&D）
     // ------------------------------------------------------------------
+    /// <summary>パッドをドロップしたときのメニュー（v2.3.1〜）。上から 挿入 / 入れ替え / 上書き / キャンセル。</summary>
+    private void ShowPadDropMenu(int srcIdx, int dstIdx)
+    {
+        var cm = new ContextMenu();
+        MenuItem Item(string key, Action? act)
+        {
+            var mi = new MenuItem { Header = L.S(key) };
+            if (act != null) mi.Click += (_, _) => act();
+            cm.Items.Add(mi);
+            return mi;
+        }
+        Item("Str_CM_Insert",    () => InsertPad(srcIdx, dstIdx));
+        Item("Str_CM_Swap",      () => SwapPads(srcIdx, dstIdx));
+        Item("Str_CM_Overwrite", () => OverwritePad(srcIdx, dstIdx));
+        cm.Items.Add(new Separator());
+        Item("Str_Btn_Cancel",   null);
+        cm.Closed += (_, _) => Dispatcher.BeginInvoke(Keyboard.ClearFocus);
+        cm.Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint;
+        cm.IsOpen = true;
+    }
+
+    /// <summary>表示中のバンクのそのパッドが鳴っている・映っているか（挿入・上書きで動かさない）。</summary>
+    private bool IsPadBusy(int padIdx)
+    {
+        int key = ViewKey(padIdx);
+        if (StateAt(key) != PadPlayState.Idle) return true;
+        foreach (int k in new[] { _imageDisplayingKey, _imageFadingKey, _freezeLastFrameKey, _pendingAudioKey, _videoLoopingKey })
+            if (k == key) return true;
+        return false;
+    }
+
     private void SwapPads(int srcIdx, int dstIdx)
     {
         if (srcIdx == dstIdx) return;
         PushUndo();
+        EndLoopInBank(_playback.ActiveBank); // 「次を再生」の並びが変わる
+        SwapPadsCore(srcIdx, dstIdx);
+        SetInfo2(L.F("Str_Info_SwapPads", srcIdx + 1, dstIdx + 1));
+        MarkDirty();
+    }
+
+    private void SwapPadsCore(int srcIdx, int dstIdx)
+    {
+        if (srcIdx == dstIdx) return;
         int bankIdx = _playback.ActiveBank;
-        EndLoopInBank(bankIdx); // ループ中のバンクの並びが変わる
         var bank = _project.Banks[bankIdx];
 
         (bank.Pads[srcIdx], bank.Pads[dstIdx]) = (bank.Pads[dstIdx], bank.Pads[srcIdx]);
@@ -2471,7 +2511,47 @@ public partial class MainWindow : Window
         _engine.SetPadCategory(bankIdx, srcIdx, bank.Pads[srcIdx].Category);
         _engine.SetPadCategory(bankIdx, dstIdx, bank.Pads[dstIdx].Category);
         _engine.SwapSources(bankIdx, srcIdx, dstIdx);
-        SetInfo2(L.F("Str_Info_SwapPads", srcIdx + 1, dstIdx + 1));
+    }
+
+    /// <summary>
+    /// 挿入（v2.3.1〜）: ドラッグしたパッドを dstIdx へ移し、dstIdx から右のパッドを 1 つずつ右へずらす。
+    /// ずらしは段を越え、16 番の次は 1 番へ回る。何も入っていないパッド（移したあとの元の場所を含む）に来たらそこで止まる。
+    /// </summary>
+    private void InsertPad(int srcIdx, int dstIdx)
+    {
+        if (srcIdx == dstIdx) return;
+        var pads = _project.Banks[_playback.ActiveBank].Pads;
+        // ずらす範囲: dstIdx から右へ、空きパッドか元の場所まで
+        var chain = new List<int>();
+        for (int i = 0; i < BankData.PadCount; i++)
+        {
+            int idx = (dstIdx + i) % BankData.PadCount;
+            chain.Add(idx);
+            if (idx == srcIdx || string.IsNullOrEmpty(pads[idx].FilePath)) break;
+        }
+        if (IsPadBusy(srcIdx) || chain.Any(IsPadBusy)) { SetInfo2Warning(L.S("Str_Info_PadMoveBusy")); return; }
+
+        PushUndo();
+        EndLoopInBank(_playback.ActiveBank);
+        // 元の場所を作業場所にして順に入れ替える: 元 → dst、dst → dst+1、…、最後の空きパッドが元の場所へ
+        foreach (int idx in chain)
+            if (idx != srcIdx) SwapPadsCore(srcIdx, idx);
+        Logger.Log($"[MW] Insert pad {srcIdx + 1} -> {dstIdx + 1} (shift {string.Join(",", chain.Select(i => i + 1))})");
+        SetInfo2(L.F("Str_Info_InsertPad", srcIdx + 1, dstIdx + 1));
+        MarkDirty();
+    }
+
+    /// <summary>上書き（v2.3.1〜）: ドラッグしたパッドを dstIdx へ移す。dstIdx にあった設定は消え、元の場所は空になる。</summary>
+    private void OverwritePad(int srcIdx, int dstIdx)
+    {
+        if (srcIdx == dstIdx) return;
+        if (IsPadBusy(srcIdx) || IsPadBusy(dstIdx)) { SetInfo2Warning(L.S("Str_Info_PadMoveBusy")); return; }
+        PushUndo();
+        EndLoopInBank(_playback.ActiveBank);
+        SwapPadsCore(srcIdx, dstIdx);
+        ClearPad(srcIdx, pushUndo: false);
+        Logger.Log($"[MW] Overwrite pad {dstIdx + 1} with pad {srcIdx + 1}");
+        SetInfo2(L.F("Str_Info_OverwritePad", srcIdx + 1, dstIdx + 1));
         MarkDirty();
     }
 
@@ -2844,22 +2924,10 @@ public partial class MainWindow : Window
     // ------------------------------------------------------------------
     // バンクハイライト更新
     // ------------------------------------------------------------------
-    // 表示していないバンクで鳴っているときのバンクボタンの点滅（v2.1.4〜）。黄色 = 再生中、紫 = ループプレイ中。
-    // 一時停止中のパッドと同じく 1 秒周期でじんわり点滅する。毎フレーム新しいブラシを作らないよう 16 段階で使い回す
-    private const int BankBlinkSteps = 16;
-    private static readonly SolidColorBrush[] BrushBankBlinkPlay = MakeBlinkBrushes(0xFF, 0xD7, 0x00);
+    // 表示していないバンクで鳴っているときのバンクボタンの枠（v2.1.4〜 黄色の点滅、v2.3.1〜 薄い黄色で点灯）。
+    // 選択中のバンク（黄色の太枠）と見分けやすくする
+    private static readonly SolidColorBrush BrushBankBorderSounding = Frozen(Color.FromRgb(0x9A, 0x88, 0x30));
     private readonly bool[] _bankBlinking = new bool[ProjectData.BankCount];
-
-    private static SolidColorBrush[] MakeBlinkBrushes(byte r, byte g, byte b)
-    {
-        var res = new SolidColorBrush[BankBlinkSteps];
-        for (int i = 0; i < BankBlinkSteps; i++)
-        {
-            float t = i / (float)(BankBlinkSteps - 1);
-            res[i] = Frozen(Color.FromRgb((byte)(0x55 + (r - 0x55) * t), (byte)(0x55 + (g - 0x55) * t), (byte)(0x55 + (b - 0x55) * t)));
-        }
-        return res;
-    }
 
     /// <summary>そのバンクのパッドが鳴っている・映っているか（再生中・一時停止中・フェードアウト中・静止画表示中・最終フレーム静止中など）。</summary>
     private bool IsBankSounding(int bank)
@@ -2873,14 +2941,12 @@ public partial class MainWindow : Window
     private void UpdateBankBlink()
     {
         int active = _playback.ActiveBank;
-        float phase = (float)(Environment.TickCount64 % 1000) / 1000f;
-        int level = (int)Math.Round((0.5 - 0.5 * Math.Cos(2 * Math.PI * phase)) * (BankBlinkSteps - 1));
         for (int i = 0; i < ProjectData.BankCount; i++)
         {
             bool blink = i != active && IsBankSounding(i);
             if (blink)
             {
-                var brush = BrushBankBlinkPlay[level];
+                var brush = BrushBankBorderSounding;
                 if (_bankButtons[i].BorderBrush != brush) _bankButtons[i].BorderBrush = brush;
                 if (!_bankBlinking[i]) { _bankBlinking[i] = true; _bankButtons[i].BorderThickness = new Thickness(2); }
             }
