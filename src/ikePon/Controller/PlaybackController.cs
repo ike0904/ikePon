@@ -77,6 +77,39 @@ public sealed class PlaybackController
         });
     }
 
+    /// <summary>
+    /// Undo / Redo の前に呼ぶ（v2.3.3〜）: 読み込み済みの音声ソースを、復元するプロジェクトで同じファイルを持つパッドの位置へ移す。
+    /// パッドの並べ替え（挿入・入れ替え・バンク入れ替えなど）を戻しても、SetProject でファイルを読み直さずに済む。
+    /// </summary>
+    public void ReuseLoadedSources(ProjectData restored)
+    {
+        ++_loadGeneration; // 裏で読んでいる残りのバンクを打ち切る（このあと SetProject で読み直しを始める）
+        lock (_loadLock)
+        {
+            string? Want(int b, int p) => restored.Banks[b].Pads[p].FilePath is { Length: > 0 } f ? f : null;
+            int moved = 0;
+            for (int b = 0; b < ProjectData.BankCount; b++)
+            for (int p = 0; p < BankData.PadCount; p++)
+            {
+                string? want = Want(b, p);
+                if (want == null || _engine.GetSource(b, p).FilePath == want) continue;
+                // そのファイルを読み込み済みで、その場所では使わないソースを探して持ってくる
+                for (int b2 = 0; b2 < ProjectData.BankCount; b2++)
+                for (int q = 0; q < BankData.PadCount; q++)
+                {
+                    if (b2 == b && q == p) continue;
+                    string? have = _engine.GetSource(b2, q).FilePath;
+                    if (have != want || Want(b2, q) == have) continue;
+                    _engine.SwapSourcesAt(b, p, b2, q);
+                    moved++;
+                    goto next;
+                }
+                next:;
+            }
+            Logger.Log($"[Load] reuse loaded sources for undo/redo: moved={moved}");
+        }
+    }
+
     private void UpdateBankCategories(int bankIndex)
     {
         var bank = _project!.Banks[bankIndex];
@@ -153,8 +186,11 @@ public sealed class PlaybackController
                 }
 
                 if (src.FilePath != pad.FilePath)
+                {
+                    Logger.Log($"[Load] bank={bankIndex} pad={p} load {System.IO.Path.GetFileName(pad.FilePath)}");
                     src.Load(pad.FilePath, _settings.PreloadThresholdSeconds,
                         _gainDb.GetGain(pad.FilePath), pad.PadGain);
+                }
             }
         }
     }

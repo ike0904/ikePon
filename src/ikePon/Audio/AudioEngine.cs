@@ -245,6 +245,12 @@ public sealed class AudioEngine : ISampleProvider, IDisposable
             (_sources[bankIdx, padB], _sources[bankIdx, padA]);
     }
 
+    // 任意の 2 スロット（別バンク可）のオーディオソース参照を入れ替える（再ロード不要。Undo / Redo で使う）
+    public void SwapSourcesAt(int bankA, int padA, int bankB, int padB)
+    {
+        (_sources[bankA, padA], _sources[bankB, padB]) = (_sources[bankB, padB], _sources[bankA, padA]);
+    }
+
     // 2バンク間の全ソース参照を入れ替える（再ロード不要）
     public void SwapBankSources(int bankA, int bankB)
     {
