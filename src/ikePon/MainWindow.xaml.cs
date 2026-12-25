@@ -2653,22 +2653,28 @@ public partial class MainWindow : Window
     // MIDI モニター（LOCK の左に受信内容を 5 秒表示）
     // ------------------------------------------------------------------
     private System.Windows.Threading.DispatcherTimer? _midiMonitorTimer;
-    private bool _padHintShown;
+    private string? _padHint; // マウスが乗っている小ボタンの説明（なければ null）
+    private static readonly SolidColorBrush BrushMidiText = Frozen(Color.FromRgb(0x8F, 0xB8, 0xE0)); // MIDI 受信（XAML の初期色と同じ）
+    private static readonly SolidColorBrush BrushHintText = Frozen(Colors.White);                    // パッドの小ボタンの説明
 
-    /// <summary>パッドの小ボタンにマウスオーバー中はその説明を MIDI モニターの場所に出す（v2.3.6〜。離れたら消す）。</summary>
+    /// <summary>MIDI の表示中（受信から 5 秒）か。</summary>
+    private bool IsMidiMonitorShowing => _midiMonitorTimer?.IsEnabled == true;
+
+    /// <summary>
+    /// パッドの小ボタンにマウスオーバー中はその説明を MIDI モニターの場所に白で出す（v2.3.6〜。離れたら消す）。
+    /// MIDI の表示中（受信から 5 秒）は MIDI を優先し、終わったときにまだ乗っていれば説明に戻す（v2.3.10〜）。
+    /// </summary>
     private void ShowPadHint(string? hint)
     {
-        if (hint != null)
-        {
-            _midiMonitorTimer?.Stop();
-            MidiMonitor.Text = hint;
-            _padHintShown = true;
-        }
-        else if (_padHintShown)
-        {
-            MidiMonitor.Text = "";
-            _padHintShown = false;
-        }
+        _padHint = hint;
+        if (IsMidiMonitorShowing) return;
+        RenderPadHint();
+    }
+
+    private void RenderPadHint()
+    {
+        MidiMonitor.Foreground = BrushHintText;
+        MidiMonitor.Text = _padHint ?? "";
     }
 
     private void ShowMidiMonitor(string source, string? func, int faderIndex)
@@ -2676,13 +2682,13 @@ public partial class MainWindow : Window
         string text = $"MIDI {source} → {func ?? L.S("Str_Midi_Unassigned")}";
         if (faderIndex >= 0 && !_ccPickedUp[faderIndex])
             text += L.F("Str_Midi_PickupWait", (int)Math.Round(_faders[faderIndex].Value * 100.0));
+        MidiMonitor.Foreground = BrushMidiText;
         MidiMonitor.Text = text;
-        _padHintShown = false;
 
         if (_midiMonitorTimer == null)
         {
             _midiMonitorTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
-            _midiMonitorTimer.Tick += (_, _) => { _midiMonitorTimer!.Stop(); MidiMonitor.Text = ""; };
+            _midiMonitorTimer.Tick += (_, _) => { _midiMonitorTimer!.Stop(); RenderPadHint(); }; // 乗っていれば説明に戻す
         }
         _midiMonitorTimer.Stop();   // 受信のたびに 5 秒をリセット
         _midiMonitorTimer.Start();
