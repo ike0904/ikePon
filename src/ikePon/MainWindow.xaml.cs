@@ -2197,6 +2197,7 @@ public partial class MainWindow : Window
         var restored = System.Text.Json.JsonSerializer.Deserialize<ProjectData>(json);
         if (restored == null) return;
         int activeBankBefore = _project.ActiveBankIndex;
+        _playback.ReuseLoadedSources(restored); // 並べ替えを戻すだけならファイルを読み直さない（v2.3.3〜）
         _project = restored;
         _project.ActiveBankIndex = activeBankBefore;
         _projectDirty = true;
@@ -2478,6 +2479,36 @@ public partial class MainWindow : Window
         cm.IsOpen = true;
     }
 
+    /// <summary>
+    /// 入れ替え・挿入・上書きで動いたパッドを、元の位置から新しい位置へ滑らせて見せる（v2.3.3〜）。
+    /// 中身を先に描き直してから、新しい位置のボタンを元の位置へずらして表示し、0.3 秒で戻す。
+    /// </summary>
+    private void AnimatePadMoves(IEnumerable<(int from, int to)> moves)
+    {
+        UiTimer_Tick(null, EventArgs.Empty); // 次のタイマーを待たずにパッドの中身を描き直す
+        var dur  = TimeSpan.FromMilliseconds(300);
+        var ease = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut };
+        foreach (var (from, to) in moves)
+        {
+            if (from == to) continue;
+            var btn = _padButtons[to];
+            var off = _padButtons[from].TranslatePoint(new Point(0, 0), btn);
+            var tt  = new TranslateTransform(off.X, off.Y);
+            btn.RenderTransform = tt;
+            Panel.SetZIndex(btn, 1); // ほかのパッドの上を通る
+            var ax = new System.Windows.Media.Animation.DoubleAnimation(off.X, 0, dur) { EasingFunction = ease };
+            var ay = new System.Windows.Media.Animation.DoubleAnimation(off.Y, 0, dur) { EasingFunction = ease };
+            ay.Completed += (_, _) =>
+            {
+                if (btn.RenderTransform != tt) return; // 途中で次の移動が始まった
+                btn.RenderTransform = Transform.Identity;
+                Panel.SetZIndex(btn, 0);
+            };
+            tt.BeginAnimation(TranslateTransform.XProperty, ax);
+            tt.BeginAnimation(TranslateTransform.YProperty, ay);
+        }
+    }
+
     /// <summary>表示中のバンクのそのパッドが鳴っている・映っているか（挿入・上書きで動かさない）。</summary>
     private bool IsPadBusy(int padIdx)
     {
@@ -2494,6 +2525,7 @@ public partial class MainWindow : Window
         PushUndo();
         EndLoopInBank(_playback.ActiveBank); // 「次を再生」の並びが変わる
         SwapPadsCore(srcIdx, dstIdx);
+        AnimatePadMoves([(srcIdx, dstIdx), (dstIdx, srcIdx)]);
         SetInfo2(L.F("Str_Info_SwapPads", srcIdx + 1, dstIdx + 1));
         MarkDirty();
     }
@@ -2536,6 +2568,10 @@ public partial class MainWindow : Window
         // 元の場所を作業場所にして順に入れ替える: 元 → dst、dst → dst+1、…、最後の空きパッドが元の場所へ
         foreach (int idx in chain)
             if (idx != srcIdx) SwapPadsCore(srcIdx, idx);
+        // ドラッグしたパッド: 元 → dst、ずらしたパッド: 1 つ右へ（最後の空きパッドが元の場所へ飛ぶのは動かさない）
+        var moves = new List<(int from, int to)> { (srcIdx, dstIdx) };
+        for (int i = 0; i + 1 < chain.Count; i++) moves.Add((chain[i], chain[i + 1]));
+        AnimatePadMoves(moves);
         Logger.Log($"[MW] Insert pad {srcIdx + 1} -> {dstIdx + 1} (shift {string.Join(",", chain.Select(i => i + 1))})");
         SetInfo2(L.F("Str_Info_InsertPad", srcIdx + 1, dstIdx + 1));
         MarkDirty();
@@ -2550,6 +2586,7 @@ public partial class MainWindow : Window
         EndLoopInBank(_playback.ActiveBank);
         SwapPadsCore(srcIdx, dstIdx);
         ClearPad(srcIdx, pushUndo: false);
+        AnimatePadMoves([(srcIdx, dstIdx)]);
         Logger.Log($"[MW] Overwrite pad {dstIdx + 1} with pad {srcIdx + 1}");
         SetInfo2(L.F("Str_Info_OverwritePad", srcIdx + 1, dstIdx + 1));
         MarkDirty();
