@@ -509,7 +509,7 @@ public partial class MainWindow : Window
                 }
                 else if (!_isLocked && DroppedFolder(e) is { } folder)
                 {
-                    FillBankFromFolder(captured, folder, renameBank: true);
+                    FillBankFromFolder(captured, folder, renameBank: true, startPad: 0);
                     e.Handled = true;
                 }
             };
@@ -2008,7 +2008,7 @@ public partial class MainWindow : Window
         pad.LoopStartSec       = -1f;
         pad.FadeIn             = false;
         pad.FadeOut            = false;
-        pad.Category           = padIndex < 8 ? AudioCategory.BGM : AudioCategory.SE;
+        pad.Category           = AudioCategory.BGM; // 空きパッドは全部 BGM（v2.3.5〜）
         _engine.SetPadCategory(_playback.ActiveBank, padIndex, pad.Category);
         MarkDirty();
     }
@@ -2088,7 +2088,7 @@ public partial class MainWindow : Window
         if (e.Data.GetData(DataFormats.FileDrop) is not string[] files) return;
         if (DroppedFolder(e) is { } folder)
         {
-            FillBankFromFolder(_playback.ActiveBank, folder, renameBank: false);
+            FillBankFromFolder(_playback.ActiveBank, folder, renameBank: false, startPad: padIndex);
             e.Handled = true;
             return;
         }
@@ -2106,10 +2106,11 @@ public partial class MainWindow : Window
     [DllImport("shlwapi.dll", CharSet = CharSet.Unicode)] private static extern int StrCmpLogicalW(string a, string b);
 
     /// <summary>
-    /// フォルダの中のファイル（サブフォルダは見ない）を、バンクの空いているパッドへ左上から順に入れる（v2.3.4〜）。
+    /// フォルダの中のファイル（サブフォルダは見ない）を、バンクの空いているパッドへ startPad から順に入れる（v2.3.4〜）。
+    /// 16 番の次は 1 番へ回る（パッドへのドロップはそのパッドから、バンクボタンへのドロップは 1 番から）。
     /// 並びはエクスプローラーの名前順。空きがなくなったらそこまで。renameBank ならバンク名をフォルダ名にする。
     /// </summary>
-    private void FillBankFromFolder(int bankIdx, string folder, bool renameBank)
+    private void FillBankFromFolder(int bankIdx, string folder, bool renameBank, int startPad)
     {
         if (_project == null) return;
         string folderName = System.IO.Path.GetFileName(System.IO.Path.TrimEndingDirectorySeparator(folder));
@@ -2130,9 +2131,10 @@ public partial class MainWindow : Window
         files.Sort((a, b) => StrCmpLogicalW(System.IO.Path.GetFileName(a), System.IO.Path.GetFileName(b)));
 
         var bank  = _project.Banks[bankIdx];
-        var empty = Enumerable.Range(0, BankData.PadCount).Where(p => string.IsNullOrEmpty(bank.Pads[p].FilePath)).ToList();
+        var empty = Enumerable.Range(0, BankData.PadCount).Select(i => (startPad + i) % BankData.PadCount)
+            .Where(p => string.IsNullOrEmpty(bank.Pads[p].FilePath)).ToList();
         int count = Math.Min(files.Count, empty.Count);
-        Logger.Log($"[FolderDrop] bank={bankIdx} folder={folderName} files={files.Count} empty={empty.Count} filled={count} rename={renameBank}");
+        Logger.Log($"[FolderDrop] bank={bankIdx} folder={folderName} files={files.Count} empty={empty.Count} filled={count} rename={renameBank} start={startPad}");
         if (count == 0 && !renameBank)
         {
             SetInfo2Warning(L.F(files.Count == 0 ? "Str_Info_FolderNoFiles" : "Str_Info_FolderNoEmptyPad", folderName));
@@ -2156,8 +2158,8 @@ public partial class MainWindow : Window
             pad.CustomLabel = null;
             if (VideoImageExtensions.Contains(System.IO.Path.GetExtension(files[i])))
                 pad.Category = AudioCategory.Movie;
-            else if (pad.Category is AudioCategory.Movie or AudioCategory.Picture)
-                pad.Category = p < 8 ? AudioCategory.BGM : AudioCategory.SE; // 音声ファイルは上 2 段 BGM・下 2 段 SE（バンクのクリアと同じ）
+            else
+                pad.Category = AudioCategory.BGM; // 音声ファイルは BGM（空きパッドに前のカテゴリが残っていても）
             pad.NormalizeCategory();
             _missingPads[bankIdx, p] = false;
             filled.Add(p);
@@ -3513,7 +3515,7 @@ public partial class MainWindow : Window
             pad.LoopStartSec       = -1f;
             pad.FadeIn             = false;
             pad.FadeOut            = false;
-            pad.Category           = p < 8 ? AudioCategory.BGM : AudioCategory.SE;
+            pad.Category           = AudioCategory.BGM; // 空きパッドは全部 BGM（v2.3.5〜）
             _engine.SetPadCategory(bankIdx, p, pad.Category);
         }
         RefreshBankLabel(bankIdx);
