@@ -5,7 +5,7 @@ public class BankData
     public const int PadCount = 16;
 
     public PadSettings[] Pads { get; set; } = Enumerable.Range(0, PadCount)
-        .Select(i => new PadSettings { Category = i < 8 ? AudioCategory.BGM : AudioCategory.SE })
+        .Select(_ => new PadSettings { Category = AudioCategory.BGM }) // 全部 BGM（v2.3.5〜。v2.3.4 までは下 2 段 SE）
         .ToArray();
 
     public string? BankLabel { get; set; }

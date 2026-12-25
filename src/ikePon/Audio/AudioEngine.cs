@@ -95,7 +95,7 @@ public sealed class AudioEngine : ISampleProvider, IDisposable
             for (int p = 0; p < PadCount; p++)
             {
                 _sources[b, p] = new PadAudioSource(_format);
-                _padCategories[b, p] = p < 8 ? AudioCategory.BGM : AudioCategory.SE;
+                _padCategories[b, p] = AudioCategory.BGM; // 空きパッドは全部 BGM（v2.3.5〜。v2.3.4 までは下 2 段 SE）
             }
 
         _talkFilterL = BiQuadFilter.PeakingEQ(_format.SampleRate, TalkCenterHz, TalkQ, 0f);
