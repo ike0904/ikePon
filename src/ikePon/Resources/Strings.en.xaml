@@ -137,6 +137,8 @@
     <sys:String x:Key="Str_Hint_StartPos">Start position: {0}</sys:String>
     <sys:String x:Key="Str_Hint_PlayPos">Position: {0}</sys:String>
     <sys:String x:Key="Str_Hint_Seek">Position (click or drag to seek)</sys:String>
+    <sys:String x:Key="Str_Info_PasteInsertFull">Cannot insert: no empty pad</sys:String>
+    <sys:String x:Key="Str_Info_PasteSwap">Swapped Pads {0} and {1}</sys:String>
     <sys:String x:Key="Str_Info_PadMoveBusy">Playing pads cannot be moved by insert or overwrite</sys:String>
     <sys:String x:Key="Str_CM_Insert">Insert</sys:String>
     <sys:String x:Key="Str_CM_Swap">Swap</sys:String>

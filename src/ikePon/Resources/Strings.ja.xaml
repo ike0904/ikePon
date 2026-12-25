@@ -137,6 +137,8 @@
     <sys:String x:Key="Str_Hint_StartPos">再生開始位置：{0}</sys:String>
     <sys:String x:Key="Str_Hint_PlayPos">再生位置：{0}</sys:String>
     <sys:String x:Key="Str_Hint_Seek">再生位置（クリック・ドラッグで移動）</sys:String>
+    <sys:String x:Key="Str_Info_PasteInsertFull">空いているパッドがないため挿入できません</sys:String>
+    <sys:String x:Key="Str_Info_PasteSwap">パッド {0} と {1} を入れ替えました</sys:String>
     <sys:String x:Key="Str_Info_PadMoveBusy">再生中のパッドは挿入・上書きで動かせません</sys:String>
     <sys:String x:Key="Str_CM_Insert">挿入</sys:String>
     <sys:String x:Key="Str_CM_Swap">入れ替え</sys:String>
