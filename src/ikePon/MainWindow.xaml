@@ -242,6 +242,8 @@
                                         <Border x:Name="FadeCutBd" Background="#1133BB"
                                                 BorderBrush="#4488FF" BorderThickness="2" CornerRadius="6">
                                             <Grid>
+                                                <!-- マウスオーバーでうっすら明るく（v2.3.11〜。v2.3.10 までは半透明で暗くなっていた） -->
+                                                <Border x:Name="Hover" Background="#18FFFFFF" CornerRadius="4" Visibility="Collapsed" IsHitTestVisible="False"/>
                                                 <TextBlock x:Name="FadeCutText"
                                                            Text="ALL FADE"
                                                            FontSize="14" FontWeight="Bold"
@@ -266,10 +268,10 @@
                                         </Border>
                                         <ControlTemplate.Triggers>
                                             <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="FadeCutBd" Property="Opacity" Value="0.85"/>
+                                                <Setter TargetName="Hover" Property="Visibility" Value="Visible"/>
                                             </Trigger>
                                             <Trigger Property="IsPressed" Value="True">
-                                                <Setter TargetName="FadeCutBd" Property="Opacity" Value="0.7"/>
+                                                <Setter TargetName="Hover" Property="Background" Value="#30FFFFFF"/>
                                             </Trigger>
                                         </ControlTemplate.Triggers>
                                     </ControlTemplate>
@@ -295,6 +297,8 @@
                                         <Border x:Name="PauseBd" Background="#1A6B1A"
                                                 BorderBrush="#44CC44" BorderThickness="2" CornerRadius="6">
                                             <Grid>
+                                                <!-- マウスオーバーでうっすら明るく（v2.3.11〜。v2.3.10 までは半透明で暗くなっていた） -->
+                                                <Border x:Name="Hover" Background="#18FFFFFF" CornerRadius="4" Visibility="Collapsed" IsHitTestVisible="False"/>
                                                 <TextBlock x:Name="PauseText"
                                                            Text="PAUSE"
                                                            FontSize="14" FontWeight="Bold"
@@ -319,10 +323,10 @@
                                         </Border>
                                         <ControlTemplate.Triggers>
                                             <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="PauseBd" Property="Opacity" Value="0.85"/>
+                                                <Setter TargetName="Hover" Property="Visibility" Value="Visible"/>
                                             </Trigger>
                                             <Trigger Property="IsPressed" Value="True">
-                                                <Setter TargetName="PauseBd" Property="Opacity" Value="0.7"/>
+                                                <Setter TargetName="Hover" Property="Background" Value="#30FFFFFF"/>
                                             </Trigger>
                                         </ControlTemplate.Triggers>
                                     </ControlTemplate>
@@ -348,6 +352,8 @@
                                         <Border x:Name="LockBd" Background="#3A0E0E"
                                                 BorderBrush="#7A2A2A" BorderThickness="2" CornerRadius="6">
                                             <Grid>
+                                                <!-- マウスオーバーでうっすら明るく（v2.3.11〜。v2.3.10 までは半透明で暗くなっていた） -->
+                                                <Border x:Name="Hover" Background="#18FFFFFF" CornerRadius="4" Visibility="Collapsed" IsHitTestVisible="False"/>
                                                 <TextBlock x:Name="LockIcon"
                                                            Text="&#xE72E;"
                                                            FontFamily="Segoe MDL2 Assets"
@@ -369,10 +375,10 @@
                                         </Border>
                                         <ControlTemplate.Triggers>
                                             <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="LockBd" Property="Opacity" Value="0.85"/>
+                                                <Setter TargetName="Hover" Property="Visibility" Value="Visible"/>
                                             </Trigger>
                                             <Trigger Property="IsPressed" Value="True">
-                                                <Setter TargetName="LockBd" Property="Opacity" Value="0.7"/>
+                                                <Setter TargetName="Hover" Property="Background" Value="#30FFFFFF"/>
                                             </Trigger>
                                         </ControlTemplate.Triggers>
                                     </ControlTemplate>
