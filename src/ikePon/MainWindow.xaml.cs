@@ -41,6 +41,9 @@ public partial class MainWindow : Window
 
     private PadSettings? _clipboardPad;
     private PadSettings? _clipboardSourcePad; // コピー元のパッド（入れ替えで使う。並べ替えで動いても参照で探す）
+    private bool _clipboardPadCut;            // カット（ペーストすると移動。v2.3.9〜）
+    private BankData? _bankClipboardSource;   // コピー元のバンク（参照で探す）
+    private bool _bankClipboardCut;
     private BankData? _bankClipboard;
     private bool[,] _missingPads = new bool[ProjectData.BankCount, BankData.PadCount];
 
@@ -506,7 +509,8 @@ public partial class MainWindow : Window
             {
                 if (e.Data.GetData("BankDrop") is int srcIdx && srcIdx != captured)
                 {
-                    SwapBanks(srcIdx, captured);
+                    // v2.3.9〜 パッドと同じく 挿入 / 入れ替え / 上書き / キャンセル を選ぶ（D&D が終わってから開く）
+                    Dispatcher.BeginInvoke(() => ShowBankDropMenu(srcIdx, captured));
                     e.Handled = true;
                 }
                 else if (!_isLocked && DroppedFolder(e) is { } folder)
@@ -1268,6 +1272,21 @@ public partial class MainWindow : Window
             if (key == Key.N) { CancelClose();  return true; }
         }
 
+        // カット・コピー・ペースト（Ctrl+X / C / V）・削除（Del）: マウスが乗っているパッド・バンク（v2.3.9〜）
+        // パッドキー（X・C・V）より先に受ける。音量などの入力中は文字の編集に使う
+        if (Keyboard.Modifiers == ModifierKeys.Control && key is Key.X or Key.C or Key.V)
+        {
+            if (Keyboard.FocusedElement is System.Windows.Controls.TextBox) return false;
+            HandleClipboardKey(key);
+            return true;
+        }
+        if (Keyboard.Modifiers == ModifierKeys.None && key == Key.Delete)
+        {
+            if (Keyboard.FocusedElement is System.Windows.Controls.TextBox) return false;
+            DeleteHovered();
+            return true;
+        }
+
         // ファイルメニューショートカット（Ctrl+N/O/S/Z/Y）
         if (Keyboard.Modifiers == ModifierKeys.Control)
         {
@@ -1489,30 +1508,23 @@ public partial class MainWindow : Window
             {
                 cm.Items.Add(new Separator());
 
-                var copyItem = new MenuItem { Header = L.S("Str_CM_Copy"), IsEnabled = !string.IsNullOrEmpty(pad.FilePath) };
-                copyItem.Click += (_, _) => { _clipboardPad = pad.Clone(); _clipboardSourcePad = pad; };
+                bool hasFile = !string.IsNullOrEmpty(pad.FilePath);
+                var cutItem = new MenuItem { Header = L.S("Str_CM_Cut"), InputGestureText = "Ctrl+X", IsEnabled = hasFile };
+                cutItem.Click += (_, _) => CopyPad(padIndex, cut: true);
+                cm.Items.Add(cutItem);
+
+                var copyItem = new MenuItem { Header = L.S("Str_CM_Copy"), InputGestureText = "Ctrl+C", IsEnabled = hasFile };
+                copyItem.Click += (_, _) => CopyPad(padIndex, cut: false);
                 cm.Items.Add(copyItem);
 
                 // ペースト（v2.3.8〜）: マウスを乗せると右に 挿入 / 入れ替え / 上書き（D&D のメニューと同じ。キャンセルはなし）
-                var pasteItem = new MenuItem { Header = L.S("Str_CM_Paste"), IsEnabled = _clipboardPad != null };
+                var pasteItem = new MenuItem { Header = L.S("Str_CM_Paste"), InputGestureText = "Ctrl+V", IsEnabled = _clipboardPad != null };
                 if (_clipboardPad != null)
-                {
-                    var origin = FindClipboardSource();
-                    var ins  = new MenuItem { Header = L.S("Str_CM_Insert") };
-                    ins.Click += (_, _) => PasteInsertPad(padIndex);
-                    var swap = new MenuItem { Header = L.S("Str_CM_Swap"),
-                        IsEnabled = origin != null && origin != (_playback.ActiveBank, padIndex) };
-                    swap.Click += (_, _) => PasteSwapPad(padIndex);
-                    var over = new MenuItem { Header = L.S("Str_CM_Overwrite") };
-                    over.Click += (_, _) => PastePadSettings(padIndex);
-                    pasteItem.Items.Add(ins);
-                    pasteItem.Items.Add(swap);
-                    pasteItem.Items.Add(over);
-                }
+                    foreach (var it in PadPasteItems(padIndex)) pasteItem.Items.Add(it);
                 cm.Items.Add(pasteItem);
 
-                var clear = new MenuItem { Header = L.S("Str_CM_Delete") };
-                clear.Click += (_, _) => ClearPad(padIndex);
+                var clear = new MenuItem { Header = L.S("Str_CM_Delete"), InputGestureText = "Del", IsEnabled = hasFile };
+                clear.Click += (_, _) => DeletePad(padIndex);
                 cm.Items.Add(clear);
             }
         }
@@ -1941,6 +1953,125 @@ public partial class MainWindow : Window
     /// <summary>映像ウィンドウが MOV（静止画ではない）のフェードアウト中なら true。</summary>
     private bool IsMovieVideoFading() => _movieCtrl.IsFading && _imageFadingKey < 0 && !_currentVideoIsPic;
 
+    // ------------------------------------------------------------------
+    // カット・コピー・ペースト・削除（v2.3.9〜。右クリック・Ctrl+X / C / V・Del 共通）
+    // カットはペーストしたときに移動する（それまで元のパッド・バンクはそのまま）。移動したらカットは終わり
+    // ------------------------------------------------------------------
+    private enum PasteKind { Insert, Swap, Overwrite }
+
+    private void CopyPad(int padIndex, bool cut)
+    {
+        var pad = _project.Banks[_playback.ActiveBank].Pads[padIndex];
+        if (string.IsNullOrEmpty(pad.FilePath)) return;
+        _clipboardPad = pad.Clone();
+        _clipboardSourcePad = pad;
+        _clipboardPadCut = cut;
+        SetInfo2(L.F(cut ? "Str_Info_PadCut" : "Str_Info_PadCopied", padIndex + 1));
+    }
+
+    private void DeletePad(int padIndex)
+    {
+        if (string.IsNullOrEmpty(_project.Banks[_playback.ActiveBank].Pads[padIndex].FilePath)) return;
+        if (IsPadBusy(padIndex)) { SetInfo2Warning(L.S("Str_Info_PadDeleteBusy")); return; }
+        EndLoopInBank(_playback.ActiveBank);
+        ClearPad(padIndex);
+        SetInfo2(L.F("Str_Info_PadDeleted", padIndex + 1));
+    }
+
+    /// <summary>ペーストの 挿入 / 入れ替え / 上書き（右クリックのサブメニューと Ctrl+V のメニューで共通）。</summary>
+    private List<Control> PadPasteItems(int dst)
+    {
+        var src = FindClipboardSource();
+        bool self = src == (_playback.ActiveBank, dst);
+        bool moving = _clipboardPadCut && src != null;
+        var list = new List<Control>();
+        void Add(string key, PasteKind kind, bool enabled)
+        {
+            var mi = new MenuItem { Header = L.S(key), IsEnabled = enabled };
+            mi.Click += (_, _) => PastePad(kind, dst);
+            list.Add(mi);
+        }
+        Add("Str_CM_Insert",    PasteKind.Insert,    !(moving && self));
+        Add("Str_CM_Swap",      PasteKind.Swap,      src != null && !self);
+        Add("Str_CM_Overwrite", PasteKind.Overwrite, !(moving && self));
+        return list;
+    }
+
+    private void PastePad(PasteKind kind, int dst)
+    {
+        if (_clipboardPad == null || _project == null) return;
+        int ab = _playback.ActiveBank;
+        if (kind == PasteKind.Overwrite && IsPadBusy(dst)) { SetInfo2Warning(L.S("Str_Info_PadMoveBusy")); return; }
+        if (_clipboardPadCut && FindClipboardSource() is var (sb, sp))
+        {
+            if (sb == ab && sp == dst) return;
+            _clipboardPad = _clipboardSourcePad!.Clone(); // カットしたあとに変えた設定も含めて移す
+            bool done;
+            if (sb == ab)
+                done = kind switch
+                {
+                    PasteKind.Insert => InsertPad(sp, dst),
+                    PasteKind.Swap   => SwapPads(sp, dst),
+                    _                => OverwritePad(sp, dst)
+                };
+            else if (kind == PasteKind.Swap)
+                done = PasteSwapPad(dst);
+            else
+            {
+                // 別のバンクから: ペーストしてから元のパッドを空にする（Undo は 1 段）
+                if (StateAt(PlaybackController.Key(sb, sp)) != PadPlayState.Idle) { SetInfo2Warning(L.S("Str_Info_PadMoveBusy")); return; }
+                done = kind == PasteKind.Insert ? PasteInsertPad(dst) : PastePadSettings(dst);
+                if (done) { EndLoopInBank(sb); ClearPadAt(sb, sp); }
+            }
+            if (done) { _clipboardPad = null; _clipboardSourcePad = null; _clipboardPadCut = false; }
+            return;
+        }
+        _ = kind switch
+        {
+            PasteKind.Insert => PasteInsertPad(dst),
+            PasteKind.Swap   => PasteSwapPad(dst),
+            _                => PastePadSettings(dst)
+        };
+    }
+
+    /// <summary>Ctrl+V のメニュー（マウスの位置。右クリックのサブメニューと同じ項目＋キャンセル）。</summary>
+    private void ShowPasteMenu(List<Control> items)
+    {
+        var cm = new ContextMenu();
+        foreach (var it in items) cm.Items.Add(it);
+        cm.Items.Add(new Separator());
+        cm.Items.Add(new MenuItem { Header = L.S("Str_Btn_Cancel") });
+        cm.Closed += (_, _) => Dispatcher.BeginInvoke(Keyboard.ClearFocus);
+        cm.Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint;
+        cm.IsOpen = true;
+    }
+
+    /// <summary>Ctrl+X / C / V: マウスが乗っているパッドまたはバンクボタンが対象。</summary>
+    private void HandleClipboardKey(Key key)
+    {
+        if (_isLocked || _bankLoading || _project == null) return;
+        int pad  = Array.FindIndex(_padButtons,  b => b.IsMouseOver);
+        int bank = Array.FindIndex(_bankButtons, b => b.IsMouseOver);
+        if (pad < 0 && bank < 0) { SetInfo2(L.S("Str_Info_ClipboardNoTarget")); return; }
+        if (key == Key.V)
+        {
+            if (pad >= 0 ? _clipboardPad == null : _bankClipboard == null) { SetInfo2(L.S("Str_Info_ClipboardEmpty")); return; }
+            ShowPasteMenu(pad >= 0 ? PadPasteItems(pad) : BankPasteItems(bank));
+        }
+        else if (pad >= 0) CopyPad(pad, cut: key == Key.X);
+        else               CopyBank(bank, cut: key == Key.X);
+    }
+
+    /// <summary>Del: マウスが乗っているパッドを削除、バンクボタンなら削除の確認。</summary>
+    private void DeleteHovered()
+    {
+        if (_isLocked || _bankLoading || _project == null) return;
+        int pad  = Array.FindIndex(_padButtons,  b => b.IsMouseOver);
+        int bank = Array.FindIndex(_bankButtons, b => b.IsMouseOver);
+        if (pad >= 0) DeletePad(pad);
+        else if (bank >= 0) RequestBankClear(bank);
+    }
+
     /// <summary>コピー元のパッドが今どこにあるか（全バンクを参照で探す。消えた・Undo で作り直されたなら null）。</summary>
     private (int bank, int pad)? FindClipboardSource()
     {
@@ -1956,9 +2087,9 @@ public partial class MainWindow : Window
     /// ペーストの挿入（v2.3.8〜）: padIndex から右のパッドを 1 つずつ右へずらし（段を越え、16 番の次は 1 番、空きパッドで止まる）、
     /// 空いた padIndex にコピーした内容を入れる。空きパッドがなければ入れない。
     /// </summary>
-    private void PasteInsertPad(int padIndex)
+    private bool PasteInsertPad(int padIndex)
     {
-        if (_clipboardPad == null || _project == null) return;
+        if (_clipboardPad == null || _project == null) return false;
         var pads = _project.Banks[_playback.ActiveBank].Pads;
         var chain = new List<int>();
         int i = 0;
@@ -1968,8 +2099,8 @@ public partial class MainWindow : Window
             chain.Add(idx);
             if (string.IsNullOrEmpty(pads[idx].FilePath)) break;
         }
-        if (i == BankData.PadCount) { SetInfo2Warning(L.S("Str_Info_PasteInsertFull")); return; }
-        if (chain.Take(chain.Count - 1).Any(IsPadBusy)) { SetInfo2Warning(L.S("Str_Info_PadMoveBusy")); return; }
+        if (i == BankData.PadCount) { SetInfo2Warning(L.S("Str_Info_PasteInsertFull")); return false; }
+        if (chain.Take(chain.Count - 1).Any(IsPadBusy)) { SetInfo2Warning(L.S("Str_Info_PadMoveBusy")); return false; }
 
         PushUndo();
         EndLoopInBank(_playback.ActiveBank);
@@ -1980,19 +2111,20 @@ public partial class MainWindow : Window
         Logger.Log($"[MW] Paste insert at pad {padIndex + 1} (shift {string.Join(",", chain.Select(x => x + 1))})");
         PastePadSettings(padIndex, pushUndo: false);
         AnimatePadMoves(moves);
+        return true;
     }
 
     /// <summary>
     /// ペーストの入れ替え（v2.3.8〜）: コピー元のパッドと padIndex を入れ替える（コピー元が別のバンクでもよい）。
     /// コピー元が消えている（削除・上書き・Undo）ときは選べない。
     /// </summary>
-    private void PasteSwapPad(int padIndex)
+    private bool PasteSwapPad(int padIndex)
     {
-        if (FindClipboardSource() is not var (sb, sp) || _project == null) return;
+        if (FindClipboardSource() is not var (sb, sp) || _project == null) return false;
         int db = _playback.ActiveBank;
-        if (sb == db && sp == padIndex) return;
+        if (sb == db && sp == padIndex) return false;
         bool Busy(int b, int p) => b == db ? IsPadBusy(p) : StateAt(PlaybackController.Key(b, p)) != PadPlayState.Idle;
-        if (Busy(sb, sp) || Busy(db, padIndex)) { SetInfo2Warning(L.S("Str_Info_PadMoveBusy")); return; }
+        if (Busy(sb, sp) || Busy(db, padIndex)) { SetInfo2Warning(L.S("Str_Info_PadMoveBusy")); return false; }
 
         PushUndo();
         EndLoopInBank(db);
@@ -2015,12 +2147,13 @@ public partial class MainWindow : Window
         Logger.Log($"[MW] Paste swap bank={sb} pad {sp + 1} <-> bank={db} pad {padIndex + 1}");
         SetInfo2(L.F("Str_Info_PasteSwap", $"{BankNames[sb]}-{sp + 1}", $"{BankNames[db]}-{padIndex + 1}"));
         MarkDirty();
+        return true;
     }
 
-    private void PastePadSettings(int padIndex, bool pushUndo = true)
+    private bool PastePadSettings(int padIndex, bool pushUndo = true)
     {
-        if (_clipboardPad == null) return;
-        if (_project == null) return;
+        if (_clipboardPad == null) return false;
+        if (_project == null) return false;
         if (pushUndo) PushUndo();
         _missingPads[_playback.ActiveBank, padIndex] = false;
         var dest = _project.Banks[_playback.ActiveBank].Pads[padIndex];
@@ -2040,6 +2173,7 @@ public partial class MainWindow : Window
         string padMsg = L.F("Str_Info_PadPasted", padIndex + 1);
         _playback.LoadBank(_playback.ActiveBank, () => SetInfo2(padMsg));
         MarkDirty();
+        return true;
     }
 
     private void PausePadWithMovie(int key)
@@ -2101,13 +2235,15 @@ public partial class MainWindow : Window
         MarkDirty();
     }
 
-    private void ClearPad(int padIndex, bool pushUndo = true)
+    private void ClearPad(int padIndex, bool pushUndo = true) => ClearPadAt(_playback.ActiveBank, padIndex, pushUndo);
+
+    private void ClearPadAt(int bankIdx, int padIndex, bool pushUndo = false)
     {
         if (_project == null) return;
         if (pushUndo) PushUndo();
-        var pad = _project.Banks[_playback.ActiveBank].Pads[padIndex];
-        _missingPads[_playback.ActiveBank, padIndex] = false;
-        _engine.GetSource(_playback.ActiveBank, padIndex).Unload();
+        var pad = _project.Banks[bankIdx].Pads[padIndex];
+        _missingPads[bankIdx, padIndex] = false;
+        _engine.GetSource(bankIdx, padIndex).Unload();
         pad.FilePath           = null;
         pad.CustomLabel        = null;
         pad.PadGain            = 1.0f;
@@ -2120,7 +2256,7 @@ public partial class MainWindow : Window
         pad.FadeIn             = false;
         pad.FadeOut            = false;
         pad.Category           = AudioCategory.BGM; // 空きパッドは全部 BGM（v2.3.5〜）
-        _engine.SetPadCategory(_playback.ActiveBank, padIndex, pad.Category);
+        _engine.SetPadCategory(bankIdx, padIndex, pad.Category);
         MarkDirty();
     }
 
@@ -2729,16 +2865,20 @@ public partial class MainWindow : Window
     /// 入れ替え・挿入・上書きで動いたパッドを、元の位置から新しい位置へ滑らせて見せる（v2.3.3〜）。
     /// 中身を先に描き直してから、新しい位置のボタンを元の位置へずらして表示し、0.3 秒で戻す。
     /// </summary>
-    private void AnimatePadMoves(IEnumerable<(int from, int to)> moves)
+    private void AnimatePadMoves(IEnumerable<(int from, int to)> moves) => AnimateMoves(_padButtons, moves);
+
+    /// <summary>パッド・バンクボタン共通（バンクは v2.3.9〜）。</summary>
+    private void AnimateMoves(FrameworkElement[] buttons, IEnumerable<(int from, int to)> moves)
     {
         UiTimer_Tick(null, EventArgs.Empty); // 次のタイマーを待たずにパッドの中身を描き直す
+        UpdateBankHighlight();
         var dur  = TimeSpan.FromMilliseconds(300);
         var ease = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut };
         foreach (var (from, to) in moves)
         {
             if (from == to) continue;
-            var btn = _padButtons[to];
-            var off = _padButtons[from].TranslatePoint(new Point(0, 0), btn);
+            var btn = buttons[to];
+            var off = buttons[from].TranslatePoint(new Point(0, 0), btn);
             var tt  = new TranslateTransform(off.X, off.Y);
             btn.RenderTransform = tt;
             Panel.SetZIndex(btn, 1); // ほかのパッドの上を通る
@@ -2765,15 +2905,16 @@ public partial class MainWindow : Window
         return false;
     }
 
-    private void SwapPads(int srcIdx, int dstIdx)
+    private bool SwapPads(int srcIdx, int dstIdx)
     {
-        if (srcIdx == dstIdx) return;
+        if (srcIdx == dstIdx) return false;
         PushUndo();
         EndLoopInBank(_playback.ActiveBank); // 「次を再生」の並びが変わる
         SwapPadsCore(srcIdx, dstIdx);
         AnimatePadMoves([(srcIdx, dstIdx), (dstIdx, srcIdx)]);
         SetInfo2(L.F("Str_Info_SwapPads", srcIdx + 1, dstIdx + 1));
         MarkDirty();
+        return true;
     }
 
     private void SwapPadsCore(int srcIdx, int dstIdx)
@@ -2795,9 +2936,9 @@ public partial class MainWindow : Window
     /// 挿入（v2.3.1〜）: ドラッグしたパッドを dstIdx へ移し、dstIdx から右のパッドを 1 つずつ右へずらす。
     /// ずらしは段を越え、16 番の次は 1 番へ回る。何も入っていないパッド（移したあとの元の場所を含む）に来たらそこで止まる。
     /// </summary>
-    private void InsertPad(int srcIdx, int dstIdx)
+    private bool InsertPad(int srcIdx, int dstIdx)
     {
-        if (srcIdx == dstIdx) return;
+        if (srcIdx == dstIdx) return false;
         var pads = _project.Banks[_playback.ActiveBank].Pads;
         // ずらす範囲: dstIdx から右へ、空きパッドか元の場所まで
         var chain = new List<int>();
@@ -2807,7 +2948,7 @@ public partial class MainWindow : Window
             chain.Add(idx);
             if (idx == srcIdx || string.IsNullOrEmpty(pads[idx].FilePath)) break;
         }
-        if (IsPadBusy(srcIdx) || chain.Any(IsPadBusy)) { SetInfo2Warning(L.S("Str_Info_PadMoveBusy")); return; }
+        if (IsPadBusy(srcIdx) || chain.Any(IsPadBusy)) { SetInfo2Warning(L.S("Str_Info_PadMoveBusy")); return false; }
 
         PushUndo();
         EndLoopInBank(_playback.ActiveBank);
@@ -2821,13 +2962,14 @@ public partial class MainWindow : Window
         Logger.Log($"[MW] Insert pad {srcIdx + 1} -> {dstIdx + 1} (shift {string.Join(",", chain.Select(i => i + 1))})");
         SetInfo2(L.F("Str_Info_InsertPad", srcIdx + 1, dstIdx + 1));
         MarkDirty();
+        return true;
     }
 
     /// <summary>上書き（v2.3.1〜）: ドラッグしたパッドを dstIdx へ移す。dstIdx にあった設定は消え、元の場所は空になる。</summary>
-    private void OverwritePad(int srcIdx, int dstIdx)
+    private bool OverwritePad(int srcIdx, int dstIdx)
     {
-        if (srcIdx == dstIdx) return;
-        if (IsPadBusy(srcIdx) || IsPadBusy(dstIdx)) { SetInfo2Warning(L.S("Str_Info_PadMoveBusy")); return; }
+        if (srcIdx == dstIdx) return false;
+        if (IsPadBusy(srcIdx) || IsPadBusy(dstIdx)) { SetInfo2Warning(L.S("Str_Info_PadMoveBusy")); return false; }
         PushUndo();
         EndLoopInBank(_playback.ActiveBank);
         SwapPadsCore(srcIdx, dstIdx);
@@ -2836,18 +2978,46 @@ public partial class MainWindow : Window
         Logger.Log($"[MW] Overwrite pad {dstIdx + 1} with pad {srcIdx + 1}");
         SetInfo2(L.F("Str_Info_OverwritePad", srcIdx + 1, dstIdx + 1));
         MarkDirty();
+        return true;
     }
 
-    private void SwapBanks(int srcIdx, int dstIdx)
+    private void ShowBankDropMenu(int srcIdx, int dstIdx)
     {
-        if (srcIdx == dstIdx) return;
+        var cm = new ContextMenu();
+        void Item(string key, Action? act)
+        {
+            var mi = new MenuItem { Header = L.S(key) };
+            if (act != null) mi.Click += (_, _) => act();
+            cm.Items.Add(mi);
+        }
+        Item("Str_CM_Insert",    () => InsertBank(srcIdx, dstIdx));
+        Item("Str_CM_Swap",      () => SwapBanks(srcIdx, dstIdx));
+        Item("Str_CM_Overwrite", () => OverwriteBank(srcIdx, dstIdx));
+        cm.Items.Add(new Separator());
+        Item("Str_Btn_Cancel",   null);
+        cm.Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint;
+        cm.IsOpen = true;
+    }
+
+    private bool SwapBanks(int srcIdx, int dstIdx)
+    {
+        if (srcIdx == dstIdx) return false;
         if (IsAnyPadActive())
         {
             SetInfo2(L.S("Str_Info_SwapBankPlaying"));
-            return;
+            return false;
         }
         PushUndo();
+        SwapBanksCore(srcIdx, dstIdx);
+        AnimateMoves(_bankButtons, [(srcIdx, dstIdx), (dstIdx, srcIdx)]);
+        MarkDirty();
+        SetInfo2(L.F("Str_Info_SwapBanks", BankNames[srcIdx], BankNames[dstIdx]));
+        return true;
+    }
 
+    private void SwapBanksCore(int srcIdx, int dstIdx)
+    {
+        if (srcIdx == dstIdx) return;
         (_project.Banks[srcIdx], _project.Banks[dstIdx]) = (_project.Banks[dstIdx], _project.Banks[srcIdx]);
         for (int p = 0; p < BankData.PadCount; p++)
         {
@@ -2859,9 +3029,129 @@ public partial class MainWindow : Window
         _engine.SwapBankSources(srcIdx, dstIdx);
         RefreshBankLabel(srcIdx);
         RefreshBankLabel(dstIdx);
-        UpdateBankHighlight();
+    }
+
+    private bool IsBankEmpty(int bankIdx) => _project.Banks[bankIdx].Pads.All(p => string.IsNullOrEmpty(p.FilePath));
+
+    /// <summary>
+    /// バンクの挿入（v2.3.9〜）: src を dst へ移し、dst から右（A→B→…→H→A）のバンクを 1 つずつずらす。
+    /// 空のバンク（パッドが全部空）か元の場所に来たらそこで止まる。パッドの挿入と同じ考え方。
+    /// </summary>
+    private bool InsertBank(int srcIdx, int dstIdx)
+    {
+        if (srcIdx == dstIdx) return false;
+        if (IsAnyPadActive()) { SetInfo2Warning(L.S("Str_Info_BankMoveBusy")); return false; }
+        var chain = new List<int>();
+        for (int i = 0; i < ProjectData.BankCount; i++)
+        {
+            int idx = (dstIdx + i) % ProjectData.BankCount;
+            chain.Add(idx);
+            if (idx == srcIdx || IsBankEmpty(idx)) break;
+        }
+        PushUndo();
+        foreach (int idx in chain)
+            if (idx != srcIdx) SwapBanksCore(srcIdx, idx);
+        var moves = new List<(int from, int to)> { (srcIdx, dstIdx) };
+        for (int i = 0; i + 1 < chain.Count; i++) moves.Add((chain[i], chain[i + 1]));
+        AnimateMoves(_bankButtons, moves);
+        Logger.Log($"[MW] Insert bank {srcIdx} -> {dstIdx} (shift {string.Join(",", chain)})");
+        SetInfo2(L.F("Str_Info_InsertBank", BankNames[srcIdx], BankNames[dstIdx]));
         MarkDirty();
-        SetInfo2(L.F("Str_Info_SwapBanks", BankNames[srcIdx], BankNames[dstIdx]));
+        return true;
+    }
+
+    /// <summary>バンクの上書き（v2.3.9〜）: src を dst へ移す。dst にあった内容は消え、元の場所は空になる。</summary>
+    private bool OverwriteBank(int srcIdx, int dstIdx)
+    {
+        if (srcIdx == dstIdx) return false;
+        if (IsAnyPadActive()) { SetInfo2Warning(L.S("Str_Info_BankMoveBusy")); return false; }
+        PushUndo();
+        SwapBanksCore(srcIdx, dstIdx);
+        ClearBankCore(srcIdx);
+        AnimateMoves(_bankButtons, [(srcIdx, dstIdx)]);
+        Logger.Log($"[MW] Overwrite bank {dstIdx} with bank {srcIdx}");
+        SetInfo2(L.F("Str_Info_OverwriteBank", BankNames[srcIdx], BankNames[dstIdx]));
+        MarkDirty();
+        return true;
+    }
+
+    private void CopyBank(int bankIdx, bool cut)
+    {
+        _bankClipboard = _project.Banks[bankIdx].Clone();
+        _bankClipboardSource = _project.Banks[bankIdx];
+        _bankClipboardCut = cut;
+        SetInfo2(L.F(cut ? "Str_Info_BankCut" : "Str_Info_BankCopied", BankNames[bankIdx]));
+    }
+
+    /// <summary>コピー元のバンクが今どこにあるか（参照で探す。なければ -1）。</summary>
+    private int FindBankClipboardSource()
+    {
+        if (_bankClipboardSource == null) return -1;
+        return Array.FindIndex(_project.Banks, b => ReferenceEquals(b, _bankClipboardSource));
+    }
+
+    private List<Control> BankPasteItems(int dst)
+    {
+        int src = FindBankClipboardSource();
+        bool moving = _bankClipboardCut && src >= 0;
+        var list = new List<Control>();
+        void Add(string key, PasteKind kind, bool enabled)
+        {
+            var mi = new MenuItem { Header = L.S(key), IsEnabled = enabled };
+            mi.Click += (_, _) => PasteBank(kind, dst);
+            list.Add(mi);
+        }
+        Add("Str_CM_Insert",    PasteKind.Insert,    !(moving && src == dst));
+        Add("Str_CM_Swap",      PasteKind.Swap,      src >= 0 && src != dst);
+        Add("Str_CM_Overwrite", PasteKind.Overwrite, !(moving && src == dst));
+        return list;
+    }
+
+    private void PasteBank(PasteKind kind, int dst)
+    {
+        if (_bankClipboard == null || _project == null) return;
+        int src = FindBankClipboardSource();
+        if (_bankClipboardCut && src >= 0)
+        {
+            bool done = kind switch
+            {
+                PasteKind.Insert => InsertBank(src, dst),
+                PasteKind.Swap   => SwapBanks(src, dst),
+                _                => OverwriteBank(src, dst)
+            };
+            if (done) { _bankClipboard = null; _bankClipboardSource = null; _bankClipboardCut = false; }
+            return;
+        }
+        _ = kind switch
+        {
+            PasteKind.Insert => PasteInsertBank(dst),
+            PasteKind.Swap   => src >= 0 && SwapBanks(src, dst),
+            _                => PasteBankSettings(dst)
+        };
+    }
+
+    /// <summary>バンクのペーストの挿入（v2.3.9〜）: dst から右のバンクを空のバンクまで 1 つずつずらし、空いた dst にペースト。</summary>
+    private bool PasteInsertBank(int dstIdx)
+    {
+        if (_bankClipboard == null) return false;
+        if (IsAnyPadActive()) { SetInfo2Warning(L.S("Str_Info_BankMoveBusy")); return false; }
+        var chain = new List<int>();
+        int i = 0;
+        for (; i < ProjectData.BankCount; i++)
+        {
+            int idx = (dstIdx + i) % ProjectData.BankCount;
+            chain.Add(idx);
+            if (IsBankEmpty(idx)) break;
+        }
+        if (i == ProjectData.BankCount) { SetInfo2Warning(L.S("Str_Info_PasteInsertBankFull")); return false; }
+        PushUndo();
+        for (int k = chain.Count - 1; k > 0; k--) SwapBanksCore(chain[k - 1], chain[k]);
+        PasteBankSettings(dstIdx, pushUndo: false);
+        var moves = new List<(int from, int to)>();
+        for (int k = 0; k + 1 < chain.Count; k++) moves.Add((chain[k], chain[k + 1]));
+        AnimateMoves(_bankButtons, moves);
+        Logger.Log($"[MW] Paste insert bank at {dstIdx} (shift {string.Join(",", chain)})");
+        return true;
     }
 
     // PAUSE中カットアウト後にPAUSE可能パッドが残っていなければPAUSE解除
@@ -3594,15 +3884,21 @@ public partial class MainWindow : Window
         cm.Items.Add(detail);
         cm.Items.Add(new Separator());
 
-        var copy = new MenuItem { Header = L.S("Str_CM_Copy") };
-        copy.Click += (_, _) => { _bankClipboard = _project.Banks[bankIdx].Clone(); };
+        var cut = new MenuItem { Header = L.S("Str_CM_Cut"), InputGestureText = "Ctrl+X", IsEnabled = !IsBankEmpty(bankIdx) };
+        cut.Click += (_, _) => CopyBank(bankIdx, cut: true);
+        cm.Items.Add(cut);
+
+        var copy = new MenuItem { Header = L.S("Str_CM_Copy"), InputGestureText = "Ctrl+C" };
+        copy.Click += (_, _) => CopyBank(bankIdx, cut: false);
         cm.Items.Add(copy);
 
-        var paste = new MenuItem { Header = L.S("Str_CM_Paste"), IsEnabled = _bankClipboard != null };
-        paste.Click += (_, _) => PasteBankSettings(bankIdx);
+        // ペースト（v2.3.9〜）: マウスを乗せると右に 挿入 / 入れ替え / 上書き
+        var paste = new MenuItem { Header = L.S("Str_CM_Paste"), InputGestureText = "Ctrl+V", IsEnabled = _bankClipboard != null };
+        if (_bankClipboard != null)
+            foreach (var it in BankPasteItems(bankIdx)) paste.Items.Add(it);
         cm.Items.Add(paste);
 
-        var delete = new MenuItem { Header = L.S("Str_CM_Delete") };
+        var delete = new MenuItem { Header = L.S("Str_CM_Delete"), InputGestureText = "Del" };
         delete.Click += (_, _) => RequestBankClear(bankIdx);
         cm.Items.Add(delete);
 
@@ -3624,8 +3920,14 @@ public partial class MainWindow : Window
         int bankIdx = _pendingBankClearIndex;
         _pendingBankClearIndex = -1;
         PushUndo();
-        EndLoopInBank(bankIdx);
+        ClearBankCore(bankIdx);
+        MarkDirty();
+        SetInfo2(L.F("Str_Info_BankCleared", BankNames[bankIdx]));
+    }
 
+    private void ClearBankCore(int bankIdx)
+    {
+        EndLoopInBank(bankIdx);
         var bank = _project.Banks[bankIdx];
         bank.BankLabel = null;
         bank.BankBackgroundColor = null;
@@ -3646,11 +3948,10 @@ public partial class MainWindow : Window
             pad.FadeOut            = false;
             pad.Category           = AudioCategory.BGM; // 空きパッドは全部 BGM（v2.3.5〜）
             _engine.SetPadCategory(bankIdx, p, pad.Category);
+            _missingPads[bankIdx, p] = false;
         }
         RefreshBankLabel(bankIdx);
         UpdateBankHighlight();
-        MarkDirty();
-        SetInfo2(L.F("Str_Info_BankCleared", BankNames[bankIdx]));
     }
 
     private void OpenBankDetail(int bankIdx)
@@ -3680,10 +3981,10 @@ public partial class MainWindow : Window
             RefreshBankLabel(i);
     }
 
-    private void PasteBankSettings(int bankIdx)
+    private bool PasteBankSettings(int bankIdx, bool pushUndo = true)
     {
-        if (_bankClipboard == null) return;
-        PushUndo();
+        if (_bankClipboard == null) return false;
+        if (pushUndo) PushUndo();
         EndLoopInBank(bankIdx);
         _project.Banks[bankIdx].BankLabel = _bankClipboard.BankLabel;
         _project.Banks[bankIdx].BankBackgroundColor = _bankClipboard.BankBackgroundColor;
@@ -3697,6 +3998,7 @@ public partial class MainWindow : Window
         RefreshBankLabel(bankIdx);
         UpdateBankHighlight();
         MarkDirty();
+        return true;
     }
 
     private string? ShowInputDialog(string title, string current)
