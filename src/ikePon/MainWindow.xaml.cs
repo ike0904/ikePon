@@ -2218,11 +2218,11 @@ public partial class MainWindow : Window
         var pad = _project.Banks[_playback.ActiveBank].Pads[padIndex];
         if (IsImageFile(pad.FilePath)) return; // 静止画は PIC 固定
         PushUndo();
-        // 動画ファイル: MOV → PIC（音無し動画）→ BGM → SE → MOV。それ以外: MOV → BGM → SE → MOV
-        bool isVideoFile = PadSettings.IsVideoPath(pad.FilePath);
+        // 動画ファイル・空のパッド: MOV → PIC → BGM → SE → MOV（空のパッドの PIC は v2.3.15〜）。音声ファイル: MOV → BGM → SE → MOV
+        bool canPic = PadSettings.IsVideoPath(pad.FilePath) || string.IsNullOrEmpty(pad.FilePath);
         var next = pad.Category switch
         {
-            AudioCategory.Movie   => isVideoFile ? AudioCategory.Picture : AudioCategory.BGM,
+            AudioCategory.Movie   => canPic ? AudioCategory.Picture : AudioCategory.BGM,
             AudioCategory.Picture => AudioCategory.BGM,
             AudioCategory.BGM     => AudioCategory.SE,
             _                     => AudioCategory.Movie
@@ -2404,7 +2404,7 @@ public partial class MainWindow : Window
             pad.FilePath    = files[i];
             pad.CustomLabel = null;
             if (VideoImageExtensions.Contains(System.IO.Path.GetExtension(files[i])))
-                pad.Category = AudioCategory.Movie;
+                pad.Category = pad.Category == AudioCategory.Picture ? AudioCategory.Picture : AudioCategory.Movie; // PIC にしてあった空きパッドの動画は PIC のまま
             else
                 pad.Category = AudioCategory.BGM; // 音声ファイルは BGM（空きパッドに前のカテゴリが残っていても）
             pad.NormalizeCategory();
@@ -2457,8 +2457,11 @@ public partial class MainWindow : Window
         pad.FilePath = filePath;
         pad.CustomLabel = null; // 表示名は新しいファイル名を採用（前の名前を引き継がない）
         // 動画ファイルは MOV、静止画ファイルは PIC カテゴリに自動設定
+        // 動画は MOV（PIC にしてあったパッドなら PIC のまま。v2.3.15〜）、静止画は PIC、PIC のパッドに音声を入れたら BGM
         if (VideoImageExtensions.Contains(System.IO.Path.GetExtension(filePath)))
-            pad.Category = AudioCategory.Movie;
+            pad.Category = pad.Category == AudioCategory.Picture ? AudioCategory.Picture : AudioCategory.Movie;
+        else if (pad.Category == AudioCategory.Picture)
+            pad.Category = AudioCategory.BGM;
         pad.NormalizeCategory();
         _missingPads[_playback.ActiveBank, padIndex] = false;
         string? resDir = System.IO.Path.GetDirectoryName(filePath);

@@ -174,9 +174,9 @@ public partial class PadDetailDialog : Window
         _lastCat = SelectedCategory();
     }
 
-    // PICTURE を選べるのは静止画・動画ファイルのみ
+    // PICTURE を選べるのは静止画・動画ファイルと、ファイルが空のとき（v2.3.15〜）
     private static bool CanSelectPicture(string? path) =>
-        PadSettings.IsImagePath(path) || PadSettings.IsVideoPath(path);
+        string.IsNullOrWhiteSpace(path) || PadSettings.IsImagePath(path) || PadSettings.IsVideoPath(path);
 
     // PIC（静止画・音無し動画）は音が出ないため音量は無効
     private void UpdateGainState()
@@ -712,6 +712,7 @@ public partial class PadDetailDialog : Window
     private void BtnClearFilePath_Click(object sender, RoutedEventArgs e)
     {
         TbFilePath.Text = "";
+        CbCatPicture.IsEnabled = true; // 空のパッドは PIC も選べる（v2.3.15〜）
     }
 
     // ------------------------------------------------------------------
@@ -743,10 +744,15 @@ public partial class PadDetailDialog : Window
         // 静止画は PIC、動画は MOV カテゴリに自動設定（静止画以外で PIC が選ばれていれば MOV に戻す）
         bool isImage = PadSettings.IsImagePath(file);
         CbCatPicture.IsEnabled = CanSelectPicture(file);
+        // 動画は MOV（PIC を選んであれば PIC のまま。v2.3.15〜）、PIC のまま音声を入れたら BGM
         if (isImage)
             CbCategory.SelectedIndex = 3; // PICTURE
-        else if (VideoImageExts.Contains(Path.GetExtension(file)) || CbCategory.SelectedIndex == 3)
-            CbCategory.SelectedIndex = 0; // MOVIE
+        else if (VideoImageExts.Contains(Path.GetExtension(file)))
+        {
+            if (CbCategory.SelectedIndex != 3) CbCategory.SelectedIndex = 0; // MOVIE
+        }
+        else if (CbCategory.SelectedIndex == 3)
+            CbCategory.SelectedIndex = 1; // BGM
         if (string.IsNullOrWhiteSpace(TbDisplayName.Text))
             TbDisplayName.Text = Path.GetFileNameWithoutExtension(file);
         UpdateAfterPlaybackItemStates();
