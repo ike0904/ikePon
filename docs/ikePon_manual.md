@@ -187,7 +187,7 @@ MOV, PIC の動画で再生開始位置と再生終了位置を同じにする�
 | MOV | MOVIE（動画） |
 | PIC | PICTURE（静止画、または音無しの動画） |
 | BGM | BGM（音楽・環境音など） |
-| SE | SE（効果音：常に最初から再再生） |
+| SE | SE（効果音：常に最初からふたたび再生） |
 
 バッジの文字色は MOV が紫、PIC が濃い赤、BGM が青、SE が緑です。
 
@@ -281,7 +281,7 @@ ON なら再生中のタップで一時停止・再開、OFF なら停止しま�
 | OFF（デフォルト） | OFF | 即座に停止 |
 | ON | — | 一時停止 → 再押しで再開（静止画は選択不可） |
 
-**SE カテゴリ：** 再生中に再度タップすると常に最初から再再生されます。SE を止めるときは、右クリックのフェードアウト・カットアウト、または ALL FADE, ALL CUT を使います。
+**SE カテゴリ：** 再生中に再度タップすると常に最初からふたたび再生されます。SE を止めるときは、右クリックのフェードアウト・カットアウト、または ALL FADE, ALL CUT を使います。
 
 **同カテゴリの別パッドを再生した場合：** 旧パッドを即座に停止して新パッドを再生します。旧パッドのフェードアウトが ON でも、フェードアウトは待たずに即座に切り替えます（次のパッドを出すことを優先）。
 
@@ -438,7 +438,7 @@ ON なら再生中のタップで一時停止・再開、OFF なら停止しま�
 | 操作 | 動作 |
 |:---|:---------|
 | 再生中のパッドをタップ | 再生中タップの設定どおり。停止なら次へは進まない。一時停止なら、再開して最後まで再生すれば次へ進む |
-| ほかのパッドを出す | 普通の再生と同じ（同じカテゴリなら今のパッドは止まり、新しいパッドの設定で続くかが決まる） |
+| ほかのパッドをタップ | 普通の再生と同じ（同じカテゴリなら今のパッドは止まり、新しいパッドの設定で続くかが決まる） |
 | 再生中に ➾ のバッジを切り替える | ➾ にすると今の再生が終わったら次へ進む。ほかにすると次へは進まない |
 | 右クリックのフェードアウト・カットアウト, ALL CUT, ALL FADE | 次へは進まない |
 
@@ -1242,7 +1242,7 @@ There is no special mode: just tap the pad as usual (keyboard and MIDI work too)
 | Operation | Behavior |
 |:---|:---------|
 | Tap the playing pad | As set by Tap While Playing. A stop does not move on; after a pause, it moves on when the pad plays to the end |
-| Start another pad | Same as normal playback (a pad of the same category stops the current one, and the new pad's setting decides whether it continues) |
+| Tap another pad | Same as normal playback (a pad of the same category stops the current one, and the new pad's setting decides whether it continues) |
 | Change the ➾ badge during playback | Setting ➾ moves on when the current playback ends; anything else does not |
 | Right-click Fade Out / Cut Out, ALL CUT, ALL FADE | Does not move on |
 
