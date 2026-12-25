@@ -120,6 +120,11 @@
     <sys:String x:Key="Str_Info_SwapPads">Swapped Pads {0} and {1}</sys:String>
     <sys:String x:Key="Str_Info_InsertPad">Inserted Pad {0} at Pad {1}</sys:String>
     <sys:String x:Key="Str_Info_OverwritePad">Overwrote Pad {1} with Pad {0}</sys:String>
+    <sys:String x:Key="Str_Info_FolderLoading">Loading {1} files from folder &quot;{0}&quot;...</sys:String>
+    <sys:String x:Key="Str_Info_FolderFilled">Placed {1} files from folder &quot;{0}&quot; into empty pads</sys:String>
+    <sys:String x:Key="Str_Info_FolderFilledPartial">Placed {1} files from folder &quot;{0}&quot; ({2} not placed: not enough empty pads)</sys:String>
+    <sys:String x:Key="Str_Info_FolderNoFiles">No playable files in folder &quot;{0}&quot;</sys:String>
+    <sys:String x:Key="Str_Info_FolderNoEmptyPad">No empty pads for folder &quot;{0}&quot;</sys:String>
     <sys:String x:Key="Str_Info_PadMoveBusy">Playing pads cannot be moved by insert or overwrite</sys:String>
     <sys:String x:Key="Str_CM_Insert">Insert</sys:String>
     <sys:String x:Key="Str_CM_Swap">Swap</sys:String>

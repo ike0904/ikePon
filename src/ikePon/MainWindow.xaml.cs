@@ -389,7 +389,7 @@ public partial class MainWindow : Window
                 if (e.Data.GetDataPresent("PadDrop"))
                     e.Effects = DragDropEffects.Move;
                 else if (e.Data.GetDataPresent(DataFormats.FileDrop) && pad.CanEdit)
-                    e.Effects = DragDropEffects.Copy;
+                    e.Effects = DragDropEffects.Copy; // ファイル・フォルダ（v2.3.4〜）
                 else
                     e.Effects = DragDropEffects.None;
                 e.Handled = true;
@@ -495,7 +495,9 @@ public partial class MainWindow : Window
             btn.AllowDrop = true;
             btn.DragOver += (_, e) =>
             {
-                e.Effects = e.Data.GetDataPresent("BankDrop") ? DragDropEffects.Move : DragDropEffects.None;
+                e.Effects = e.Data.GetDataPresent("BankDrop") ? DragDropEffects.Move
+                          : !_isLocked && DroppedFolder(e) != null ? DragDropEffects.Copy // フォルダ（v2.3.4〜）
+                          : DragDropEffects.None;
                 e.Handled = true;
             };
             btn.Drop += (_, e) =>
@@ -503,6 +505,11 @@ public partial class MainWindow : Window
                 if (e.Data.GetData("BankDrop") is int srcIdx && srcIdx != captured)
                 {
                     SwapBanks(srcIdx, captured);
+                    e.Handled = true;
+                }
+                else if (!_isLocked && DroppedFolder(e) is { } folder)
+                {
+                    FillBankFromFolder(captured, folder, renameBank: true);
                     e.Handled = true;
                 }
             };
@@ -2079,10 +2086,118 @@ public partial class MainWindow : Window
     {
         if (!e.Data.GetDataPresent(DataFormats.FileDrop)) return;
         if (e.Data.GetData(DataFormats.FileDrop) is not string[] files) return;
+        if (DroppedFolder(e) is { } folder)
+        {
+            FillBankFromFolder(_playback.ActiveBank, folder, renameBank: false);
+            e.Handled = true;
+            return;
+        }
         string? file = files.FirstOrDefault(f => AudioVideoExtensions.Contains(System.IO.Path.GetExtension(f)));
         if (file == null) return;
         AssignFileToPad(padIndex, file);
         e.Handled = true;
+    }
+
+    /// <summary>ドロップされたもののうち最初のフォルダ（なければ null）。</summary>
+    private static string? DroppedFolder(DragEventArgs e)
+        => e.Data.GetDataPresent(DataFormats.FileDrop) && e.Data.GetData(DataFormats.FileDrop) is string[] items
+            ? items.FirstOrDefault(System.IO.Directory.Exists) : null;
+
+    [DllImport("shlwapi.dll", CharSet = CharSet.Unicode)] private static extern int StrCmpLogicalW(string a, string b);
+
+    /// <summary>
+    /// フォルダの中のファイル（サブフォルダは見ない）を、バンクの空いているパッドへ左上から順に入れる（v2.3.4〜）。
+    /// 並びはエクスプローラーの名前順。空きがなくなったらそこまで。renameBank ならバンク名をフォルダ名にする。
+    /// </summary>
+    private void FillBankFromFolder(int bankIdx, string folder, bool renameBank)
+    {
+        if (_project == null) return;
+        string folderName = System.IO.Path.GetFileName(System.IO.Path.TrimEndingDirectorySeparator(folder));
+        if (string.IsNullOrEmpty(folderName)) folderName = folder; // ドライブ直下（E:\ など）
+        List<string> files;
+        try
+        {
+            files = System.IO.Directory.EnumerateFiles(folder)
+                .Where(f => AudioVideoExtensions.Contains(System.IO.Path.GetExtension(f))
+                         && (System.IO.File.GetAttributes(f) & (System.IO.FileAttributes.Hidden | System.IO.FileAttributes.System)) == 0)
+                .ToList();
+        }
+        catch (Exception ex)
+        {
+            Logger.Log($"[FolderDrop] enumerate failed: {ex.Message}");
+            files = [];
+        }
+        files.Sort((a, b) => StrCmpLogicalW(System.IO.Path.GetFileName(a), System.IO.Path.GetFileName(b)));
+
+        var bank  = _project.Banks[bankIdx];
+        var empty = Enumerable.Range(0, BankData.PadCount).Where(p => string.IsNullOrEmpty(bank.Pads[p].FilePath)).ToList();
+        int count = Math.Min(files.Count, empty.Count);
+        Logger.Log($"[FolderDrop] bank={bankIdx} folder={folderName} files={files.Count} empty={empty.Count} filled={count} rename={renameBank}");
+        if (count == 0 && !renameBank)
+        {
+            SetInfo2Warning(L.F(files.Count == 0 ? "Str_Info_FolderNoFiles" : "Str_Info_FolderNoEmptyPad", folderName));
+            return;
+        }
+
+        PushUndo();
+        EndLoopInBank(bankIdx); // 「次を再生」の並びが変わる
+        if (renameBank)
+        {
+            bank.BankLabel = folderName;
+            RefreshBankLabel(bankIdx);
+            UpdateBankHighlight();
+        }
+        var filled = new List<int>();
+        for (int i = 0; i < count; i++)
+        {
+            int p = empty[i];
+            var pad = bank.Pads[p];
+            pad.FilePath    = files[i];
+            pad.CustomLabel = null;
+            if (VideoImageExtensions.Contains(System.IO.Path.GetExtension(files[i])))
+                pad.Category = AudioCategory.Movie;
+            else if (pad.Category is AudioCategory.Movie or AudioCategory.Picture)
+                pad.Category = p < 8 ? AudioCategory.BGM : AudioCategory.SE; // 音声ファイルは上 2 段 BGM・下 2 段 SE（バンクのクリアと同じ）
+            pad.NormalizeCategory();
+            _missingPads[bankIdx, p] = false;
+            filled.Add(p);
+        }
+        MarkDirty();
+        if (count == 0)
+        {
+            SetInfo2Warning(L.F(files.Count == 0 ? "Str_Info_FolderNoFiles" : "Str_Info_FolderNoEmptyPad", folderName));
+            return;
+        }
+        _settings.LastSelectedResourceDirectory = folder;
+
+        string msg = files.Count > count
+            ? L.F("Str_Info_FolderFilledPartial", folderName, count, files.Count - count)
+            : L.F("Str_Info_FolderFilled", folderName, count);
+        SetInfo2(L.F("Str_Info_FolderLoading", folderName, count));
+        _playback.LoadBank(bankIdx, () =>
+        {
+            foreach (int p in filled)
+            {
+                var pad = bank.Pads[p];
+                var src = _engine.GetSource(bankIdx, p);
+                // 音声トラックのない動画は PIC（1 つずつ入れたときと同じ）
+                if (src.IsSilentVideo && pad.Category == AudioCategory.Movie)
+                {
+                    pad.SwitchCategory(AudioCategory.Picture);
+                    src.SetLoop(pad.AfterPlayback == AfterPlaybackBehavior.Loop && pad.Category != AudioCategory.SE);
+                    src.SetEndFade(_playback.EndFadeSecOf(pad));
+                    _engine.SetPadCategory(bankIdx, p, pad.Category);
+                }
+                float total = src.FileTotalSec;
+                if (total > 0)
+                {
+                    if (pad.StartPositionSec > total) pad.StartPositionSec = 0f;
+                    if (pad.EndPositionSec   > total) pad.EndPositionSec   = -1f;
+                    if (pad.LoopStartSec     > total) pad.LoopStartSec     = -1f;
+                }
+            }
+            if (files.Count > count) SetInfo2Warning(msg); else SetInfo2(msg);
+        });
     }
 
     private void AssignFileToPad(int padIndex, string filePath)
