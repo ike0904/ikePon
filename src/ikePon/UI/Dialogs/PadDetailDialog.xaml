@@ -303,6 +303,8 @@
                 <ComboBoxItem x:Name="CbAfterStop"    Content="{StaticResource Str_Dlg_Pad_AfterStop}"/>
                 <ComboBoxItem x:Name="CbAfterFreeze"  Content="{StaticResource Str_Dlg_Pad_AfterFreeze}"/>
                 <ComboBoxItem x:Name="CbAfterLoop"    Content="{StaticResource Str_Dlg_Pad_AfterLoop}"/>
+                <!-- 次の同じカテゴリを再生（v2.3.1〜）。文言はカテゴリに合わせてコードで設定（次のBGMを再生 など） -->
+                <ComboBoxItem x:Name="CbAfterNext"/>
             </ComboBox>
         </Grid>
 

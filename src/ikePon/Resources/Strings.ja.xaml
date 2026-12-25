@@ -77,6 +77,7 @@
     <sys:String x:Key="Str_Dlg_Pad_AfterStop">そのまま終了</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_AfterFreeze">最終フレームで止める</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_AfterLoop">ループ再生</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_AfterNext">次の{0}を再生</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_TapBehavior">再生中タップで一時停止</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_TotalTime">/ {0}  （総時間）</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_GainError">音量: 0〜500の整数</sys:String>
@@ -127,12 +128,6 @@
     <sys:String x:Key="Str_CM_FadeOut">フェードアウト</sys:String>
     <sys:String x:Key="Str_CM_CutOut">カットアウト</sys:String>
     <sys:String x:Key="Str_CM_PauseResume">一時停止／再開</sys:String>
-    <sys:String x:Key="Str_CM_ContinuousSuffix">連続再生</sys:String>
-    <sys:String x:Key="Str_Info_LoopSuppressed">連続再生対象の{0}がループ設定なので、通常再生にします</sys:String>
-    <sys:String x:Key="Str_Info_LoopStatus">▶▶ 連続再生  {0}</sys:String>
-    <sys:String x:Key="Str_Info_LoopEntry">（{0}）</sys:String>
-    <sys:String x:Key="Str_Info_LoopStatusSep" xml:space="preserve">・</sys:String>
-    <sys:String x:Key="Str_Info_LoopStarted">Bank {0} の{1}連続再生を開始しました</sys:String>
     <sys:String x:Key="Str_CM_Detail">詳細設定...</sys:String>
     <sys:String x:Key="Str_CM_Copy">コピー</sys:String>
     <sys:String x:Key="Str_CM_Paste">ペースト</sys:String>

@@ -25,7 +25,6 @@ public partial class PadButton : UserControl
     private static readonly SolidColorBrush BrushPause       = new(Color.FromRgb(0x0E, 0x3A, 0x0E));
     private static readonly SolidColorBrush BrushBorderNormal  = new(Color.FromRgb(0x55, 0x55, 0x55));
     private static readonly SolidColorBrush BrushBorderPlay   = new(Color.FromRgb(0xFF, 0xD7, 0x00));
-    private static readonly SolidColorBrush BrushBorderLoop   = new(Color.FromRgb(0xB0, 0x60, 0xFF)); // バンクのループプレイ中（紫）
     private static readonly SolidColorBrush BrushBorderMissing = new(Colors.Red);
     private static readonly SolidColorBrush BrushTextNormal  = new(Colors.White);
     private static readonly SolidColorBrush BrushTextPlay    = new(Color.FromRgb(0xFF, 0xD7, 0x00));
@@ -39,6 +38,10 @@ public partial class PadButton : UserControl
     private static readonly SolidColorBrush BrushTapPause    = new(Color.FromRgb(0x44, 0xCC, 0x44)); // 一時停止 ON（緑、PAUSE ボタンと同色）
     private static readonly SolidColorBrush BrushFadeInOn    = new(Color.FromRgb(0xAA, 0xAA, 0xAA)); // 他アイコンと同色
     private static readonly SolidColorBrush BrushFadeInOff   = new(Color.FromRgb(0x4E, 0x4E, 0x4E)); // 薄く表示
+    private static readonly SolidColorBrush BrushHoverFrame  = new(Color.FromArgb(0x80, 0xFF, 0xFF, 0xFF)); // 押せる場所のマウスオーバー枠（うっすら）
+    private static readonly SolidColorBrush BrushFocusFrame  = new(Color.FromRgb(0xAA, 0xAA, 0xAA));        // 音量・現在時間の入力中の枠
+    private static readonly SolidColorBrush BrushProgressBg      = new(Color.FromRgb(0x22, 0x22, 0x22));
+    private static readonly SolidColorBrush BrushProgressBgHover = new(Color.FromRgb(0x3A, 0x3A, 0x3A)); // シークできるときのマウスオーバー
 
     private PadPlayState _state = PadPlayState.Idle;
     private AudioCategory _category = AudioCategory.BGM;
@@ -63,9 +66,25 @@ public partial class PadButton : UserControl
     private bool _blinkPhase;
     private bool _isImagePad;
     private bool _isPreparingVideo;
-    private bool _loopPlay;
 
-    public bool CanEdit { get; set; } = true;
+    private bool _canEdit = true;
+    /// <summary>LOCK OFF なら true。LOCK 中はバッジ（‖ ＜ ＞ ■ カテゴリ）と音量を変更できない（再生位置は変更できる）。</summary>
+    public bool CanEdit
+    {
+        get => _canEdit;
+        set
+        {
+            _canEdit = value;
+            // 音量は LOCK 中は触れない（v2.3.1〜）。クリックは上部エリアが吸収する
+            VolumeLabel.IsHitTestVisible = value;
+            VolumeLabel.Focusable        = value;
+            if (!value && VolumeLabel.IsKeyboardFocused) Keyboard.ClearFocus();
+            RefreshHoverFrames();
+        }
+    }
+
+    // マウスオーバーで「押せる」ことを示す枠（v2.3.1〜）。押せないとき（LOCK 中など）は付けない
+    private readonly List<(FrameworkElement el, Action<Brush> set, Func<bool> canUse, Func<bool> focused)> _hoverFrames = new();
 
     /// <summary>現在時間表示値（ドラッグ/ホイール/入力で設定された再生開始位置）</summary>
     public float CurrentStartSec => _startSec;
@@ -202,13 +221,13 @@ public partial class PadButton : UserControl
         CurrentTimeBox.GotFocus += (_, _) =>
         {
             if (_state != PadPlayState.Idle) return; // 再生中はドラッグ用にフォーカスを保持
-            CurrentTimeBox.BorderBrush = new SolidColorBrush(Color.FromRgb(0xAA, 0xAA, 0xAA));
+            RefreshHoverFrames();
             CurrentTimeBox.Text = CurrentTimeBox.Text.Trim();
             CurrentTimeBox.SelectAll();
         };
         CurrentTimeBox.LostFocus += (_, _) =>
         {
-            CurrentTimeBox.BorderBrush = new SolidColorBrush(Colors.Transparent);
+            RefreshHoverFrames();
             CommitTimeBox();
         };
         CurrentTimeBox.KeyDown += CurrentTimeBox_KeyDown;
@@ -221,7 +240,7 @@ public partial class PadButton : UserControl
         // 音量TextBoxのイベント
         VolumeLabel.GotFocus += (_, _) =>
         {
-            VolumeLabel.BorderBrush = new SolidColorBrush(Color.FromRgb(0xAA, 0xAA, 0xAA));
+            RefreshHoverFrames();
             // フォーカス時は % を除去して数値のみ編集
             string raw = VolumeLabel.Text.TrimEnd('%').Trim();
             VolumeLabel.Text = raw;
@@ -233,6 +252,36 @@ public partial class PadButton : UserControl
         VolumeLabel.PreviewMouseMove += VolumeLabel_MouseMove;
         VolumeLabel.PreviewMouseLeftButtonUp += VolumeLabel_MouseUp;
         VolumeLabel.PreviewMouseWheel += VolumeLabel_MouseWheel;
+
+        AddHoverFrame(CategoryBadge,      b => CategoryBadge.BorderBrush = b,      () => _canEdit && _state == PadPlayState.Idle);
+        AddHoverFrame(TapBehaviorBadge,   b => TapBehaviorBadge.BorderBrush = b,   () => _canEdit && _category != AudioCategory.SE && !_isImagePad);
+        AddHoverFrame(FadeInBadge,        b => FadeInBadge.BorderBrush = b,        () => _canEdit);
+        AddHoverFrame(FadeOutBadge,       b => FadeOutBadge.BorderBrush = b,       () => _canEdit);
+        AddHoverFrame(AfterPlaybackBadge, b => AfterPlaybackBadge.BorderBrush = b, () => _canEdit && GetNextAfterPlayback(_afterPlayback) != _afterPlayback);
+        AddHoverFrame(VolumeLabel,        b => VolumeLabel.BorderBrush = b,        () => _canEdit, () => VolumeLabel.IsKeyboardFocused);
+        AddHoverFrame(CurrentTimeBox,     b => CurrentTimeBox.BorderBrush = b,     () => true, () => CurrentTimeBox.IsKeyboardFocused && _state == PadPlayState.Idle);
+        // プログレスバーは細いので枠ではなく背景を少し明るくする（シークできる再生中だけ）
+        AddHoverFrame(ProgressBorder,     b => ProgressBorder.Background = b == BrushHoverFrame ? BrushProgressBgHover : BrushProgressBg,
+                      () => _state != PadPlayState.Idle);
+    }
+
+    private void AddHoverFrame(FrameworkElement el, Action<Brush> set, Func<bool> canUse, Func<bool>? focused = null)
+    {
+        _hoverFrames.Add((el, set, canUse, focused ?? (() => false)));
+        el.MouseEnter += (_, _) => RefreshHoverFrames();
+        el.MouseLeave += (_, _) => RefreshHoverFrames();
+    }
+
+    /// <summary>マウスオーバー枠を今の状態に合わせる（マウスの出入り・LOCK・再生状態が変わったとき）。</summary>
+    private void RefreshHoverFrames()
+    {
+        foreach (var (el, set, canUse, focused) in _hoverFrames)
+        {
+            Brush brush = focused() ? BrushFocusFrame
+                        : el.IsMouseOver && el.IsVisible && canUse() ? BrushHoverFrame
+                        : Brushes.Transparent;
+            set(brush);
+        }
     }
 
     // ------------------------------------------------------------------
@@ -240,7 +289,7 @@ public partial class PadButton : UserControl
     // ------------------------------------------------------------------
     private void VolumeLabel_LostFocus(object sender, RoutedEventArgs e)
     {
-        VolumeLabel.BorderBrush = new SolidColorBrush(Colors.Transparent);
+        RefreshHoverFrames();
         CommitVolumeLabel();
     }
 
@@ -330,14 +379,12 @@ public partial class PadButton : UserControl
         if (e.Key is Key.Return or Key.Enter)
         {
             CommitTimeBox();
-            CurrentTimeBox.BorderBrush = new SolidColorBrush(Colors.Transparent);
             Keyboard.ClearFocus();
             e.Handled = true;
         }
         else if (e.Key == Key.Escape)
         {
             CurrentTimeBox.Text = FormatTimeFixed(_startSec);
-            CurrentTimeBox.BorderBrush = new SolidColorBrush(Colors.Transparent);
             Keyboard.ClearFocus();
             e.Handled = true;
         }
@@ -567,13 +614,16 @@ public partial class PadButton : UserControl
         {
             AfterPlaybackBehavior.Stop            => AfterPlaybackBehavior.FreezeLastFrame,
             AfterPlaybackBehavior.FreezeLastFrame => AfterPlaybackBehavior.Loop,
-            AfterPlaybackBehavior.Loop            => AfterPlaybackBehavior.Stop,
+            AfterPlaybackBehavior.Loop            => AfterPlaybackBehavior.PlayNext,
             _                                     => AfterPlaybackBehavior.Stop
         };
         bool isVideo = !_isImagePad && (_category == AudioCategory.Movie || _category == AudioCategory.Picture);
         if (next == AfterPlaybackBehavior.FreezeLastFrame && !isVideo)
             return GetNextAfterPlayback(next);
-        if (next == AfterPlaybackBehavior.Loop && _category == AudioCategory.SE)
+        if (next == AfterPlaybackBehavior.Loop && (_category == AudioCategory.SE || _isImagePad))
+            return GetNextAfterPlayback(next);
+        // 次の同じカテゴリを再生: SE は不可。表示時間（終了位置）が空欄の静止画は終わらないので不可
+        if (next == AfterPlaybackBehavior.PlayNext && (_category == AudioCategory.SE || (_isImagePad && _endSec <= 0f)))
             return GetNextAfterPlayback(next);
         return next;
     }
@@ -589,8 +639,11 @@ public partial class PadButton : UserControl
         IconStop.Visibility   = Visibility.Collapsed;
         IconFreeze.Visibility = Visibility.Collapsed;
         IconLoop.Visibility   = Visibility.Collapsed;
+        IconNext.Visibility   = Visibility.Collapsed;
         switch (_afterPlayback)
         {
+            case AfterPlaybackBehavior.PlayNext:
+                IconNext.Visibility = Visibility.Visible; break;
             case AfterPlaybackBehavior.FreezeLastFrame:
                 IconFreeze.Visibility = Visibility.Visible; break;
             case AfterPlaybackBehavior.Loop:
@@ -610,7 +663,7 @@ public partial class PadButton : UserControl
 
     public void SetKey(string label) => KeyLabel.Text = label;
 
-    public void UpdateState(PadPlayState state, float progress, PadSettings? settings, float fadeGain = 1f, float totalSec = 0f, bool imageDisplaying = false, float imageFadeGain = -1f, bool isMissing = false, bool isPreparingVideo = false, bool loopPlay = false)
+    public void UpdateState(PadPlayState state, float progress, PadSettings? settings, float fadeGain = 1f, float totalSec = 0f, bool imageDisplaying = false, float imageFadeGain = -1f, bool isMissing = false, bool isPreparingVideo = false)
     {
         int newGainInt = settings != null ? Math.Clamp((int)Math.Round(settings.PadGain * 100), 0, 500) : 100;
         bool fileExists = settings != null && !string.IsNullOrEmpty(settings.FilePath);
@@ -638,7 +691,6 @@ public partial class PadButton : UserControl
                        (state == PadPlayState.FadingOut && Math.Abs(_fadeGain - fadeGain) > 0.01f) ||
                        _isMissing != isMissing ||
                        _isPreparingVideo != isPreparingVideo ||
-                       _loopPlay != loopPlay ||
                        (isMissing && _blinkPhase != newBlinkPhase) ||
                        state == PadPlayState.Paused;
         _initialized = true;
@@ -651,10 +703,9 @@ public partial class PadButton : UserControl
         _imageFadeGain = imageFadeGain;
         _isMissing = isMissing;
         _isPreparingVideo = isPreparingVideo;
-        _loopPlay = loopPlay;
-        // 再生中の枠の色: 通常は黄色、バンクのループプレイで出しているパッドは紫（v2.1.3〜）
-        byte pr = loopPlay ? (byte)0xB0 : (byte)0xFF, pg = loopPlay ? (byte)0x60 : (byte)0xD7, pb = loopPlay ? (byte)0xFF : (byte)0x00;
-        var brushPlay = loopPlay ? BrushBorderLoop : BrushBorderPlay;
+        // 再生中の枠の色は黄色（v2.3.0 までの「連続再生」の紫は廃止）
+        const byte pr = 0xFF, pg = 0xD7, pb = 0x00;
+        var brushPlay = BrushBorderPlay;
         _blinkPhase = newBlinkPhase;
         _syncedStartSec = newStartSec; // padSettings値を常に追跡（!changedでも更新）
 
@@ -806,10 +857,12 @@ public partial class PadButton : UserControl
                         && ImageExts.Contains(System.IO.Path.GetExtension(settings.FilePath));
         _isImagePad = isImgPad;
         UpdateAfterPlaybackIcon();
-        AfterPlaybackBadge.Visibility = isImgPad ? Visibility.Collapsed : Visibility.Visible;
+        // 静止画は表示時間（終了位置）があるときだけ（そのまま終了 / 次のPICを再生）
+        AfterPlaybackBadge.Visibility = isImgPad && newEndSec <= 0f ? Visibility.Collapsed : Visibility.Visible;
         UpdateFadeInIcon();
         UpdateTapBehaviorIcon();
         UpdateTimeLabel(state, progress, totalSec, _startSec, newEndSec);
+        RefreshHoverFrames();
     }
 
     private void ShowSeekDragDisplay()

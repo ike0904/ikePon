@@ -77,6 +77,7 @@
     <sys:String x:Key="Str_Dlg_Pad_AfterStop">Stop</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_AfterFreeze">Freeze Last Frame</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_AfterLoop">Loop</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_AfterNext">Play Next {0}</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_TapBehavior">Pause on Tap</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_TotalTime">/ {0}  (total)</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_GainError">Volume: integer 0–500</sys:String>
@@ -127,12 +128,6 @@
     <sys:String x:Key="Str_CM_FadeOut">Fade Out</sys:String>
     <sys:String x:Key="Str_CM_CutOut">Cut Out</sys:String>
     <sys:String x:Key="Str_CM_PauseResume">Pause/Resume</sys:String>
-    <sys:String x:Key="Str_CM_ContinuousSuffix" xml:space="preserve"> Continuous Play</sys:String>
-    <sys:String x:Key="Str_Info_LoopSuppressed">The {0} in continuous play is set to loop, so it plays once without looping</sys:String>
-    <sys:String x:Key="Str_Info_LoopStatus">▶▶ CONTINUOUS  {0}</sys:String>
-    <sys:String x:Key="Str_Info_LoopEntry" xml:space="preserve"> ({0})</sys:String>
-    <sys:String x:Key="Str_Info_LoopStatusSep" xml:space="preserve">, </sys:String>
-    <sys:String x:Key="Str_Info_LoopStarted">Started {1} continuous play in Bank {0}</sys:String>
     <sys:String x:Key="Str_CM_Detail">Details...</sys:String>
     <sys:String x:Key="Str_CM_Copy">Copy</sys:String>
     <sys:String x:Key="Str_CM_Paste">Paste</sys:String>
