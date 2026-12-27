@@ -12,6 +12,7 @@
         KeyUp="Window_KeyUp"
         Closing="Window_Closing"
         MouseDown="MainWindow_PreviewMouseDown"
+        PreviewMouseDown="MainWindow_PreviewMouseDownRelease"
         AllowDrop="True"
         DragOver="Window_DragOver"
         Drop="Window_Drop">

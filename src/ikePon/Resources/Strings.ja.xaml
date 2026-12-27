@@ -100,6 +100,7 @@
     <sys:String x:Key="Str_Info_UndoLimit">これ以上元に戻せません</sys:String>
     <sys:String x:Key="Str_Info_RedoLimit">やり直せる操作がありません</sys:String>
     <sys:String x:Key="Str_Info_Undone">元に戻しました</sys:String>
+    <sys:String x:Key="Str_Info_NoHoverPad">パッドにマウスを乗せてから押してください（↑↓ 音量 / ←→ 再生位置 / O 背景色）</sys:String>
     <sys:String x:Key="Str_Info_UndoCrossProject">ここから先は前のプロジェクト（{0}）に戻ります。戻しますか？&#xA;[Y] 戻す  /  [N] キャンセル</sys:String>
     <sys:String x:Key="Str_Info_Redone">やり直しました</sys:String>
     <sys:String x:Key="Str_Info_DiscardConfirm">現在のプロジェクトを破棄しますか？&#xA;[Y] 確定  /  [N] キャンセル</sys:String>

@@ -1211,6 +1211,28 @@ public partial class MainWindow : Window
         Keyboard.ClearFocus();
     }
 
+    // 音量・時間などの入力欄に入ったまま、ほかの場所（メニューバーなど）を押したら入力を確定して抜ける（v2.4.5〜）
+    // メニューはクリックを自分で受けてしまい MouseDown が届かないので、Preview で受ける
+    private void MainWindow_PreviewMouseDownRelease(object sender, MouseButtonEventArgs e)
+    {
+        if (Keyboard.FocusedElement is not System.Windows.Controls.TextBox tb) return;
+        if (e.OriginalSource is DependencyObject src && IsInside(src, tb)) return; // 入力欄の中のクリックはそのまま
+        // 論理フォーカスも外して LostFocus（＝確定）を起こす
+        FocusManager.SetFocusedElement(FocusManager.GetFocusScope(tb), null);
+        Keyboard.ClearFocus();
+    }
+
+    private static bool IsInside(DependencyObject? d, DependencyObject ancestor)
+    {
+        while (d != null)
+        {
+            if (d == ancestor) return true;
+            d = d is Visual or System.Windows.Media.Media3D.Visual3D
+                ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d);
+        }
+        return false;
+    }
+
     private void Window_KeyDown(object sender, KeyEventArgs e)
     {
         // OnGlobalKey が handled=true にした場合、WPF は e.Handled=true で届ける
@@ -1366,7 +1388,7 @@ public partial class MainWindow : Window
             // メニューを開いているときはメニューの移動に使う
             if (Keyboard.FocusedElement is MenuItem or System.Windows.Controls.ContextMenu) return false;
             var pad = _padButtons.FirstOrDefault(b => b.IsMouseOver);
-            if (pad == null) return false;
+            if (pad == null) { SetInfo2Warning(L.S("Str_Info_NoHoverPad")); return true; }
             bool shift = Keyboard.Modifiers == ModifierKeys.Shift;
             if (key is Key.Up or Key.Down) pad.StepVolume((key == Key.Up ? 1 : -1) * (shift ? 10 : 1));
             else                           pad.StepPlayPosition((key == Key.Right ? 1f : -1f) * (shift ? 10f : 1f));
@@ -2177,7 +2199,7 @@ public partial class MainWindow : Window
     {
         if (_isLocked || _bankLoading || _project == null) return;
         int padIdx = Array.FindIndex(_padButtons, b => b.IsMouseOver);
-        if (padIdx < 0) return;
+        if (padIdx < 0) { SetInfo2Warning(L.S("Str_Info_NoHoverPad")); return; }
         var pad = _playback.GetPadSettings(padIdx);
         if (pad == null) return;
         var palette = PadDetailDialog.BgColorPalette;
