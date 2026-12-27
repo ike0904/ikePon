@@ -725,7 +725,10 @@ public partial class MainWindow : Window
             _mainFullScreen = false;
             Background = (Brush)new BrushConverter().ConvertFrom("#272727")!;
             ExitFullScreenMenu.Visibility = Visibility.Collapsed;
+            // 大きさと一緒に寄せ方も戻す（Center のままだと中身の大きさに縮んで真ん中に小さく出る）
             RootGrid.Width = RootGrid.Height = double.NaN;
+            RootGrid.HorizontalAlignment = HorizontalAlignment.Stretch;
+            RootGrid.VerticalAlignment   = VerticalAlignment.Stretch;
             Logger.Log("[MW] Main full screen off");
         }
     }
