@@ -149,7 +149,7 @@ public partial class MainWindow : Window
     private string? _pendingBankSwitchMsg;
 
     // Undo/Redo スタック（ProjectData の JSON スナップショット）
-    // Undo / Redo の 1 件。Gen は新規・読み込みのたびに変わるプロジェクトの番号（前のプロジェクトへ戻るときに確認する。v2.4.1〜）
+    // Undo / Redo の 1 件。Gen は新規・読み込みのたびに変わるプロジェクトの番号（前のプロジェクトへ戻るときに確認する。v2.4.2〜）
     private readonly record struct UndoEntry(string Json, int Gen, string? Path);
     private readonly Stack<UndoEntry> _undoStack = new();
     private readonly Stack<UndoEntry> _redoStack = new();

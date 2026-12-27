@@ -185,7 +185,7 @@ public partial class MovieWindow : Window
             // ウィンドウリサイズ時にレターボックス黒帯を再計算する
             VideoView.SizeChanged += (_, _) => { if (_videoVisible) ApplyLetterboxBlackOverlay(); };
             SizeChanged += (_, _) => { if (_isFullScreen) ApplyFullScreenArea(); };
-            // ウィンドウの最大化（□ ボタン・タイトルバーのダブルクリック）も全画面にする（v2.4.1〜）
+            // ウィンドウの最大化（□ ボタン・タイトルバーのダブルクリック）も全画面にする（v2.4.2〜）
             StateChanged += (_, _) =>
             {
                 if (WindowState != WindowState.Maximized || _isFullScreen || _isFullScreenTransitioning) return;
