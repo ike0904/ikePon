@@ -149,8 +149,12 @@ public partial class MainWindow : Window
     private string? _pendingBankSwitchMsg;
 
     // Undo/Redo スタック（ProjectData の JSON スナップショット）
-    private readonly Stack<string> _undoStack = new();
-    private readonly Stack<string> _redoStack = new();
+    // Undo / Redo の 1 件。Gen は新規・読み込みのたびに変わるプロジェクトの番号（前のプロジェクトへ戻るときに確認する。v2.4.1〜）
+    private readonly record struct UndoEntry(string Json, int Gen, string? Path);
+    private readonly Stack<UndoEntry> _undoStack = new();
+    private readonly Stack<UndoEntry> _redoStack = new();
+    private int _projectGen;
+    private bool _pendingUndoCrossConfirm;
     private const int MaxUndoHistory = 20;
 
     // 確認待ちフラグ（バンク切り替え）
@@ -1261,6 +1265,13 @@ public partial class MainWindow : Window
         {
             if (key == Key.Y) { ConfirmRestart(); return true; }
             if (key == Key.N) { CancelRestart();  return true; }
+        }
+
+        // 前のプロジェクトへの Undo の確認中
+        if (_pendingUndoCrossConfirm)
+        {
+            if (key == Key.Y) { ConfirmUndoCross(); return true; }
+            if (key == Key.N) { CancelUndoCross();  return true; }
         }
 
         // 未保存の終了確認中
@@ -2567,8 +2578,7 @@ public partial class MainWindow : Window
     {
         if (!_initComplete) return;
         SyncFadersToProject();
-        string json = System.Text.Json.JsonSerializer.Serialize(_project);
-        _undoStack.Push(json);
+        _undoStack.Push(CurrentUndoEntry());
         if (_undoStack.Count > MaxUndoHistory)
         {
             var arr = _undoStack.ToArray();
@@ -2579,20 +2589,63 @@ public partial class MainWindow : Window
         _redoStack.Clear();
     }
 
+    private UndoEntry CurrentUndoEntry()
+    {
+        SyncFadersToProject();
+        return new UndoEntry(System.Text.Json.JsonSerializer.Serialize(_project), _projectGen, _projectFilePath);
+    }
+
     private void ExecuteUndo()
     {
+        if (AnyConfirmPending) return;
         if (_undoStack.Count == 0) { SetInfo2(L.S("Str_Info_UndoLimit")); _infoClearPending = true; return; }
-        SyncFadersToProject();
-        _redoStack.Push(System.Text.Json.JsonSerializer.Serialize(_project));
-        ApplyProjectSnapshot(_undoStack.Pop(), L.S("Str_Info_Undone"));
+        // 新規・読み込みより前（前のプロジェクト）へ戻るときは Y/N で確認する
+        if (_undoStack.Peek().Gen != _projectGen)
+        {
+            string? prev = _undoStack.Peek().Path;
+            _pendingUndoCrossConfirm = true;
+            SetInfo2WarnConfirm(L.F("Str_Info_UndoCrossProject",
+                prev != null ? System.IO.Path.GetFileName(prev) : L.S("Str_Info_Unsaved")));
+            return;
+        }
+        DoUndo();
+    }
+
+    private void DoUndo()
+    {
+        _redoStack.Push(CurrentUndoEntry());
+        ApplyUndoEntry(_undoStack.Pop(), L.S("Str_Info_Undone"));
+    }
+
+    private void ConfirmUndoCross()
+    {
+        if (!_pendingUndoCrossConfirm) return;
+        _pendingUndoCrossConfirm = false;
+        SetInfo2("");
+        Logger.Log("[MW] Undo across project boundary confirmed");
+        DoUndo();
+    }
+
+    private void CancelUndoCross()
+    {
+        _pendingUndoCrossConfirm = false;
+        SetInfo2("");
     }
 
     private void ExecuteRedo()
     {
+        if (AnyConfirmPending) return;
         if (_redoStack.Count == 0) { SetInfo2(L.S("Str_Info_RedoLimit")); _infoClearPending = true; return; }
-        SyncFadersToProject();
-        _undoStack.Push(System.Text.Json.JsonSerializer.Serialize(_project));
-        ApplyProjectSnapshot(_redoStack.Pop(), L.S("Str_Info_Redone"));
+        _undoStack.Push(CurrentUndoEntry());
+        ApplyUndoEntry(_redoStack.Pop(), L.S("Str_Info_Redone"));
+    }
+
+    // 別のプロジェクトの状態に戻るときは、ファイル名（保存先）もそのプロジェクトに戻す
+    private void ApplyUndoEntry(UndoEntry entry, string message)
+    {
+        _projectGen      = entry.Gen;
+        _projectFilePath = entry.Path;
+        ApplyProjectSnapshot(entry.Json, message);
     }
 
     private void Menu_Undo(object sender, RoutedEventArgs e) => ExecuteUndo();
@@ -3614,7 +3667,7 @@ public partial class MainWindow : Window
     // 確認（Y / N キーで答える）が待っているか。YES / NO ボタンは廃止（v2.4.1〜）
     private bool AnyConfirmPending =>
         _pendingMemOverwrite.HasValue || _pendingIkpPath != null || _pendingOpenConfirm || _pendingNewConfirm ||
-        _pendingBankClearIndex >= 0 || _pendingRestartConfirm || _pendingCloseConfirm;
+        _pendingBankClearIndex >= 0 || _pendingRestartConfirm || _pendingCloseConfirm || _pendingUndoCrossConfirm;
 
     private void ConfirmMemOverwrite()
     {
@@ -3763,6 +3816,7 @@ public partial class MainWindow : Window
 
     private void DoNewProject()
     {
+        _projectGen++;
         _project = new ProjectData();
         _projectFilePath = null;
         _projectDirty = false;
@@ -4086,7 +4140,7 @@ public partial class MainWindow : Window
         _settings.Save();
         // 言語は再起動で反映。どちらの言語の人にも読めるよう日英両方で確認する
         _pendingRestartConfirm = true;
-        SetInfo2WarnConfirm("言語を切り替えるため、再起動しますか？\nRestart to change the language?  [Y] YES  /  [N] NO");
+        SetInfo2WarnConfirm("言語を切り替えるため、再起動しますか？\nRestart to change the language?  [Y] 再起動 / Restart  /  [N] キャンセル / Cancel");
     }
 
     private void Menu_Settings(object sender, RoutedEventArgs e)
@@ -4209,6 +4263,7 @@ public partial class MainWindow : Window
             _missingPads[b, p] = true;
 
         EndBankLoop();
+        _projectGen++;
         _project         = loaded;
         _projectFilePath = path;
         _projectDirty    = false;

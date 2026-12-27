@@ -185,6 +185,13 @@ public partial class MovieWindow : Window
             // ウィンドウリサイズ時にレターボックス黒帯を再計算する
             VideoView.SizeChanged += (_, _) => { if (_videoVisible) ApplyLetterboxBlackOverlay(); };
             SizeChanged += (_, _) => { if (_isFullScreen) ApplyFullScreenArea(); };
+            // ウィンドウの最大化（□ ボタン・タイトルバーのダブルクリック）も全画面にする（v2.4.1〜）
+            StateChanged += (_, _) =>
+            {
+                if (WindowState != WindowState.Maximized || _isFullScreen || _isFullScreenTransitioning) return;
+                WindowState = WindowState.Normal;
+                Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => SetFullScreen(true)));
+            };
             // 非クライアント領域サイズをピクセル単位で記録（WM_SIZING での 16:9 強制に使用）
             var pSrc = PresentationSource.FromVisual(this);
             double dpiX = pSrc?.CompositionTarget?.TransformToDevice.M11 ?? 1.0;

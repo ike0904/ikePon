@@ -99,6 +99,7 @@
     <sys:String x:Key="Str_Info_UndoLimit">これ以上元に戻せません</sys:String>
     <sys:String x:Key="Str_Info_RedoLimit">やり直せる操作がありません</sys:String>
     <sys:String x:Key="Str_Info_Undone">元に戻しました</sys:String>
+    <sys:String x:Key="Str_Info_UndoCrossProject">ここから先は前のプロジェクト（{0}）に戻ります。戻しますか？&#xA;[Y] 戻す  /  [N] キャンセル</sys:String>
     <sys:String x:Key="Str_Info_Redone">やり直しました</sys:String>
     <sys:String x:Key="Str_Info_DiscardConfirm">現在のプロジェクトを破棄しますか？&#xA;[Y] 確定  /  [N] キャンセル</sys:String>
     <sys:String x:Key="Str_Info_NewProject">新規プロジェクトを作成しました。</sys:String>
@@ -106,7 +107,7 @@
     <sys:String x:Key="Str_Info_Saved">保存しました: {0}</sys:String>
     <sys:String x:Key="Str_Info_Loaded">プロジェクトを読み込みました: {0}</sys:String>
     <sys:String x:Key="Str_Info_SettingsSaved">設定を保存しました。</sys:String>
-    <sys:String x:Key="Str_Info_RestartConfirm">設定を反映させるため、再起動しますか？&#xA;[Y] YES  /  [N] NO</sys:String>
+    <sys:String x:Key="Str_Info_RestartConfirm">設定を反映させるため、再起動しますか？&#xA;[Y] 再起動  /  [N] キャンセル</sys:String>
     <sys:String x:Key="Str_Info_UnsavedClose">変更が保存されていません。保存せずに終了しますか？（Ctrl+S で保存）&#xA;[Y] 保存せずに終了  /  [N] キャンセル</sys:String>
     <sys:String x:Key="Str_Info_CloseConfirm">ikePon を終了しますか？&#xA;[Y] 終了  /  [N] キャンセル</sys:String>
     <sys:String x:Key="Str_Info_BankCleared">Bank {0} をクリアしました。</sys:String>
