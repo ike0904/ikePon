@@ -625,7 +625,7 @@ public partial class MainWindow : Window
                 if (_pendingMemOverwrite.HasValue || _pendingBankClearIndex >= 0) return;
                 var f = (VFaderControl)s!;
                 _pendingMemOverwrite = (f, args.slot, args.gain);
-                SetInfo2Warning(L.F("Str_Info_MemOverwrite", f.Label, args.slot + 1));
+                SetInfo2WarnConfirm(L.F("Str_Info_MemOverwrite", f.Label, args.slot + 1));
             };
 
             if (i == 1)
@@ -1053,7 +1053,7 @@ public partial class MainWindow : Window
             if (_blackScreenFrames == 1)
             {
                 Logger.Log("[Display] Black screen detected");
-                if (!_infoClearPending && BankConfirmPanel.Visibility != Visibility.Visible)
+                if (!_infoClearPending && !AnyConfirmPending)
                 {
                     InfoLine2.Text             = BlackScreenMsg;
                     InfoLine2.Foreground       = BrushInfoWarnText;
@@ -1184,10 +1184,11 @@ public partial class MainWindow : Window
         // ダイアログが開いている場合はショートカット無効（ダイアログの操作を妨げない）
         if (OwnedWindows.OfType<Window>().Any(w => w.IsVisible)) return;
 
-        int lParam = msg.lParam.ToInt32();
-        if ((lParam & 0x40000000) != 0) return;  // リピートキーは無視
-
         var key = KeyInterop.KeyFromVirtualKey((int)msg.wParam);
+
+        // リピートキーは無視（押し続けて音量・再生位置を動かせるよう、カーソルキーだけは通す）
+        int lParam = msg.lParam.ToInt32();
+        if ((lParam & 0x40000000) != 0 && key is not (Key.Up or Key.Down or Key.Left or Key.Right)) return;
 
         // MovieWindow がアクティブで自ウィンドウが非アクティブの場合のみ対象キーを絞る
         // （他アプリでの自由なタイピングを妨げないため）
@@ -1218,10 +1219,7 @@ public partial class MainWindow : Window
         }
 
         // 確認待ちでなければ、通常インフォメーションをキー操作で消去
-        bool anyPending = _pendingMemOverwrite.HasValue ||
-                          _pendingIkpPath != null || _pendingOpenConfirm || _pendingNewConfirm ||
-                          _pendingBankClearIndex >= 0 || _pendingRestartConfirm || _pendingCloseConfirm;
-        if (_infoClearPending && !anyPending) { _infoClearPending = false; SetInfo2(""); }
+        if (_infoClearPending && !AnyConfirmPending) { _infoClearPending = false; SetInfo2(""); }
 
         // メモリ上書き確認中
         if (_pendingMemOverwrite.HasValue)
@@ -1284,6 +1282,27 @@ public partial class MainWindow : Window
         {
             if (Keyboard.FocusedElement is System.Windows.Controls.TextBox) return false;
             DeleteHovered();
+            return true;
+        }
+
+        // マウスが乗っているパッドの音量（↑↓: 1% / Shift: 10%）・再生位置（←→: 1 秒 / Shift: 10 秒）（v2.4.1〜）
+        if (key is Key.Up or Key.Down or Key.Left or Key.Right
+            && Keyboard.Modifiers is ModifierKeys.None or ModifierKeys.Shift)
+        {
+            // メニューを開いているときはメニューの移動に使う
+            if (Keyboard.FocusedElement is MenuItem or System.Windows.Controls.ContextMenu) return false;
+            var pad = _padButtons.FirstOrDefault(b => b.IsMouseOver);
+            if (pad == null) return false;
+            bool shift = Keyboard.Modifiers == ModifierKeys.Shift;
+            if (key is Key.Up or Key.Down) pad.StepVolume((key == Key.Up ? 1 : -1) * (shift ? 10 : 1));
+            else                           pad.StepPlayPosition((key == Key.Right ? 1f : -1f) * (shift ? 10f : 1f));
+            return true;
+        }
+
+        // マウスが乗っているパッドの背景色を順に切り替え（O / Shift+O で逆順）。画面には表示しない（v2.4.1〜）
+        if (key == Key.O && Keyboard.Modifiers is ModifierKeys.None or ModifierKeys.Shift)
+        {
+            CycleHoveredPadBgColor(Keyboard.Modifiers == ModifierKeys.Shift ? -1 : 1);
             return true;
         }
 
@@ -2072,6 +2091,24 @@ public partial class MainWindow : Window
         else if (bank >= 0) RequestBankClear(bank);
     }
 
+    // O キー: マウスが乗っているパッドの背景色を詳細設定のパレット順に切り替える（v2.4.1〜）
+    private void CycleHoveredPadBgColor(int dir)
+    {
+        if (_isLocked || _bankLoading || _project == null) return;
+        int padIdx = Array.FindIndex(_padButtons, b => b.IsMouseOver);
+        if (padIdx < 0) return;
+        var pad = _playback.GetPadSettings(padIdx);
+        if (pad == null) return;
+        var palette = PadDetailDialog.BgColorPalette;
+        int cur = Array.FindIndex(palette, c => c.Equals(pad.PadBackgroundColor ?? palette[0], StringComparison.OrdinalIgnoreCase));
+        if (cur < 0) cur = 0;
+        int next = (cur + dir + palette.Length) % palette.Length;
+        PushUndo();
+        pad.PadBackgroundColor = next == 0 ? null : palette[next]; // 先頭（既定の色）は null
+        MarkDirty();
+        Logger.Log($"[MW] Pad{padIdx + 1} background color -> {palette[next]}");
+    }
+
     /// <summary>コピー元のパッドが今どこにあるか（全バンクを参照で探す。消えた・Undo で作り直されたなら null）。</summary>
     private (int bank, int pad)? FindClipboardSource()
     {
@@ -2837,7 +2874,6 @@ public partial class MainWindow : Window
             InfoLine2.Text = L.S("Str_Info_Loading") + "...";
             InfoLine2.Foreground = BrushInfoWarnText;
             InfoLine2Border.Background = BrushInfoWarnBg;
-            BankConfirmPanel.Visibility = Visibility.Collapsed;
             _infoClearPending = false;
         }
         else if (InfoLine2.Text.StartsWith(L.S("Str_Info_Loading")))
@@ -3575,29 +3611,10 @@ public partial class MainWindow : Window
     // ------------------------------------------------------------------
     // インフォメーションエリア
     // ------------------------------------------------------------------
-    // ------------------------------------------------------------------
-    // バンク確認ボタン
-    // ------------------------------------------------------------------
-    private void BankYesBtn_Click(object sender, RoutedEventArgs e)
-    {
-        if (_pendingMemOverwrite.HasValue)      ConfirmMemOverwrite();
-        else if (_pendingIkpPath != null)       ConfirmIkpLoad();
-        else if (_pendingBankClearIndex >= 0)   ExecuteBankClear();
-        else if (_pendingOpenConfirm)           ConfirmOpenLoad();
-        else if (_pendingNewConfirm)            ConfirmNew();
-        else if (_pendingRestartConfirm)        ConfirmRestart();
-        else if (_pendingCloseConfirm)          ConfirmClose();
-    }
-    private void BankNoBtn_Click(object sender, RoutedEventArgs e)
-    {
-        if (_pendingMemOverwrite.HasValue)      CancelMemOverwrite();
-        else if (_pendingIkpPath != null)       CancelIkpLoad();
-        else if (_pendingBankClearIndex >= 0)   { _pendingBankClearIndex = -1; SetInfo2(""); }
-        else if (_pendingOpenConfirm)           CancelOpenLoad();
-        else if (_pendingNewConfirm)            CancelNew();
-        else if (_pendingRestartConfirm)        CancelRestart();
-        else if (_pendingCloseConfirm)          CancelClose();
-    }
+    // 確認（Y / N キーで答える）が待っているか。YES / NO ボタンは廃止（v2.4.1〜）
+    private bool AnyConfirmPending =>
+        _pendingMemOverwrite.HasValue || _pendingIkpPath != null || _pendingOpenConfirm || _pendingNewConfirm ||
+        _pendingBankClearIndex >= 0 || _pendingRestartConfirm || _pendingCloseConfirm;
 
     private void ConfirmMemOverwrite()
     {
@@ -3657,7 +3674,7 @@ public partial class MainWindow : Window
         }
 
         _pendingIkpPath = ikp;
-        SetInfo2Warning(L.S("Str_Info_DiscardConfirm"));
+        SetInfo2WarnConfirm(L.S("Str_Info_DiscardConfirm"));
         e.Handled = true;
     }
 
@@ -3681,7 +3698,6 @@ public partial class MainWindow : Window
         InfoLine2.Text = text;
         InfoLine2.Foreground = BrushInfoNormal;
         InfoLine2Border.Background = Brushes.Transparent;
-        BankConfirmPanel.Visibility = Visibility.Collapsed;
         _infoClearPending = !string.IsNullOrEmpty(text); // 次のアクションで消去
     }
 
@@ -3691,28 +3707,28 @@ public partial class MainWindow : Window
         InfoLine2.Text = text;
         InfoLine2.Foreground = BrushInfoNormal;
         InfoLine2Border.Background = Brushes.Transparent;
-        BankConfirmPanel.Visibility = Visibility.Visible;
         _infoClearPending = false;
     }
 
+    /// <summary>Y/N 確認を警告色で表示する（答えるまで消えない）。</summary>
+    private void SetInfo2WarnConfirm(string text)
+    {
+        InfoLine2.Text = text;
+        InfoLine2.Foreground = BrushInfoWarnText;
+        InfoLine2Border.Background = BrushInfoWarnBg;
+        _infoClearPending = false; // 確認メッセージは自動消去しない
+    }
+
+    /// <summary>警告を警告色で表示する（確認ではない。次の操作で消える）。</summary>
     private void SetInfo2Warning(string text)
     {
         InfoLine2.Text = text;
         InfoLine2.Foreground = BrushInfoWarnText;
         InfoLine2Border.Background = BrushInfoWarnBg;
-        BankConfirmPanel.Visibility = Visibility.Visible;
-        _infoClearPending = false; // 確認メッセージは自動消去しない
-    }
-
-    /// <summary>エラーを警告色で表示する（YES/NO は出さない。次の操作で消える）。</summary>
-    private void SetInfo2Error(string text)
-    {
-        InfoLine2.Text = text;
-        InfoLine2.Foreground = BrushInfoWarnText;
-        InfoLine2Border.Background = BrushInfoWarnBg;
-        BankConfirmPanel.Visibility = Visibility.Collapsed;
         _infoClearPending = true;
     }
+
+    private void SetInfo2Error(string text) => SetInfo2Warning(text);
 
     // ------------------------------------------------------------------
     // メニュー: ファイル
@@ -3728,7 +3744,7 @@ public partial class MainWindow : Window
             || _pendingBankClearIndex >= 0 || _pendingOpenConfirm || _pendingNewConfirm) return;
 
         _pendingNewConfirm = true;
-        SetInfo2Warning(L.S("Str_Info_DiscardConfirm"));
+        SetInfo2WarnConfirm(L.S("Str_Info_DiscardConfirm"));
     }
 
     private void ConfirmNew()
@@ -3771,7 +3787,7 @@ public partial class MainWindow : Window
             || _pendingBankClearIndex >= 0 || _pendingOpenConfirm) return;
 
         _pendingOpenConfirm = true;
-        SetInfo2Warning(L.S("Str_Info_DiscardConfirm"));
+        SetInfo2WarnConfirm(L.S("Str_Info_DiscardConfirm"));
     }
 
     private async void ConfirmOpenLoad()
@@ -3838,7 +3854,7 @@ public partial class MainWindow : Window
 
         _pendingRecentPath  = path;
         _pendingOpenConfirm = true;
-        SetInfo2Warning(L.S("Str_Info_DiscardConfirm"));
+        SetInfo2WarnConfirm(L.S("Str_Info_DiscardConfirm"));
     }
 
     private void AddRecentProject(string path)
@@ -3922,7 +3938,7 @@ public partial class MainWindow : Window
         if (_pendingMemOverwrite.HasValue || _pendingIkpPath != null
             || _pendingBankClearIndex >= 0 || _pendingOpenConfirm) return;
         _pendingBankClearIndex = bankIdx;
-        SetInfo2Warning(L.F("Str_Info_BankClearConfirm", BankNames[bankIdx]));
+        SetInfo2WarnConfirm(L.F("Str_Info_BankClearConfirm", BankNames[bankIdx]));
     }
 
     private void ExecuteBankClear()
@@ -4070,7 +4086,7 @@ public partial class MainWindow : Window
         _settings.Save();
         // 言語は再起動で反映。どちらの言語の人にも読めるよう日英両方で確認する
         _pendingRestartConfirm = true;
-        SetInfo2Warning("言語を切り替えるため、再起動しますか？\nRestart to change the language?  [Y] YES  /  [N] NO");
+        SetInfo2WarnConfirm("言語を切り替えるため、再起動しますか？\nRestart to change the language?  [Y] YES  /  [N] NO");
     }
 
     private void Menu_Settings(object sender, RoutedEventArgs e)
@@ -4091,7 +4107,7 @@ public partial class MainWindow : Window
             if (audioChanged)
             {
                 _pendingRestartConfirm = true;
-                SetInfo2Warning(L.S("Str_Info_RestartConfirm"));
+                SetInfo2WarnConfirm(L.S("Str_Info_RestartConfirm"));
             }
             else
             {
@@ -4139,7 +4155,7 @@ public partial class MainWindow : Window
 
     private void ShowCloseConfirm()
     {
-        if (_projectDirty) SetInfo2Warning(L.S("Str_Info_UnsavedClose"));
+        if (_projectDirty) SetInfo2WarnConfirm(L.S("Str_Info_UnsavedClose"));
         else               SetInfo2Confirm(L.S("Str_Info_CloseConfirm"));
     }
 

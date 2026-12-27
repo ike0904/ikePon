@@ -403,18 +403,30 @@ public partial class PadButton : UserControl
 
     private void VolumeLabel_MouseWheel(object sender, MouseWheelEventArgs e)
     {
-        long now = Environment.TickCount64;
-        if (now - _lastVolumeWheelTick > 1000)
-            PadVolumeDragStarted?.Invoke(this, EventArgs.Empty);
-        _lastVolumeWheelTick = now;
         bool shift = Keyboard.IsKeyDown(Key.LeftShift) || Keyboard.IsKeyDown(Key.RightShift);
         int step = e.Delta > 0 ? (shift ? 10 : 1) : (shift ? -10 : -1);
         string raw = VolumeLabel.Text.TrimEnd('%').Trim();
         if (!int.TryParse(raw, out int val)) val = _padGainInt;
-        int newVal = Math.Clamp(val + step, 0, 500);
-        VolumeLabel.Text = newVal.ToString() + "%";
-        CommitVolumeLabel();
+        SetVolumeStepped(val + step);
         e.Handled = true;
+    }
+
+    /// <summary>音量を step（%）だけ変える。カーソルキー上下から呼ぶ（v2.4.1〜）。LOCK 中・ファイルなしは何もしない。</summary>
+    public void StepVolume(int step)
+    {
+        if (!_canEdit || !_hasFile) return;
+        SetVolumeStepped(_padGainInt + step);
+    }
+
+    // ホイール・カーソルキーの連続操作は 1 秒あくまで 1 回の Undo にまとめる
+    private void SetVolumeStepped(int val)
+    {
+        long now = Environment.TickCount64;
+        if (now - _lastVolumeWheelTick > 1000)
+            PadVolumeDragStarted?.Invoke(this, EventArgs.Empty);
+        _lastVolumeWheelTick = now;
+        VolumeLabel.Text = Math.Clamp(val, 0, 500).ToString() + "%";
+        CommitVolumeLabel();
     }
 
     // ------------------------------------------------------------------
@@ -529,14 +541,7 @@ public partial class PadButton : UserControl
         if (_state != PadPlayState.Idle)
         {
             // 再生中: 現在位置を基準にホイールシーク
-            float currentSec = _totalSec > 0f
-                ? Math.Clamp(_progress * _totalSec, 0f, displayEnd > 0f ? displayEnd : _totalSec)
-                : 0f;
-            float newVal = Math.Max(0f, currentSec + step);
-            if (displayEnd > 0f) newVal = Math.Min(newVal, displayEnd - 0.1f);
-            CurrentTimeBox.Text = FormatTimeFixed(newVal);
-            if (_totalSec > 0f)
-                SeekRequested?.Invoke(this, newVal / _totalSec);
+            StepPlayPosition(step);
             e.Handled = true;
             return;
         }
@@ -548,6 +553,19 @@ public partial class PadButton : UserControl
         _startSec = newVal2;
         CurrentTimeBox.Text = FormatTimeFixed(newVal2);
         e.Handled = true;
+    }
+
+    /// <summary>再生中・一時停止中のパッドの再生位置を step 秒だけ動かす（ホイール・カーソルキー左右）。停止中は何もしない。</summary>
+    public void StepPlayPosition(float step)
+    {
+        if (_state == PadPlayState.Idle || _totalSec <= 0f) return;
+        float displayEnd = _endSec > 0f ? _endSec : _totalSec;
+        float currentSec = Math.Clamp(_progress * _totalSec, 0f, displayEnd);
+        float newVal = Math.Max(0f, currentSec + step);
+        newVal = Math.Min(newVal, displayEnd - 0.1f);
+        CurrentTimeBox.Text = FormatTimeFixed(newVal);
+        _progress = newVal / _totalSec; // 押し続けたとき、次の表示更新を待たずに続きから動かす
+        SeekRequested?.Invoke(this, _progress);
     }
 
     private void CommitTimeBox()
@@ -794,8 +812,9 @@ public partial class PadButton : UserControl
                 DeadZone.Background = ContentBg.Background;
             }
 
-            // 音量表示更新（フォーカス中は上書きしない）
-            if (!VolumeLabel.IsFocused)
+            // 音量表示更新（入力中は上書きしない）。IsFocused は Enter で確定したあとも残るので
+            // キーボードフォーカスで見る（v2.4.1〜。直打ちのあとの Undo が表示に出なかった）
+            if (!VolumeLabel.IsKeyboardFocused)
             {
                 if (_hasFile != fileExists || _padGainInt != newGainInt)
                 {

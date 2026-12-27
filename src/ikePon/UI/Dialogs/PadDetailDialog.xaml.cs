@@ -57,7 +57,7 @@ public partial class PadDetailDialog : Window
     private static readonly HashSet<string> ImageExts = new(StringComparer.OrdinalIgnoreCase)
         { ".jpg", ".jpeg", ".png", ".bmp", ".gif", ".webp", ".tiff", ".tif" };
 
-    private static readonly string[] BgColorPalette =
+    internal static readonly string[] BgColorPalette =
     [
         "#3C3C3C",
         "#162744",
