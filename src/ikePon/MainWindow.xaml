@@ -16,7 +16,8 @@
         DragOver="Window_DragOver"
         Drop="Window_Drop">
 
-    <Grid>
+    <!-- 最大化（全画面）のときは 5:3 の大きさにして真ん中に置く（余りは Window の黒） -->
+    <Grid x:Name="RootGrid" Background="#272727">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>  <!-- メニューバー -->
             <RowDefinition Height="62"/>    <!-- インフォ+パニック -->
@@ -144,6 +145,9 @@
                 <MenuItem x:Name="LangJaItem" Header="日本語" IsCheckable="True" Tag="ja" Click="Menu_Language"/>
                 <MenuItem x:Name="LangEnItem" Header="English" IsCheckable="True" Tag="en" Click="Menu_Language"/>
             </MenuItem>
+            <!-- 全画面（最大化）のときだけ表示 -->
+            <MenuItem x:Name="ExitFullScreenMenu" Header="{StaticResource Str_Menu_ExitFullScreen}"
+                      Visibility="Collapsed" Click="Menu_ExitFullScreen"/>
         </Menu>
 
         <!-- MIDI モニター（メニューバー右端。受信したノート/CC と割り当て機能を 5 秒表示） -->

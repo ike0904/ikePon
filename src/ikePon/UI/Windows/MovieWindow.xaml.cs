@@ -107,11 +107,6 @@ public partial class MovieWindow : Window
     [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr hwnd, out RECT lpRect);
     [DllImport("user32.dll")] private static extern int  GetDoubleClickTime();
     [DllImport("user32.dll")] private static extern int  GetSystemMetrics(int nIndex);
-    [DllImport("user32.dll")] private static extern IntPtr MonitorFromWindow(IntPtr hwnd, uint dwFlags);
-    [DllImport("user32.dll")] private static extern bool GetMonitorInfo(IntPtr hMonitor, ref MONITORINFO lpmi);
-    private const uint MONITOR_DEFAULTTONEAREST = 2;
-    [StructLayout(LayoutKind.Sequential)]
-    private struct MONITORINFO { public int cbSize; public RECT rcMonitor; public RECT rcWork; public uint dwFlags; }
 
     private const int WM_SIZING       = 0x0214;
     private const int WMSZ_LEFT       = 1;
@@ -184,14 +179,6 @@ public partial class MovieWindow : Window
             CacheFgWin();
             // ウィンドウリサイズ時にレターボックス黒帯を再計算する
             VideoView.SizeChanged += (_, _) => { if (_videoVisible) ApplyLetterboxBlackOverlay(); };
-            SizeChanged += (_, _) => { if (_isFullScreen) ApplyFullScreenArea(); };
-            // ウィンドウの最大化（□ ボタン・タイトルバーのダブルクリック）も全画面にする（v2.4.2〜）
-            StateChanged += (_, _) =>
-            {
-                if (WindowState != WindowState.Maximized || _isFullScreen || _isFullScreenTransitioning) return;
-                WindowState = WindowState.Normal;
-                Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => SetFullScreen(true)));
-            };
             // 非クライアント領域サイズをピクセル単位で記録（WM_SIZING での 16:9 強制に使用）
             var pSrc = PresentationSource.FromVisual(this);
             double dpiX = pSrc?.CompositionTarget?.TransformToDevice.M11 ?? 1.0;
@@ -1107,25 +1094,7 @@ public partial class MovieWindow : Window
             _isFullScreen = true;
             WindowStyle   = WindowStyle.None;
             ResizeMode    = System.Windows.ResizeMode.NoResize;
-            // 最大化ではなくモニター全体（タスクバーも覆う）に広げる（v2.4.1〜）
-            WindowState   = WindowState.Normal;
-            var hwnd = new WindowInteropHelper(this).Handle;
-            var mi = new MONITORINFO { cbSize = Marshal.SizeOf<MONITORINFO>() };
-            if (GetMonitorInfo(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST), ref mi))
-            {
-                var m = PresentationSource.FromVisual(this)?.CompositionTarget?.TransformFromDevice ?? System.Windows.Media.Matrix.Identity;
-                var tl = m.Transform(new Point(mi.rcMonitor.left,  mi.rcMonitor.top));
-                var br = m.Transform(new Point(mi.rcMonitor.right, mi.rcMonitor.bottom));
-                Left = tl.X; Top = tl.Y; Width = br.X - tl.X; Height = br.Y - tl.Y;
-            }
-            else WindowState = WindowState.Maximized;
-            // 操作画面と別のモニターなら最前面に（操作中にそのモニターのタスクバーが前に出ないように）
-            var main = Application.Current.MainWindow;
-            Topmost = main != null && main != this
-                && MonitorFromWindow(new WindowInteropHelper(main).Handle, MONITOR_DEFAULTTONEAREST)
-                   != MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
-            ApplyFullScreenArea();
-            Logger.Log($"[MW] FullScreen: {Width:F0}x{Height:F0} at ({Left:F0},{Top:F0}) topmost={Topmost}");
+            WindowState   = WindowState.Maximized;
         }
         else
         {
@@ -1140,8 +1109,6 @@ public partial class MovieWindow : Window
             cover.WindowState = WindowState.Maximized;
 
             _isFullScreen = false;
-            Topmost = false;
-            ApplyFullScreenArea();
             WindowState = WindowState.Normal;
             WindowStyle = WindowStyle.SingleBorderWindow;
             ResizeMode  = System.Windows.ResizeMode.CanResize;
@@ -1173,23 +1140,6 @@ public partial class MovieWindow : Window
         }));
 
         FullScreenChanged?.Invoke(_isFullScreen);
-    }
-
-    // 全画面のときは表示部分をウィンドウと同じ 16:9 にして真ん中に置く（余りは黒）。全画面でなければ元どおり
-    private void ApplyFullScreenArea()
-    {
-        if (!_isFullScreen || ActualWidth <= 0 || ActualHeight <= 0)
-        {
-            RootGrid.Width = RootGrid.Height = double.NaN;
-            return;
-        }
-        const double ratio = 16.0 / 9.0;
-        double w = ActualWidth, h = ActualHeight;
-        if (w / h > ratio) w = Math.Round(h * ratio); else h = Math.Round(w / ratio);
-        RootGrid.Width  = w;
-        RootGrid.Height = h;
-        RootGrid.HorizontalAlignment = HorizontalAlignment.Center;
-        RootGrid.VerticalAlignment   = VerticalAlignment.Center;
     }
 
     // ───────────────────────── ウィンドウイベント ─────────────────────────

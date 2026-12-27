@@ -682,7 +682,66 @@ public partial class MainWindow : Window
         _mainNcH = (wr.Bottom - wr.Top) - cr.Bottom;
         _mainAspectRatio = MinWidth / MinHeight; // 1200 / 720 = 5:3
         HwndSource.FromHwnd(hwnd)?.AddHook(AspectRatioWndProc);
+        StateChanged += (_, _) => { if (WindowState == WindowState.Maximized && !_mainFullScreen) SetMainFullScreen(true); };
+        SizeChanged  += (_, _) => { if (_mainFullScreen) ApplyMainFullScreenArea(); };
     }
+
+    // ------------------------------------------------------------------
+    // メイン画面の全画面（最大化・F11。v2.4.3〜）
+    // モニター全体（タスクバーも覆う）に広げ、表示は 5:3 のまま真ん中に置いて余りを黒にする
+    // ------------------------------------------------------------------
+    private bool _mainFullScreen;
+    private Rect _mainRestoreBounds;
+
+    private void SetMainFullScreen(bool full)
+    {
+        if (full == _mainFullScreen) return;
+        var hwnd = new WindowInteropHelper(this).Handle;
+        if (full)
+        {
+            _mainRestoreBounds = WindowState == WindowState.Normal
+                ? new Rect(Left, Top, Width, Height) : RestoreBounds;
+            var mi = new MonitorInfoEx { cbSize = Marshal.SizeOf<MonitorInfoEx>() };
+            if (!GetMonitorInfo(MonitorFromWindow(hwnd, 2 /*DEFAULTTONEAREST*/), ref mi)) return;
+            _mainFullScreen = true; // 先に立てて、アスペクト比のフックを止める
+            WindowState = WindowState.Normal;
+            WindowStyle = WindowStyle.None;
+            ResizeMode  = ResizeMode.NoResize;
+            var m  = PresentationSource.FromVisual(this)?.CompositionTarget?.TransformFromDevice ?? Matrix.Identity;
+            var tl = m.Transform(new Point(mi.rcMonitor.Left,  mi.rcMonitor.Top));
+            var br = m.Transform(new Point(mi.rcMonitor.Right, mi.rcMonitor.Bottom));
+            Left = tl.X; Top = tl.Y; Width = br.X - tl.X; Height = br.Y - tl.Y;
+            Background = Brushes.Black;
+            ExitFullScreenMenu.Visibility = Visibility.Visible;
+            ApplyMainFullScreenArea();
+            Logger.Log($"[MW] Main full screen: {Width:F0}x{Height:F0} at ({Left:F0},{Top:F0})");
+        }
+        else
+        {
+            WindowStyle = WindowStyle.SingleBorderWindow;
+            ResizeMode  = ResizeMode.CanResize;
+            Left = _mainRestoreBounds.Left; Top = _mainRestoreBounds.Top;
+            Width = _mainRestoreBounds.Width; Height = _mainRestoreBounds.Height;
+            _mainFullScreen = false;
+            Background = (Brush)new BrushConverter().ConvertFrom("#272727")!;
+            ExitFullScreenMenu.Visibility = Visibility.Collapsed;
+            RootGrid.Width = RootGrid.Height = double.NaN;
+            Logger.Log("[MW] Main full screen off");
+        }
+    }
+
+    private void ApplyMainFullScreenArea()
+    {
+        if (ActualWidth <= 0 || ActualHeight <= 0 || _mainAspectRatio <= 0) return;
+        double w = ActualWidth, h = ActualHeight;
+        if (w / h > _mainAspectRatio) w = Math.Round(h * _mainAspectRatio); else h = Math.Round(w / _mainAspectRatio);
+        RootGrid.Width  = w;
+        RootGrid.Height = h;
+        RootGrid.HorizontalAlignment = HorizontalAlignment.Center;
+        RootGrid.VerticalAlignment   = VerticalAlignment.Center;
+    }
+
+    private void Menu_ExitFullScreen(object sender, RoutedEventArgs e) => SetMainFullScreen(false);
 
     private const int  WM_SIZING             = 0x0214;
     private const int  WM_GETMINMAXINFO      = 0x0024;
@@ -698,6 +757,7 @@ public partial class MainWindow : Window
 
     private IntPtr AspectRatioWndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
+        if (_mainFullScreen) return IntPtr.Zero; // 全画面中はモニター全体に広げるのでアスペクト比を強制しない
         if (msg == WM_GETMINMAXINFO && _mainAspectRatio > 0)
         {
             var mmi = Marshal.PtrToStructure<MinMaxInfo>(lParam);
@@ -1326,6 +1386,13 @@ public partial class MainWindow : Window
             if (key == Key.E) { Menu_Settings(null!, null!); return true; }
             if (key == Key.Z) { ExecuteUndo(); return true; }
             if (key == Key.Y) { ExecuteRedo(); return true; }
+        }
+
+        // メイン画面の全画面トグル（F11。最大化でも全画面になる。v2.4.3〜）
+        if (key == Key.F11 && Keyboard.Modifiers == ModifierKeys.None)
+        {
+            SetMainFullScreen(!_mainFullScreen);
+            return true;
         }
 
         // パニック

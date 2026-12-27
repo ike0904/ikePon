@@ -9,8 +9,7 @@
         ShowInTaskbar="True"
         ShowActivated="False"
         Closing="Window_Closing">
-    <!-- 全画面のときは 16:9 の大きさにして真ん中に置く（余りは Window の黒） -->
-    <Grid x:Name="RootGrid" Background="Black">
+    <Grid Background="Black">
         <!-- 動画（LibVLCSharp、常に表示して HWND を確保） -->
         <vlc:VideoView x:Name="VideoView"/>
         <!-- スタンバイレイヤー（非再生時に最前面で覆う） -->

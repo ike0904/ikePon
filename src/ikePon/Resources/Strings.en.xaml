@@ -16,6 +16,7 @@
     <sys:String x:Key="Str_Menu_Edit">Edit(_E)</sys:String>
     <sys:String x:Key="Str_Menu_Undo">Undo(_Z)</sys:String>
     <sys:String x:Key="Str_Menu_Redo">Redo(_Y)</sys:String>
+    <sys:String x:Key="Str_Menu_ExitFullScreen">Exit full screen (F11)</sys:String>
     <sys:String x:Key="Str_Menu_Settings">Settings(_E)...</sys:String>
 
     <!-- Buttons (shared) -->
