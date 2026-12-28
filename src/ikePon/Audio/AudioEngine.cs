@@ -270,6 +270,28 @@ public sealed class AudioEngine : ISampleProvider, IDisposable
     public float SeVolume     { get => _seVol;     set => _seVol     = ClampVol(value); }
     public float MovieVolume  { get => _movieVol;  set => _movieVol  = ClampVol(value); }
     public bool  PaSeparate   { get => _paSeparate; set => _paSeparate = value; }
+
+    // 出力メーター（v2.5.5〜）: 最終出力の L / R の最大値（絶対値）。レンダースレッドで大きいほうを残し、UI が読んだら 0 に戻す
+    private float _meterPeakL, _meterPeakR;
+
+    /// <summary>前回呼んでからの L / R の最大値（0〜、1 = 0 dBFS）を返して 0 に戻す。</summary>
+    public (float l, float r) TakeMeterPeaks() =>
+        (Interlocked.Exchange(ref _meterPeakL, 0f), Interlocked.Exchange(ref _meterPeakR, 0f));
+
+    private void MeasureOutput(float[] buffer, int offset, int count)
+    {
+        int ch = Math.Max(1, _format.Channels);
+        float l = 0f, r = 0f;
+        for (int i = 0; i + ch - 1 < count; i += ch)
+        {
+            float a = Math.Abs(buffer[offset + i]);
+            float bb = ch > 1 ? Math.Abs(buffer[offset + i + 1]) : a;
+            if (a > l) l = a;
+            if (bb > r) r = bb;
+        }
+        if (l > _meterPeakL) _meterPeakL = l; // 取りこぼしは次のブロックで拾うので、ロックはしない
+        if (r > _meterPeakR) _meterPeakR = r;
+    }
     public bool  MuteMaster   { get => _muteMaster; set => _muteMaster = value; }
     public bool  MuteBgm      { get => _muteBgm;    set => _muteBgm    = value; }
     public bool  MuteSe       { get => _muteSe;     set => _muteSe     = value; }
@@ -408,6 +430,7 @@ public sealed class AudioEngine : ISampleProvider, IDisposable
                     }
                 }
             }
+            MeasureOutput(buffer, offset, count); // 出力メーター（無音モードでも動きを確かめられるよう、無音にする前に測る）
 #if DEBUG
             // 検証用: 環境変数 IKEPON_SILENT=1 なら、処理はそのままで出力だけ無音にする（夜間の自動テスト用）
             if (DebugSilent) ClearOutput(buffer, offset, count);

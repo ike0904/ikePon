@@ -54,6 +54,13 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <!-- 出力メーターの色（下から -48 dB〜0 dB。-12 dB まで緑、-6 dB で黄、0 dB 近くで赤。v2.5.5〜） -->
+        <LinearGradientBrush x:Key="MeterGradient" StartPoint="0,1" EndPoint="0,0">
+            <GradientStop Color="#2E9E3E" Offset="0"/>
+            <GradientStop Color="#2E9E3E" Offset="0.75"/>
+            <GradientStop Color="#D8C030" Offset="0.875"/>
+            <GradientStop Color="#D04040" Offset="0.98"/>
+        </LinearGradientBrush>
     </Window.Resources>
 
     <!-- 最大化（全画面）のときは 16:9 の大きさにして真ん中に置く（余りは Window の黒） -->
@@ -590,7 +597,7 @@
                         </Grid.RowDefinitions>
                         <TextBlock Grid.Row="0" Text="MIXER" FontSize="12" Foreground="#AAAAAA"
                                    FontWeight="Bold" Margin="2,0,0,4"/>
-                        <!-- TALK / MOV/BGM / SE / MASTER（各 84px。v2.5.2〜 細くした）+ OUT（出力メーター。動くのは次の版から） -->
+                        <!-- TALK / MOV/BGM / SE / MASTER（各 84px。v2.5.2〜 細くした）+ OUT（出力メーター、v2.5.5〜。クリックで音割れの印を消す） -->
                         <Grid x:Name="MixerGrid" Grid.Row="1">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="84"/>
@@ -599,7 +606,7 @@
                                 <ColumnDefinition Width="84"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
-                            <Border x:Name="OutMeterBorder" Grid.Column="4" Background="#252525" BorderBrush="#383838"
+                            <Border x:Name="OutMeterBorder" Grid.Column="4" Background="#252525" BorderBrush="#383838" Cursor="Hand"
                                     BorderThickness="1" CornerRadius="4" Margin="4,0,0,0" Padding="4,8,4,6">
                                 <Grid>
                                     <Grid.RowDefinitions>
@@ -614,9 +621,23 @@
                                     <TextBlock Grid.Row="0" Grid.ColumnSpan="2" Text="OUT" FontSize="12" FontWeight="Bold"
                                                Foreground="White" HorizontalAlignment="Center" Margin="0,0,0,6"/>
                                     <Border x:Name="OutMeterL" Grid.Row="1" Grid.Column="0" Width="12" Background="#111"
-                                            BorderBrush="#333" BorderThickness="1" HorizontalAlignment="Center"/>
+                                            BorderBrush="#333" BorderThickness="1" HorizontalAlignment="Center">
+                                        <Grid x:Name="OutBarL" ClipToBounds="True">
+                                            <Rectangle Fill="{StaticResource MeterGradient}"/>
+                                            <Rectangle x:Name="OutCoverL" Fill="#111" VerticalAlignment="Top" Height="10000"/>
+                                            <Rectangle x:Name="OutPeakL" Fill="#9ADA9A" Height="2" VerticalAlignment="Top" Visibility="Hidden"/>
+                                            <Rectangle x:Name="OutClipL" Fill="#FF3030" Height="4" VerticalAlignment="Top" Visibility="Hidden"/>
+                                        </Grid>
+                                    </Border>
                                     <Border x:Name="OutMeterR" Grid.Row="1" Grid.Column="1" Width="12" Background="#111"
-                                            BorderBrush="#333" BorderThickness="1" HorizontalAlignment="Center"/>
+                                            BorderBrush="#333" BorderThickness="1" HorizontalAlignment="Center">
+                                        <Grid x:Name="OutBarR" ClipToBounds="True">
+                                            <Rectangle Fill="{StaticResource MeterGradient}"/>
+                                            <Rectangle x:Name="OutCoverR" Fill="#111" VerticalAlignment="Top" Height="10000"/>
+                                            <Rectangle x:Name="OutPeakR" Fill="#9ADA9A" Height="2" VerticalAlignment="Top" Visibility="Hidden"/>
+                                            <Rectangle x:Name="OutClipR" Fill="#FF3030" Height="4" VerticalAlignment="Top" Visibility="Hidden"/>
+                                        </Grid>
+                                    </Border>
                                     <TextBlock x:Name="OutLabelL" Grid.Row="2" Grid.Column="0" Text="L" FontSize="10" FontWeight="SemiBold"
                                                Foreground="#AAAAAA" HorizontalAlignment="Center" Margin="0,4,0,0"/>
                                     <TextBlock x:Name="OutLabelR" Grid.Row="2" Grid.Column="1" Text="R" FontSize="10" FontWeight="SemiBold"

@@ -223,6 +223,7 @@ public partial class MainWindow : Window
         BuildMixerGrid();
         WireEvents();
         WireWave();
+        WireMeter();
 
         _playback.SetProject(_project);
         _engine.Start();
@@ -958,7 +959,8 @@ public partial class MainWindow : Window
     // ------------------------------------------------------------------
     private void UiTimer_Tick(object? sender, EventArgs e)
     {
-        UpdateWave(); // 波形の再生位置・残り時間（v2.5.3〜）
+        UpdateWave();   // 波形の再生位置・残り時間（v2.5.3〜）
+        UpdateMeters(); // 出力メーター（v2.5.5〜）
 
         // 読み込み中アニメーション（ドット数を 1→2→3→1 でサイクル）
         string loadingPrefix = L.S("Str_Info_Loading");
