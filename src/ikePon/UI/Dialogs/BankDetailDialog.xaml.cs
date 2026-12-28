@@ -12,17 +12,7 @@ public partial class BankDetailDialog : Window
 
     private string? _selectedBgColor;
 
-    private static readonly string[] BgColorPalette =
-    [
-        "#303030",
-        "#162744",
-        "#143A14",
-        "#3A1414",
-        "#2A1040",
-        "#3A2010",
-        "#103A3A",
-        "#2A3010",
-    ];
+    private static string[] BgColorPalette => ikePon.Model.BgColors.BankPalette; // v2.5.1〜 BgColors にまとめた
 
     public BankDetailDialog(string currentLabel, string? currentBgColor)
     {

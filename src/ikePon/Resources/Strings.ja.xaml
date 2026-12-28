@@ -140,6 +140,16 @@
     <sys:String x:Key="Str_Hint_StartPos">再生開始位置：{0}</sys:String>
     <sys:String x:Key="Str_Hint_PlayPos">再生位置：{0}</sys:String>
     <sys:String x:Key="Str_Hint_Seek">再生位置（クリック・ドラッグで移動）</sys:String>
+    <sys:String x:Key="Str_Hint_BgColor">背景色：{0}（{1}/{2}）</sys:String>
+    <sys:String x:Key="Str_Hint_BgColorOther">背景色：{0}</sys:String>
+    <sys:String x:Key="Str_Color_0">既定</sys:String>
+    <sys:String x:Key="Str_Color_1">青</sys:String>
+    <sys:String x:Key="Str_Color_2">緑</sys:String>
+    <sys:String x:Key="Str_Color_3">赤</sys:String>
+    <sys:String x:Key="Str_Color_4">紫</sys:String>
+    <sys:String x:Key="Str_Color_5">茶</sys:String>
+    <sys:String x:Key="Str_Color_6">青緑</sys:String>
+    <sys:String x:Key="Str_Color_7">オリーブ</sys:String>
     <sys:String x:Key="Str_Info_PasteInsertFull">空いているパッドがないため挿入できません</sys:String>
     <sys:String x:Key="Str_Info_PasteSwap">パッド {0} と {1} を入れ替えました</sys:String>
     <sys:String x:Key="Str_CM_Cut">カット</sys:String>
@@ -154,6 +164,7 @@
     <sys:String x:Key="Str_Info_OverwriteBank">Bank {0} で Bank {1} を上書きしました</sys:String>
     <sys:String x:Key="Str_Info_PasteInsertBankFull">空いているバンクがないため挿入できません</sys:String>
     <sys:String x:Key="Str_Info_ClipboardNoTarget">パッドかバンクにマウスを乗せてから押してください</sys:String>
+    <sys:String x:Key="Str_Info_RenameEmptyPad">ファイルが入っていないパッドの名前は変えられません</sys:String>
     <sys:String x:Key="Str_Info_ClipboardEmpty">カット・コピーしたものがありません</sys:String>
     <sys:String x:Key="Str_Info_PadMoveBusy">再生中のパッドは挿入・上書きで動かせません</sys:String>
     <sys:String x:Key="Str_CM_Insert">挿入</sys:String>
@@ -170,6 +181,7 @@
     <sys:String x:Key="Str_CM_CutOut">カットアウト</sys:String>
     <sys:String x:Key="Str_CM_PauseResume">一時停止／再開</sys:String>
     <sys:String x:Key="Str_CM_Detail">詳細設定...</sys:String>
+    <sys:String x:Key="Str_CM_Rename">名前を変更</sys:String>
     <sys:String x:Key="Str_CM_Copy">コピー</sys:String>
     <sys:String x:Key="Str_CM_Paste">ペースト</sys:String>
     <sys:String x:Key="Str_CM_Delete">削除</sys:String>

@@ -1,0 +1,200 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <!-- Menu -->
+    <sys:String x:Key="Str_Menu_File">File(_F)</sys:String>
+    <sys:String x:Key="Str_Menu_New">New Project(_N)</sys:String>
+    <sys:String x:Key="Str_Menu_Open">Open(_O)...</sys:String>
+    <sys:String x:Key="Str_Menu_Recent">Recent Files(_U)</sys:String>
+    <sys:String x:Key="Str_Menu_RecentNone">(None)</sys:String>
+    <sys:String x:Key="Str_Info_FadeOutOverlap">Fade Out overlaps the start position / fade-in and cannot be selected</sys:String>
+    <sys:String x:Key="Str_Info_RecentMissing">File not found: {0}</sys:String>
+    <sys:String x:Key="Str_Menu_Save">Save(_S)</sys:String>
+    <sys:String x:Key="Str_Menu_SaveAs">Save As(_A)...</sys:String>
+    <sys:String x:Key="Str_Menu_Exit">Exit(_X)</sys:String>
+    <sys:String x:Key="Str_Menu_Edit">Edit(_E)</sys:String>
+    <sys:String x:Key="Str_Menu_Undo">Undo(_Z)</sys:String>
+    <sys:String x:Key="Str_Menu_Redo">Redo(_Y)</sys:String>
+    <sys:String x:Key="Str_Menu_ExitFullScreen">Exit full screen (F11)</sys:String>
+    <sys:String x:Key="Str_Menu_Settings">Settings(_E)...</sys:String>
+
+    <!-- Buttons (shared) -->
+    <sys:String x:Key="Str_Btn_OK">OK</sys:String>
+    <sys:String x:Key="Str_Btn_Cancel">Cancel</sys:String>
+    <sys:String x:Key="Str_Btn_ResetDefault">Reset to default</sys:String>
+
+    <!-- Settings dialog -->
+    <sys:String x:Key="Str_Dlg_Settings_Title">Settings</sys:String>
+    <sys:String x:Key="Str_Dlg_Settings_FadeOutTime">Fade Out Duration</sys:String>
+    <sys:String x:Key="Str_Dlg_Settings_Sec">sec</sys:String>
+    <sys:String x:Key="Str_Dlg_Settings_StandbyImage">Standby Image</sys:String>
+    <sys:String x:Key="Str_Dlg_Settings_StandbyHint">Change file: Drag &amp; drop here</sys:String>
+    <sys:String x:Key="Str_Dlg_Settings_FadeInTime">Fade In Duration</sys:String>
+    <sys:String x:Key="Str_Dlg_Settings_StandbyFadeIn">Fade In</sys:String>
+    <sys:String x:Key="Str_Dlg_Settings_PaSeparate">PA Separate Mode</sys:String>
+    <sys:String x:Key="Str_Dlg_Settings_MidiDevice">MIDI Input Device</sys:String>
+    <sys:String x:Key="Str_Dlg_Settings_Interlock">Interlock</sys:String>
+    <sys:String x:Key="Str_Dlg_Settings_RapidFire">Rapid Fire Prevention</sys:String>
+    <sys:String x:Key="Str_Dlg_Settings_Audio">Audio Settings</sys:String>
+    <sys:String x:Key="Str_Dlg_Settings_Preload">Preload Limit</sys:String>
+    <sys:String x:Key="Str_Dlg_Settings_AudioNote">* Audio setting changes take effect after app restart.</sys:String>
+    <sys:String x:Key="Str_Dlg_Settings_MidiNone">None (disabled)</sys:String>
+    <sys:String x:Key="Str_Dlg_Settings_MidiMode">MIDI Input Mode</sys:String>
+    <sys:String x:Key="Str_Dlg_Settings_MidiModePad">Pad</sys:String>
+    <sys:String x:Key="Str_Dlg_Settings_MidiModeKeyboard">Keyboard</sys:String>
+    <sys:String x:Key="Str_Dlg_Settings_MidiModeKeyboardSimple">Keyboard (Simple)</sys:String>
+    <sys:String x:Key="Str_Dlg_Settings_MidiOctave">Octave Offset</sys:String>
+    <sys:String x:Key="Str_Midi_Pad">Pad {0}</sys:String>
+    <sys:String x:Key="Str_Midi_BankPrev">Bank Prev</sys:String>
+    <sys:String x:Key="Str_Midi_BankNext">Bank Next</sys:String>
+    <sys:String x:Key="Str_Midi_FootSwitch">TALK (foot switch {0})</sys:String>
+    <sys:String x:Key="Str_Midi_Unassigned">Unassigned</sys:String>
+    <sys:String x:Key="Str_Midi_PickupWait"> (pickup wait: screen {0})</sys:String>
+    <sys:String x:Key="Str_Menu_TalkModeToggle">Toggle on each press</sys:String>
+    <sys:String x:Key="Str_Menu_TalkModeMomentary">ON while held</sys:String>
+    <sys:String x:Key="Str_Dlg_Settings_ErrorRange">Invalid value. Enter a value in the range {0}.</sys:String>
+    <sys:String x:Key="Str_Dlg_Settings_ErrorTitle">Input Error</sys:String>
+
+    <!-- Pad detail dialog -->
+    <sys:String x:Key="Str_Dlg_Pad_Title">Pad Settings</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_FilePath">File Path</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_FileHint">Change file: Drag &amp; drop here</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_Category">Category</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_DisplayName">Display Name</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_PadColor">Pad Color</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_Volume">Volume</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_VolumeHint">(100%=standard)</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_StartPos">Start Position</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_EndPos">End Position</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_EndHint">(empty=end of file)</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_EndHintImage">(empty=keep showing)</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_LoopStart">Loop Start Position</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_FadeIn">Fade In</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_FadeInHint">Duration in Settings</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_FadeOut">Fade Out</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_LoopHint">(empty=from start position)</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_AfterPlay">At End Position</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_AfterStop">Stop</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_AfterFreeze">Freeze Last Frame</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_AfterLoop">Loop</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_AfterNext">Play Next {0}</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_TapBehavior">Pause on Tap</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_TotalTime">/ {0}  (total)</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_GainError">Volume: integer 0–500</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_PosError">Enter a time after the start position</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_FadeOutOverlap">Fade Out cannot be selected because it would overlap the start position (or the end of the fade-in when Fade In is ON). Adjust the start/end position or the fade durations in Settings.</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_ErrorTitle">Input Error</sys:String>
+
+    <!-- Bank detail dialog -->
+    <sys:String x:Key="Str_Dlg_Bank_Title">Bank Settings</sys:String>
+    <sys:String x:Key="Str_Dlg_Bank_DisplayName">Display Name</sys:String>
+    <sys:String x:Key="Str_Dlg_Bank_Color">Background Color</sys:String>
+
+    <!-- Info messages -->
+    <sys:String x:Key="Str_Info_Ready">Ready</sys:String>
+    <sys:String x:Key="Str_Info_Loading">Loading</sys:String>
+    <sys:String x:Key="Str_Info_BlackScreen">Display window is black (toggle DISP OFF→ON to fix)</sys:String>
+    <sys:String x:Key="Str_Info_Buffering">Buffering...</sys:String>
+    <sys:String x:Key="Str_Info_SwapBankPlaying">Cannot swap banks while playing</sys:String>
+    <sys:String x:Key="Str_Info_UndoLimit">Nothing more to undo</sys:String>
+    <sys:String x:Key="Str_Info_RedoLimit">Nothing to redo</sys:String>
+    <sys:String x:Key="Str_Info_Undone">Undone</sys:String>
+    <sys:String x:Key="Str_Info_NoHoverPad">Hover the mouse over a pad first (↑↓ volume / ←→ position / O background color)</sys:String>
+    <sys:String x:Key="Str_Info_UndoCrossProject">Undoing further returns to the previous project ({0}). Go back?&#xA;[Y] Go back  /  [N] Cancel</sys:String>
+    <sys:String x:Key="Str_Info_Redone">Redone</sys:String>
+    <sys:String x:Key="Str_Info_DiscardConfirm">Discard current project?&#xA;[Y] Confirm  /  [N] Cancel</sys:String>
+    <sys:String x:Key="Str_Info_NewProject">New project created.</sys:String>
+    <sys:String x:Key="Str_Info_LoadFailed">Failed to load.</sys:String>
+    <sys:String x:Key="Str_Info_Saved">Saved: {0}</sys:String>
+    <sys:String x:Key="Str_Info_Loaded">Loaded project: {0}</sys:String>
+    <sys:String x:Key="Str_Info_SettingsSaved">Settings saved.</sys:String>
+    <sys:String x:Key="Str_Info_RestartConfirm">Restart to apply settings?&#xA;[Y] Restart  /  [N] Cancel</sys:String>
+    <sys:String x:Key="Str_Info_UnsavedClose">Unsaved changes. Exit without saving? (Ctrl+S to save)&#xA;[Y] Exit without saving  /  [N] Cancel</sys:String>
+    <sys:String x:Key="Str_Info_CloseConfirm">Exit ikePon?&#xA;[Y] Exit  /  [N] Cancel</sys:String>
+    <sys:String x:Key="Str_Info_BankCleared">Bank {0} cleared.</sys:String>
+    <sys:String x:Key="Str_Info_BankClearConfirm">Clear all contents of Bank {0}?&#xA;[Y] Confirm  /  [N] Cancel</sys:String>
+    <sys:String x:Key="Str_Info_PadPasted">Pasted settings to Pad {0}.</sys:String>
+    <sys:String x:Key="Str_Info_PadUpdated">Pad {0}: Settings updated.</sys:String>
+    <sys:String x:Key="Str_Info_PadTruncated"> (truncated at 99:59)</sys:String>
+    <sys:String x:Key="Str_Info_FileTruncated">Pad {0}: {1} was truncated at 99:59</sys:String>
+    <sys:String x:Key="Str_Info_FileLoaded">Pad {0}: {1} loaded</sys:String>
+    <sys:String x:Key="Str_Info_FileLoading">Pad {0}: Loading {1}...</sys:String>
+    <sys:String x:Key="Str_Info_SwapPads">Swapped Pads {0} and {1}</sys:String>
+    <sys:String x:Key="Str_Info_InsertPad">Inserted Pad {0} at Pad {1}</sys:String>
+    <sys:String x:Key="Str_Info_OverwritePad">Overwrote Pad {1} with Pad {0}</sys:String>
+    <sys:String x:Key="Str_Info_FolderLoading">Loading {1} files from folder &quot;{0}&quot;...</sys:String>
+    <sys:String x:Key="Str_Info_FolderFilled">Placed {1} files from folder &quot;{0}&quot; into empty pads</sys:String>
+    <sys:String x:Key="Str_Info_FolderFilledPartial">Placed {1} files from folder &quot;{0}&quot; ({2} not placed: not enough empty pads)</sys:String>
+    <sys:String x:Key="Str_Info_FolderNoFiles">No playable files in folder &quot;{0}&quot;</sys:String>
+    <sys:String x:Key="Str_Info_FolderNoEmptyPad">No empty pads for folder &quot;{0}&quot;</sys:String>
+    <sys:String x:Key="Str_Hint_Category">Category: {0}</sys:String>
+    <sys:String x:Key="Str_Hint_Tap">Tap while playing: {0}</sys:String>
+    <sys:String x:Key="Str_Hint_TapPause">Pause</sys:String>
+    <sys:String x:Key="Str_Hint_TapStop">Stop</sys:String>
+    <sys:String x:Key="Str_Hint_TapCutOut">Cut out</sys:String>
+    <sys:String x:Key="Str_Hint_FadeIn">Fade in: {0}</sys:String>
+    <sys:String x:Key="Str_Hint_FadeOut">Fade out: {0}</sys:String>
+    <sys:String x:Key="Str_Hint_After">At end position: {0}</sys:String>
+    <sys:String x:Key="Str_Hint_Volume">Volume: {0}%</sys:String>
+    <sys:String x:Key="Str_Hint_StartPos">Start position: {0}</sys:String>
+    <sys:String x:Key="Str_Hint_PlayPos">Position: {0}</sys:String>
+    <sys:String x:Key="Str_Hint_Seek">Position (click or drag to seek)</sys:String>
+    <sys:String x:Key="Str_Info_PasteInsertFull">Cannot insert: no empty pad</sys:String>
+    <sys:String x:Key="Str_Info_PasteSwap">Swapped Pads {0} and {1}</sys:String>
+    <sys:String x:Key="Str_CM_Cut">Cut</sys:String>
+    <sys:String x:Key="Str_Info_PadCopied">Copied Pad {0}</sys:String>
+    <sys:String x:Key="Str_Info_PadCut">Cut Pad {0} (paste to move it)</sys:String>
+    <sys:String x:Key="Str_Info_PadDeleted">Deleted Pad {0}</sys:String>
+    <sys:String x:Key="Str_Info_PadDeleteBusy">Playing pads cannot be deleted</sys:String>
+    <sys:String x:Key="Str_Info_BankCopied">Copied Bank {0}</sys:String>
+    <sys:String x:Key="Str_Info_BankCut">Cut Bank {0} (paste to move it)</sys:String>
+    <sys:String x:Key="Str_Info_BankMoveBusy">Banks cannot be inserted, swapped or overwritten while playing</sys:String>
+    <sys:String x:Key="Str_Info_InsertBank">Inserted Bank {0} at Bank {1}</sys:String>
+    <sys:String x:Key="Str_Info_OverwriteBank">Overwrote Bank {1} with Bank {0}</sys:String>
+    <sys:String x:Key="Str_Info_PasteInsertBankFull">Cannot insert: no empty bank</sys:String>
+    <sys:String x:Key="Str_Info_ClipboardNoTarget">Point the mouse at a pad or bank first</sys:String>
+    <sys:String x:Key="Str_Info_ClipboardEmpty">Nothing has been cut or copied</sys:String>
+    <sys:String x:Key="Str_Info_PadMoveBusy">Playing pads cannot be moved by insert or overwrite</sys:String>
+    <sys:String x:Key="Str_CM_Insert">Insert</sys:String>
+    <sys:String x:Key="Str_CM_Swap">Swap</sys:String>
+    <sys:String x:Key="Str_CM_Overwrite">Overwrite</sys:String>
+    <sys:String x:Key="Str_Info_SwapBanks">Swapped Banks {0} and {1}</sys:String>
+    <sys:String x:Key="Str_Info_BankSwitched">Switched to Bank {0}</sys:String>
+    <sys:String x:Key="Str_Info_BankPasted">Pasted settings to Bank {0}.</sys:String>
+    <sys:String x:Key="Str_Info_MemOverwrite">{0} M{1} overwrite?&#xA;[Y] Confirm  /  [N] Cancel</sys:String>
+    <sys:String x:Key="Str_Info_Unsaved">(unsaved)</sys:String>
+
+    <!-- Context menus -->
+    <sys:String x:Key="Str_CM_FadeOut">Fade Out</sys:String>
+    <sys:String x:Key="Str_CM_CutOut">Cut Out</sys:String>
+    <sys:String x:Key="Str_CM_PauseResume">Pause/Resume</sys:String>
+    <sys:String x:Key="Str_CM_Detail">Details...</sys:String>
+    <sys:String x:Key="Str_CM_Copy">Copy</sys:String>
+    <sys:String x:Key="Str_CM_Paste">Paste</sys:String>
+    <sys:String x:Key="Str_CM_Delete">Delete</sys:String>
+
+    <!-- File dialogs -->
+    <sys:String x:Key="Str_File_OpenProject">Open Project</sys:String>
+    <sys:String x:Key="Str_File_SaveAs">Save As</sys:String>
+    <sys:String x:Key="Str_File_SelectPad">Select file for Pad {0}</sys:String>
+    <sys:String x:Key="Str_File_SelectManual">Manually select file: {0}</sys:String>
+    <sys:String x:Key="Str_File_FilterProject">ikePon Project (*.ikp)|*.ikp|All Files|*.*</sys:String>
+    <sys:String x:Key="Str_File_FilterMedia">Audio/Video/Image Files|*.mp3;*.wav;*.flac;*.ogg;*.aac;*.m4a;*.mp4;*.mov;*.mkv;*.avi;*.wmv;*.jpg;*.jpeg;*.png;*.bmp;*.gif;*.webp;*.tiff;*.tif|All Files|*.*</sys:String>
+
+    <!-- Message boxes -->
+    <sys:String x:Key="Str_Msg_UnhandledError">An unexpected error occurred:&#xA;{0}</sys:String>
+    <sys:String x:Key="Str_Msg_UnhandledErrorTitle">ikePon - Error</sys:String>
+    <sys:String x:Key="Str_Msg_UnsavedClose">Unsaved changes. Save before closing?</sys:String>
+    <sys:String x:Key="Str_Msg_SaveFailed">Failed to save:&#xA;{0}</sys:String>
+
+    <!-- Controller messages -->
+    <sys:String x:Key="Str_Ctrl_RelocateStart">Searching for missing files... (0/{0})</sys:String>
+    <sys:String x:Key="Str_Ctrl_RelocateProgress">Searching for missing files... ({0}/{1})</sys:String>
+    <sys:String x:Key="Str_Ctrl_RelocateProgressScan">Searching for missing files... ({0}/{1})  Scanning folders...</sys:String>
+    <sys:String x:Key="Str_Ctrl_RelocateManual">{0} file(s) not found. Please manually specify one...</sys:String>
+    <sys:String x:Key="Str_Ctrl_RelocateDone">Auto-repaired {0} missing file(s).</sys:String>
+    <sys:String x:Key="Str_Ctrl_RelocateMissing">{0} file(s) not found. Check the pads.</sys:String>
+    <sys:String x:Key="Str_Ctrl_MovieInit">Initializing video engine...</sys:String>
+
+</ResourceDictionary>

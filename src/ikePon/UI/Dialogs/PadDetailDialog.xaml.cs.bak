@@ -24,11 +24,40 @@ public partial class PadDetailDialog : Window
     public string?             ResultPadBackgroundColor { get; private set; }
     public TapBehavior         ResultTapBehavior       { get; private set; }
     public float               ResultLoopStartSec      { get; private set; }
+    public bool                ResultFadeIn            { get; private set; }
+    public bool                ResultFadeOut           { get; private set; }
+
+    private const int AfterStop = 0, AfterFreeze = 1, AfterLoop = 2, AfterNext = 3; // CbAfterPlayback の並び
+    private const int TapStop = 0, TapPause = 1;                     // 「再生中タップで一時停止」OFF / ON
+
+    private static int AfterIndexOf(AfterPlaybackBehavior after) => after switch
+    {
+        AfterPlaybackBehavior.FreezeLastFrame => AfterFreeze,
+        AfterPlaybackBehavior.Loop            => AfterLoop,
+        AfterPlaybackBehavior.PlayNext        => AfterNext,
+        _                                     => AfterStop
+    };
+
+    private static int TapIndexOf(TapBehavior tap) => tap == TapBehavior.PauseResume ? TapPause : TapStop;
+
+    /// <summary>「再生中タップで一時停止」チェックボックスを TapStop / TapPause の番号として読み書きする。</summary>
+    private int TapIndex
+    {
+        get => CkTapPause.IsChecked == true ? TapPause : TapStop;
+        set => CkTapPause.IsChecked = value == TapPause;
+    }
 
     private string? _selectedBgColor;
+
+    // カテゴリごとの「最後まで再生した後」「再生中タップ」の選択（ダイアログ内で切り替えて戻したときに復元）
+    private readonly Dictionary<AudioCategory, (int after, int tap)> _catMemory = new();
+    private AudioCategory? _lastCat;
     private readonly Dictionary<TextBox, string> _savedTexts = new();
 
-    private static readonly string[] BgColorPalette =
+    private static readonly HashSet<string> ImageExts = new(StringComparer.OrdinalIgnoreCase)
+        { ".jpg", ".jpeg", ".png", ".bmp", ".gif", ".webp", ".tiff", ".tif" };
+
+    internal static readonly string[] BgColorPalette =
     [
         "#3C3C3C",
         "#162744",
@@ -46,19 +75,33 @@ public partial class PadDetailDialog : Window
     private double _dragStartVal;
     private bool _isDragging;
 
-    public PadDetailDialog(PadSettings padSettings, float fileTotalSec)
+    private readonly float _fadeInSec;
+    private readonly float _fadeOutSec;
+    private bool _valuesLoaded; // LoadValues 中の SelectionChanged では重なりチェックしない
+
+    public PadDetailDialog(PadSettings padSettings, float fileTotalSec, float fadeInSec, float fadeOutSec)
     {
         _padSettings  = padSettings;
         _fileTotalSec = fileTotalSec;
+        _fadeInSec    = fadeInSec;
+        _fadeOutSec   = fadeOutSec;
         InitializeComponent();
         Loaded += (_, _) => App.SetLightTitleBar(this);
         LoadValues();
+        _valuesLoaded = true;
 
         SetResetMenu(TbDisplayName, () =>
             string.IsNullOrEmpty(TbFilePath.Text) ? "" : Path.GetFileNameWithoutExtension(TbFilePath.Text));
         SetResetMenu(TbPadGain,  "100");
-        SetResetMenu(TbStartPos, "0:00.00");
-        SetResetMenu(TbEndPos,   "");
+        SetResetMenu(TbStartPos,  "0:00.00");
+        SetResetMenu(TbEndPos,    "");
+        SetResetMenu(TbLoopStart, "");
+
+        // LoadValues() で設定した初期値を _savedTexts に反映（GotFocus 前でもリバートできるように）
+        _savedTexts[TbPadGain]   = TbPadGain.Text;
+        _savedTexts[TbStartPos]  = TbStartPos.Text;
+        _savedTexts[TbEndPos]    = TbEndPos.Text;
+        _savedTexts[TbLoopStart] = TbLoopStart.Text;
 
         foreach (var tb in new[] { TbPadGain, TbStartPos, TbEndPos, TbLoopStart })
         {
@@ -70,7 +113,7 @@ public partial class PadDetailDialog : Window
     private static void SetResetMenu(TextBox tb, string defaultValue)
     {
         var cm   = new ContextMenu();
-        var item = new MenuItem { Header = "初期値に戻す" };
+        var item = new MenuItem { Header = L.S("Str_Btn_ResetDefault") };
         item.Click += (_, _) => tb.Text = defaultValue;
         cm.Items.Add(item);
         tb.ContextMenu = cm;
@@ -79,7 +122,7 @@ public partial class PadDetailDialog : Window
     private static void SetResetMenu(TextBox tb, Func<string> getDefault)
     {
         var cm   = new ContextMenu();
-        var item = new MenuItem { Header = "初期値に戻す" };
+        var item = new MenuItem { Header = L.S("Str_Btn_ResetDefault") };
         item.Click += (_, _) => tb.Text = getDefault();
         cm.Items.Add(item);
         tb.ContextMenu = cm;
@@ -87,32 +130,29 @@ public partial class PadDetailDialog : Window
 
     private void LoadValues()
     {
+        // ファイルパスはカテゴリより先に入れる。カテゴリ選択時の判定（PIC 動画か静止画か）がファイルパス欄を見るため、
+        // 空のままだと PIC 動画が静止画扱いになり「最終フレームで止める」「ループ再生」「一時停止／再開」が選べなくなる
+        TbFilePath.Text = _padSettings.FilePath ?? "";
+
+        CbCatPicture.IsEnabled = CanSelectPicture(_padSettings.FilePath);
         CbCategory.SelectedIndex = _padSettings.Category switch
         {
-            AudioCategory.Movie => 0,
-            AudioCategory.BGM   => 1,
-            _                   => 2
+            AudioCategory.Movie   => 0,
+            AudioCategory.BGM     => 1,
+            AudioCategory.Picture => 3,
+            _                     => 2
         };
 
-        CbAfterPlayback.SelectedIndex = _padSettings.AfterPlayback switch
-        {
-            AfterPlaybackBehavior.FreezeLastFrame => 1,
-            AfterPlaybackBehavior.Loop            => 2,
-            _                                     => 0
-        };
-        CbTapBehavior.SelectedIndex = _padSettings.TapBehavior switch
-        {
-            TapBehavior.CutOut      => 1,
-            TapBehavior.PauseResume => 2,
-            _                       => 0
-        };
+        CbAfterPlayback.SelectedIndex = AfterIndexOf(_padSettings.AfterPlayback);
+        CkFadeIn.IsChecked  = _padSettings.FadeIn;
+        CkFadeOut.IsChecked = _padSettings.FadeOut;
+        TapIndex = TapIndexOf(_padSettings.TapBehavior);
         UpdateAfterPlaybackItemStates();
+        UpdateTapBehaviorState();
 
         string defaultName = string.IsNullOrEmpty(_padSettings.FilePath)
             ? "" : Path.GetFileNameWithoutExtension(_padSettings.FilePath);
         TbDisplayName.Text = _padSettings.CustomLabel ?? defaultName;
-
-        TbFilePath.Text = _padSettings.FilePath ?? "";
 
         TbPadGain.Text = Math.Clamp((int)Math.Round(_padSettings.PadGain * 100), 0, 500).ToString();
 
@@ -122,12 +162,58 @@ public partial class PadDetailDialog : Window
 
         TbLoopStart.Text = _padSettings.LoopStartSec >= 0 ? SecsToTimestamp(_padSettings.LoopStartSec) : "";
         UpdateLoopStartState();
+        UpdateAfterPlaybackItemStates(); // 開始位置＝終了位置（静止画）の判定は位置を入れてから
 
         if (_fileTotalSec > 0)
-            LblTotalTime.Content = $"/ {SecsToTimestamp(_fileTotalSec)}  （総時間）";
+            LblTotalTime.Content = L.F("Str_Dlg_Pad_TotalTime", SecsToTimestamp(_fileTotalSec));
 
         _selectedBgColor = _padSettings.PadBackgroundColor;
         BuildBgColorSwatches();
+        ApplyImagePadConstraints();
+        UpdateGainState();
+        _lastCat = SelectedCategory();
+    }
+
+    // PICTURE を選べるのは静止画・動画ファイルと、ファイルが空のとき（v2.3.15〜）
+    private static bool CanSelectPicture(string? path) =>
+        string.IsNullOrWhiteSpace(path) || PadSettings.IsImagePath(path) || PadSettings.IsVideoPath(path);
+
+    // PIC（静止画・音無し動画）は音が出ないため音量は無効
+    private void UpdateGainState()
+    {
+        if (TbPadGain == null) return;
+        bool enabled = SelectedCategory() != AudioCategory.Picture;
+        TbPadGain.IsEnabled = enabled;
+        TbPadGain.Opacity   = enabled ? 1.0 : 0.4;
+    }
+
+    private bool IsVideoFileSelected() => PadSettings.IsVideoPath(TbFilePath?.Text.Trim());
+
+    private bool IsImageFileSelected() => PadSettings.IsImagePath(TbFilePath?.Text.Trim());
+
+    private void ApplyImagePadConstraints()
+    {
+        if (string.IsNullOrEmpty(_padSettings.FilePath)) return;
+        if (!ImageExts.Contains(Path.GetExtension(_padSettings.FilePath))) return;
+
+        CbCatPicture.IsEnabled   = true;
+        CbCategory.SelectedIndex = 3; // PICTURE 固定
+        CbCategory.IsEnabled = false;
+        CbCategory.Opacity   = 0.4;
+
+        TbPadGain.IsEnabled = false;
+        TbPadGain.Opacity   = 0.4;
+
+        TbStartPos.IsEnabled = false;
+        TbStartPos.Opacity   = 0.4;
+        // 終了位置は静止画の表示時間として使う（空欄・0 なら出しっぱなし、v2.1.2〜）
+        LblEndHint.Content   = L.S("Str_Dlg_Pad_EndHintImage");
+
+        // 静止画の「最後まで再生した後」は そのまま終了 / 次のPICを再生 だけ（次へ進むのは表示時間があるときだけ）
+
+        CkTapPause.IsEnabled = false;
+        if (TapIndex == TapPause)
+            TapIndex = TapStop;
     }
 
     private void BuildBgColorSwatches()
@@ -172,15 +258,10 @@ public partial class PadDetailDialog : Window
 
     private void BtnOk_Click(object sender, RoutedEventArgs e)
     {
-        var cat = CbCategory.SelectedIndex switch
-        {
-            0 => AudioCategory.Movie,
-            1 => AudioCategory.BGM,
-            _ => AudioCategory.SE
-        };
+        var cat = SelectedCategory();
 
         if (!TryParseGainInt(TbPadGain.Text, out int padGainInt))
-        { ShowError(TbPadGain, "音量: 0〜500の整数"); return; }
+        { ShowError(TbPadGain, L.S("Str_Dlg_Pad_GainError")); return; }
 
         CommitPosBox(TbStartPos);
         CommitPosBox(TbEndPos);
@@ -194,14 +275,25 @@ public partial class PadDetailDialog : Window
         }
 
         float endSec = -1f;
-        if (!string.IsNullOrWhiteSpace(TbEndPos.Text))
+        if (IsImageFileSelected())
         {
-            if (!TryParseTimestampLenient(TbEndPos.Text, out endSec) || endSec <= startSec)
-            { ShowError(TbEndPos, "開始位置より後の時刻を入力してください"); return; }
+            // 静止画: 終了位置＝表示時間。空欄・0 なら出しっぱなし
+            if (!string.IsNullOrWhiteSpace(TbEndPos.Text) && TryParseTimestampLenient(TbEndPos.Text, out float imgEnd) && imgEnd > 0f)
+                endSec = imgEnd;
+        }
+        else if (!string.IsNullOrWhiteSpace(TbEndPos.Text))
+        {
+            if (!TryParseTimestampLenient(TbEndPos.Text, out endSec)
+                || (endSec <= startSec && !(CanUseStillFrame() && PadSettings.IsStillFramePos(startSec, endSec))))
+            { ShowError(TbEndPos, L.S("Str_Dlg_Pad_PosError")); return; }
         }
 
+        // 開始・終了位置を変えた結果、フェードアウトが開始位置・フェードインと重なる場合は確定させない
+        if (EndFadeActive() && !FadeOutFitsNow(CkFadeIn.IsChecked == true))
+        { ShowError(TbEndPos, L.S("Str_Dlg_Pad_FadeOutOverlap")); return; }
+
         float loopStartSec = -1f;
-        bool isLoop = CbAfterPlayback.SelectedIndex == 2;
+        bool isLoop = CbAfterPlayback.SelectedIndex == AfterLoop;
         if (isLoop && !string.IsNullOrWhiteSpace(TbLoopStart.Text))
         {
             if (!TryParseTimestampLenient(TbLoopStart.Text, out loopStartSec) || loopStartSec < 0)
@@ -216,17 +308,16 @@ public partial class PadDetailDialog : Window
         ResultEndSec             = endSec;
         ResultAfterPlayback      = CbAfterPlayback.SelectedIndex switch
         {
-            1 => AfterPlaybackBehavior.FreezeLastFrame,
-            2 => AfterPlaybackBehavior.Loop,
-            _ => AfterPlaybackBehavior.Stop
+            AfterFreeze => AfterPlaybackBehavior.FreezeLastFrame,
+            AfterLoop   => AfterPlaybackBehavior.Loop,
+            AfterNext   => AfterPlaybackBehavior.PlayNext,
+            _           => AfterPlaybackBehavior.Stop
         };
+        ResultFadeIn  = CkFadeIn.IsChecked == true;
+        ResultFadeOut = CkFadeOut.IsChecked == true;
         ResultPadBackgroundColor = _selectedBgColor;
-        ResultTapBehavior = CbTapBehavior.SelectedIndex switch
-        {
-            1 => TapBehavior.CutOut,
-            2 when cat != AudioCategory.SE => TapBehavior.PauseResume,
-            _ => TapBehavior.FadeOut
-        };
+        ResultTapBehavior = TapIndex == TapPause && cat != AudioCategory.SE
+            ? TapBehavior.PauseResume : TapBehavior.Stop;
         ResultLoopStartSec  = loopStartSec;
 
         DialogResult = true;
@@ -236,8 +327,28 @@ public partial class PadDetailDialog : Window
 
     private void CbCategory_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
+        if (CbAfterPlayback == null || CkTapPause == null) return;
+        var cat = SelectedCategory();
+        if (_lastCat is AudioCategory prev && prev != cat)
+        {
+            // 切り替え前カテゴリの選択を覚え、切り替え先の選択を復元
+            _catMemory[prev] = (CbAfterPlayback.SelectedIndex, TapIndex);
+            if (_catMemory.TryGetValue(cat, out var mem))
+            {
+                CbAfterPlayback.SelectedIndex = mem.after;
+                TapIndex   = mem.tap;
+            }
+            else if (_padSettings.TryGetCategoryMemory(cat, out var after, out var tap))
+            {
+                CbAfterPlayback.SelectedIndex = AfterIndexOf(after);
+                TapIndex   = TapIndexOf(tap);
+            }
+            // v2.3.16〜 初めての PIC 動画もループを既定にしない（そのまま）
+        }
+        _lastCat = cat;
         UpdateAfterPlaybackItemStates();
         UpdateTapBehaviorState();
+        UpdateGainState();
     }
 
     private void CbAfterPlayback_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -245,34 +356,115 @@ public partial class PadDetailDialog : Window
         UpdateLoopStartState();
     }
 
+    /// <summary>終了位置でフェードアウトする設定か（「そのまま終了」「次を再生」かつフェードアウト ON）。</summary>
+    private bool EndFadeActive() =>
+        CkFadeOut.IsChecked == true && CbAfterPlayback.SelectedIndex is AfterStop or AfterNext && !IsImageFileSelected();
+
+    // フェードアウト・フェードインを ON にした結果、「そのまま終了」でのフェードアウトが開始位置・フェードインと重なる場合は警告して OFF に戻す
+    private void CkFadeIn_Checked(object sender, RoutedEventArgs e)
+    {
+        if (_valuesLoaded && EndFadeActive() && !FadeOutFitsNow(true))
+        {
+            CkFadeIn.IsChecked = false;
+            ShowFadeOutOverlapWarning();
+        }
+    }
+
+    private void CkFadeOut_Checked(object sender, RoutedEventArgs e)
+    {
+        if (_valuesLoaded && EndFadeActive() && !FadeOutFitsNow(CkFadeIn.IsChecked == true))
+        {
+            CkFadeOut.IsChecked = false;
+            ShowFadeOutOverlapWarning();
+        }
+    }
+
+    /// <summary>入力中の開始・終了位置で、最後まで再生した後「フェードアウト」が開始位置・フェードインと重ならないか。
+    /// ファイルを差し替え中（長さ不明）で終了位置も空なら true。</summary>
+    private bool FadeOutFitsNow(bool fadeIn)
+    {
+        float startSec = 0f;
+        if (!string.IsNullOrWhiteSpace(TbStartPos.Text) && TryParseTimestampLenient(TbStartPos.Text, out float s) && s >= 0)
+            startSec = s;
+        float endSec = -1f;
+        if (!string.IsNullOrWhiteSpace(TbEndPos.Text) && TryParseTimestampLenient(TbEndPos.Text, out float en))
+            endSec = en;
+        bool sameFile = string.Equals(TbFilePath.Text.Trim(), _padSettings.FilePath ?? "", StringComparison.OrdinalIgnoreCase);
+        float total = sameFile ? _fileTotalSec : 0f;
+        return PadSettings.FadeOutFits(startSec, endSec, total, fadeIn, _fadeInSec, _fadeOutSec);
+    }
+
+    private static void ShowFadeOutOverlapWarning() =>
+        MessageBox.Show(L.S("Str_Dlg_Pad_FadeOutOverlap"), L.S("Str_Dlg_Pad_ErrorTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
+
     private void UpdateAfterPlaybackItemStates()
     {
-        if (CbAfterFreeze == null || CbAfterLoop == null) return;
-        var cat = CbCategory.SelectedIndex switch { 0 => AudioCategory.Movie, 1 => AudioCategory.BGM, _ => AudioCategory.SE };
-        CbAfterFreeze.IsEnabled = (cat == AudioCategory.Movie);
-        CbAfterLoop.IsEnabled   = (cat != AudioCategory.SE);
+        if (CbAfterFreeze == null || CbAfterLoop == null || CbAfterNext == null) return;
+        var cat = SelectedCategory();
+        bool picVideo = cat == AudioCategory.Picture && IsVideoFileSelected();
+        CbAfterFreeze.IsEnabled = cat == AudioCategory.Movie || picVideo;
+        CbAfterLoop.IsEnabled   = cat != AudioCategory.SE && (cat != AudioCategory.Picture || picVideo);
+        // 次の同じカテゴリを再生: SE は不可。表示時間（終了位置）が空欄の静止画は終わらないので不可
+        string kind = cat switch { AudioCategory.Movie => "MOV", AudioCategory.Picture => "PIC", AudioCategory.SE => "SE", _ => "BGM" };
+        CbAfterNext.Content   = L.F("Str_Dlg_Pad_AfterNext", kind);
+        CbAfterNext.IsEnabled = cat != AudioCategory.SE && !(IsImageFileSelected() && !ImageHasEndNow());
+        if (!CbAfterNext.IsEnabled && CbAfterPlayback.SelectedIndex == AfterNext)
+            CbAfterPlayback.SelectedIndex = AfterStop;
 
-        if (!CbAfterFreeze.IsEnabled && CbAfterPlayback.SelectedIndex == 1)
-            CbAfterPlayback.SelectedIndex = 0;
-        if (!CbAfterLoop.IsEnabled && CbAfterPlayback.SelectedIndex == 2)
-            CbAfterPlayback.SelectedIndex = 0;
+        // 開始位置＝終了位置の動画は「最終フレームで止める」固定（静止画として表示）
+        bool still = IsStillFrameNow();
+        CbAfterStop.IsEnabled    = !still;
+        if (still)
+        {
+            CbAfterLoop.IsEnabled = false;
+            CbAfterNext.IsEnabled = false;
+            CbAfterPlayback.SelectedIndex = AfterFreeze;
+            return;
+        }
+
+        if (!CbAfterFreeze.IsEnabled && CbAfterPlayback.SelectedIndex == AfterFreeze)
+            CbAfterPlayback.SelectedIndex = AfterStop;
+        if (!CbAfterLoop.IsEnabled && CbAfterPlayback.SelectedIndex == AfterLoop)
+            CbAfterPlayback.SelectedIndex = AfterStop;
     }
+
+    private AudioCategory SelectedCategory() => CbCategory.SelectedIndex switch
+    {
+        0 => AudioCategory.Movie,
+        1 => AudioCategory.BGM,
+        3 => AudioCategory.Picture,
+        _ => AudioCategory.SE
+    };
 
     private void UpdateTapBehaviorState()
     {
-        if (CbTapBehavior == null || CbTapPauseResume == null) return;
-        bool isSE = CbCategory.SelectedIndex == 2;
-        CbTapPauseResume.IsEnabled = !isSE;
-        if (isSE && CbTapBehavior.SelectedIndex == 2)
-            CbTapBehavior.SelectedIndex = 0;
+        if (CkTapPause == null) return;
+        bool isSE  = CbCategory.SelectedIndex == 2;
+        bool isPic = CbCategory.SelectedIndex == 3 && !IsVideoFileSelected(); // 静止画のみ（PIC 動画は一時停止可）
+        TapBehaviorRow.IsEnabled = !isSE;
+        TapBehaviorRow.Opacity   = isSE ? 0.4 : 1.0;
+        CkTapPause.IsEnabled = !isSE && !isPic; // 静止画は一時停止なし
+        if ((isSE || isPic) && TapIndex == TapPause)
+            TapIndex = TapStop;
     }
 
     private void UpdateLoopStartState()
     {
         if (TbLoopStart == null) return;
-        bool isLoop = CbAfterPlayback.SelectedIndex == 2;
+        bool isLoop = CbAfterPlayback.SelectedIndex == AfterLoop;
         TbLoopStart.IsEnabled = isLoop;
         TbLoopStart.Opacity   = isLoop ? 1.0 : 0.4;
+    }
+
+    private void Window_PreviewMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        // フォーカス移動前（トンネリング）に位置テキストボックスをコミット
+        // LostFocus が届かないコントロール（ComboBox内ToggleButton等）をクリックした場合も確実に実行される
+        if (Keyboard.FocusedElement is TextBox focused &&
+            (focused == TbStartPos || focused == TbEndPos || focused == TbLoopStart))
+        {
+            CommitPosBox(focused);
+        }
     }
 
     private void Window_MouseDown(object sender, MouseButtonEventArgs e)
@@ -294,7 +486,7 @@ public partial class PadDetailDialog : Window
             bool isGain = (tb == TbPadGain);
             if (isGain) CommitGainBox(tb);
             else CommitPosBox(tb);
-            tb.MoveFocus(new TraversalRequest(FocusNavigationDirection.Next));
+            Keyboard.ClearFocus();
         }
         e.Handled = true;
     }
@@ -328,6 +520,7 @@ public partial class PadDetailDialog : Window
         if (string.IsNullOrWhiteSpace(tb.Text))
         {
             _savedTexts[tb] = "";
+            if (tb == TbEndPos) UpdateAfterPlaybackItemStates();
             return;
         }
 
@@ -338,11 +531,21 @@ public partial class PadDetailDialog : Window
             return;
         }
 
+        // 静止画の終了位置（表示時間）: 0 は空欄（出しっぱなし）と同じ。開始位置との比較はしない
+        if (tb == TbEndPos && IsImageFileSelected())
+        {
+            string text = secs > 0f ? SecsToTimestamp(secs) : "";
+            _savedTexts[tb] = text;
+            tb.Text = text;
+            UpdateAfterPlaybackItemStates(); // 表示時間が空欄なら「次のPICを再生」は選べない
+            return;
+        }
+
         if (tb == TbStartPos)
         {
             if (!string.IsNullOrWhiteSpace(TbEndPos.Text) &&
                 TryParseTimestampLenient(ToHalfWidth(TbEndPos.Text), out float endSec) &&
-                secs >= endSec)
+                secs >= endSec && !(CanUseStillFrame() && PadSettings.IsStillFramePos(secs, endSec)))
             {
                 tb.Text = _savedTexts.TryGetValue(tb, out var saved) ? saved : "";
                 return;
@@ -352,7 +555,7 @@ public partial class PadDetailDialog : Window
         {
             if (!string.IsNullOrWhiteSpace(TbStartPos.Text) &&
                 TryParseTimestampLenient(ToHalfWidth(TbStartPos.Text), out float startSec) &&
-                secs <= startSec)
+                secs <= startSec && !(CanUseStillFrame() && PadSettings.IsStillFramePos(startSec, secs)))
             {
                 tb.Text = _savedTexts.TryGetValue(tb, out var saved) ? saved : "";
                 return;
@@ -379,6 +582,31 @@ public partial class PadDetailDialog : Window
         string normalized = SecsToTimestamp(secs);
         _savedTexts[tb] = normalized;
         tb.Text = normalized;
+        if (tb == TbStartPos || tb == TbEndPos) UpdateAfterPlaybackItemStates();
+    }
+
+    /// <summary>開始位置＝終了位置（静止画として表示）を使えるのは MOV / PIC の動画だけ。</summary>
+    private bool CanUseStillFrame()
+    {
+        var cat = SelectedCategory();
+        return IsVideoFileSelected() && (cat == AudioCategory.Movie || cat == AudioCategory.Picture);
+    }
+
+    /// <summary>静止画の表示時間（終了位置）が入っているか。</summary>
+    private bool ImageHasEndNow() =>
+        !string.IsNullOrWhiteSpace(TbEndPos.Text)
+        && TryParseTimestampLenient(ToHalfWidth(TbEndPos.Text), out float sec) && sec > 0f;
+
+    /// <summary>入力中の開始位置＝終了位置か（動画のみ有効）。</summary>
+    private bool IsStillFrameNow()
+    {
+        if (!CanUseStillFrame()) return false;
+        if (string.IsNullOrWhiteSpace(TbEndPos.Text) || !TryParseTimestampLenient(ToHalfWidth(TbEndPos.Text), out float endSec))
+            return false;
+        float startSec = 0f;
+        if (!string.IsNullOrWhiteSpace(TbStartPos.Text) && TryParseTimestampLenient(ToHalfWidth(TbStartPos.Text), out float s))
+            startSec = s;
+        return PadSettings.IsStillFramePos(startSec, endSec);
     }
 
     private static string ToHalfWidth(string s)
@@ -433,7 +661,7 @@ public partial class PadDetailDialog : Window
         }
         else
         {
-            double stepSize = shift ? 1.0 : 0.1;
+            double stepSize = shift ? 10.0 : 1.0;
             float newVal = (float)Math.Max(0, _dragStartVal + steps * stepSize);
             if (_fileTotalSec > 0) newVal = Math.Min(newVal, _fileTotalSec);
             tb.Text = SecsToTimestamp(newVal);
@@ -467,7 +695,7 @@ public partial class PadDetailDialog : Window
     {
         if (sender is not TextBox tb) return;
         bool shift = Keyboard.IsKeyDown(Key.LeftShift) || Keyboard.IsKeyDown(Key.RightShift);
-        float step = e.Delta > 0 ? (shift ? 1.0f : 0.1f) : (shift ? -1.0f : -0.1f);
+        float step = e.Delta > 0 ? (shift ? 10.0f : 1.0f) : (shift ? -10.0f : -1.0f);
 
         float val;
         if (!TryParseTimestampLenient(tb.Text, out val))
@@ -481,6 +709,7 @@ public partial class PadDetailDialog : Window
     private void BtnClearFilePath_Click(object sender, RoutedEventArgs e)
     {
         TbFilePath.Text = "";
+        CbCatPicture.IsEnabled = true; // 空のパッドは PIC も選べる（v2.3.15〜）
     }
 
     // ------------------------------------------------------------------
@@ -509,11 +738,22 @@ public partial class PadDetailDialog : Window
         if (file == null) return;
 
         TbFilePath.Text = file;
-        // 動画・画像ファイルは自動的に MOV カテゴリに設定
-        if (VideoImageExts.Contains(Path.GetExtension(file)))
-            CbCategory.SelectedIndex = 0; // MOVIE
+        // 静止画は PIC、動画は MOV カテゴリに自動設定（静止画以外で PIC が選ばれていれば MOV に戻す）
+        bool isImage = PadSettings.IsImagePath(file);
+        CbCatPicture.IsEnabled = CanSelectPicture(file);
+        // 動画は MOV（PIC を選んであれば PIC のまま。v2.3.15〜）、PIC のまま音声を入れたら BGM
+        if (isImage)
+            CbCategory.SelectedIndex = 3; // PICTURE
+        else if (VideoImageExts.Contains(Path.GetExtension(file)))
+        {
+            if (CbCategory.SelectedIndex != 3) CbCategory.SelectedIndex = 0; // MOVIE
+        }
+        else if (CbCategory.SelectedIndex == 3)
+            CbCategory.SelectedIndex = 1; // BGM
         if (string.IsNullOrWhiteSpace(TbDisplayName.Text))
             TbDisplayName.Text = Path.GetFileNameWithoutExtension(file);
+        UpdateAfterPlaybackItemStates();
+        UpdateTapBehaviorState();
         e.Handled = true;
     }
 
@@ -597,7 +837,7 @@ public partial class PadDetailDialog : Window
 
     private static void ShowError(TextBox tb, string message)
     {
-        MessageBox.Show(message, "入力エラー", MessageBoxButton.OK, MessageBoxImage.Warning);
+        MessageBox.Show(message, L.S("Str_Dlg_Pad_ErrorTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
         tb.Focus();
         tb.SelectAll();
     }

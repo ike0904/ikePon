@@ -140,6 +140,16 @@
     <sys:String x:Key="Str_Hint_StartPos">Start position: {0}</sys:String>
     <sys:String x:Key="Str_Hint_PlayPos">Position: {0}</sys:String>
     <sys:String x:Key="Str_Hint_Seek">Position (click or drag to seek)</sys:String>
+    <sys:String x:Key="Str_Hint_BgColor">Background color: {0} ({1}/{2})</sys:String>
+    <sys:String x:Key="Str_Hint_BgColorOther">Background color: {0}</sys:String>
+    <sys:String x:Key="Str_Color_0">Default</sys:String>
+    <sys:String x:Key="Str_Color_1">Blue</sys:String>
+    <sys:String x:Key="Str_Color_2">Green</sys:String>
+    <sys:String x:Key="Str_Color_3">Red</sys:String>
+    <sys:String x:Key="Str_Color_4">Purple</sys:String>
+    <sys:String x:Key="Str_Color_5">Brown</sys:String>
+    <sys:String x:Key="Str_Color_6">Teal</sys:String>
+    <sys:String x:Key="Str_Color_7">Olive</sys:String>
     <sys:String x:Key="Str_Info_PasteInsertFull">Cannot insert: no empty pad</sys:String>
     <sys:String x:Key="Str_Info_PasteSwap">Swapped Pads {0} and {1}</sys:String>
     <sys:String x:Key="Str_CM_Cut">Cut</sys:String>
@@ -154,6 +164,7 @@
     <sys:String x:Key="Str_Info_OverwriteBank">Overwrote Bank {1} with Bank {0}</sys:String>
     <sys:String x:Key="Str_Info_PasteInsertBankFull">Cannot insert: no empty bank</sys:String>
     <sys:String x:Key="Str_Info_ClipboardNoTarget">Point the mouse at a pad or bank first</sys:String>
+    <sys:String x:Key="Str_Info_RenameEmptyPad">An empty pad cannot be renamed</sys:String>
     <sys:String x:Key="Str_Info_ClipboardEmpty">Nothing has been cut or copied</sys:String>
     <sys:String x:Key="Str_Info_PadMoveBusy">Playing pads cannot be moved by insert or overwrite</sys:String>
     <sys:String x:Key="Str_CM_Insert">Insert</sys:String>
@@ -170,6 +181,7 @@
     <sys:String x:Key="Str_CM_CutOut">Cut Out</sys:String>
     <sys:String x:Key="Str_CM_PauseResume">Pause/Resume</sys:String>
     <sys:String x:Key="Str_CM_Detail">Details...</sys:String>
+    <sys:String x:Key="Str_CM_Rename">Rename</sys:String>
     <sys:String x:Key="Str_CM_Copy">Copy</sys:String>
     <sys:String x:Key="Str_CM_Paste">Paste</sys:String>
     <sys:String x:Key="Str_CM_Delete">Delete</sys:String>

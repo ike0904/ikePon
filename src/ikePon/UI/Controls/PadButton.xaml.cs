@@ -29,6 +29,7 @@ public partial class PadButton : UserControl
     private static readonly SolidColorBrush BrushTextNormal  = new(Colors.White);
     private static readonly SolidColorBrush BrushTextPlay    = new(Color.FromRgb(0xFF, 0xD7, 0x00));
     private static readonly SolidColorBrush BrushKeyGray     = new(Color.FromRgb(0xAA, 0xAA, 0xAA));
+    private static readonly SolidColorBrush BrushKeyBorder   = new(Color.FromRgb(0x6A, 0x6A, 0x6A)); // キーバッジの普段の枠（App.xaml の KeyBadge と同じ）
     private static readonly SolidColorBrush BrushProgress    = new(Color.FromRgb(0x3A, 0x7F, 0xC1));
     private static readonly SolidColorBrush BrushProgressPlay= new(Color.FromRgb(0xFF, 0xD7, 0x00));
     private static readonly SolidColorBrush BrushCatBgm      = new(Color.FromRgb(0x3A, 0x7F, 0xC1));
@@ -215,7 +216,24 @@ public partial class PadButton : UserControl
         // TimePanel / TimeDeadZone クリックがパッドに伝わらないよう吸収
         TimePanel.MouseLeftButtonDown    += (_, e) => e.Handled = true;
         TimeDeadZone.MouseLeftButtonDown += (_, e) => e.Handled = true;
-        KeyBadge.MouseLeftButtonDown     += (_, e) => e.Handled = true;
+        // キーバッジのクリックで背景色を次へ、Shift+クリックで前へ（v2.5.1〜。O / Shift+O と同じ）
+        KeyBadge.MouseLeftButtonDown += (_, e) =>
+        {
+            e.Handled = true;
+            if (!CanEdit) return;
+            BgColorTapped?.Invoke(this, Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) ? -1 : 1);
+        };
+
+        // 表示名の入力欄（v2.5.1〜）。パッドのタップ・ドラッグに伝えない
+        RenameBox.KeyDown += (_, e) =>
+        {
+            if (e.Key is Key.Return or Key.Enter) { EndRename(commit: true);  e.Handled = true; }
+            else if (e.Key == Key.Escape)         { EndRename(commit: false); e.Handled = true; }
+        };
+        RenameBox.LostKeyboardFocus += (_, _) => EndRename(commit: true);
+        RenameBox.MouseLeftButtonDown += (_, e) => e.Handled = true;
+        RenameBox.MouseLeftButtonUp   += (_, e) => e.Handled = true;
+        RenameBox.MouseRightButtonUp  += (_, e) => e.Handled = true; // 入力欄の右クリックは文字のメニュー
 
         // 現在時間TextBoxのイベント
         CurrentTimeBox.GotFocus += (_, _) =>
@@ -262,6 +280,7 @@ public partial class PadButton : UserControl
         AddHoverFrame(FadeInBadge,        b => FadeInBadge.BorderBrush = b,        () => _canEdit);
         AddHoverFrame(FadeOutBadge,       b => FadeOutBadge.BorderBrush = b,       () => _canEdit);
         AddHoverFrame(AfterPlaybackBadge, b => AfterPlaybackBadge.BorderBrush = b, () => _canEdit && GetNextAfterPlayback(_afterPlayback) != _afterPlayback);
+        AddHoverFrame(KeyBadge,           b => KeyBadge.BorderBrush = b == Brushes.Transparent ? BrushKeyBorder : b, () => _canEdit); // 普段の枠はグレー
         AddHoverFrame(VolumeLabel,        b => VolumeLabel.BorderBrush = b,        () => _canEdit, () => VolumeLabel.IsKeyboardFocused);
         AddHoverFrame(CurrentTimeBox,     b => CurrentTimeBox.BorderBrush = b,     () => true, () => CurrentTimeBox.IsKeyboardFocused && _state == PadPlayState.Idle);
         // プログレスバーは細いので枠ではなく背景を少し明るくする（シークできる再生中だけ）
@@ -327,7 +346,46 @@ public partial class PadButton : UserControl
         if (el == VolumeLabel)    return L.F("Str_Hint_Volume", _padGainInt);
         if (el == CurrentTimeBox) return L.F(_state == PadPlayState.Idle ? "Str_Hint_StartPos" : "Str_Hint_PlayPos", CurrentTimeBox.Text);
         if (el == ProgressBorder) return _state == PadPlayState.Idle ? null : L.S("Str_Hint_Seek");
+        if (el == KeyBadge)       return BgColors.Describe(BgColors.PadPalette, _padBgColor);
         return null;
+    }
+
+    // ------------------------------------------------------------------
+    // 表示名の入力（v2.5.1〜）
+    // ------------------------------------------------------------------
+    /// <summary>表示名の入力欄で、確定した文字（取り消しは呼ばない）。空なら表示名を外してファイル名に戻す。</summary>
+    public event EventHandler<string>? RenameCommitted;
+
+    /// <summary>キーバッジのクリック（+1 = 次の背景色、-1 = 前の背景色）。</summary>
+    public event EventHandler<int>? BgColorTapped;
+
+    public bool IsRenaming => RenameBox.Visibility == Visibility.Visible;
+
+    /// <summary>マウスを押した場所が表示名の入力欄の中か（入力欄の中ではフォーカスを外さない）。</summary>
+    public bool IsInRenameBox(object source) =>
+        IsRenaming && source is Visual v && (v == RenameBox || RenameBox.IsAncestorOf(v));
+
+    /// <summary>入力欄を取り消して閉じる（バンクの切り替えなど）。</summary>
+    public void CancelRename() => EndRename(commit: false);
+
+    /// <summary>表示名の入力欄を出す（今の表示名を全選択）。</summary>
+    public void BeginRename(string current)
+    {
+        RenameBox.Text = current;
+        RenameBox.Visibility = Visibility.Visible;
+        FileNameLabel.Visibility = Visibility.Hidden;
+        RenameBox.UpdateLayout();
+        RenameBox.Focus();
+        RenameBox.SelectAll();
+    }
+
+    private void EndRename(bool commit)
+    {
+        if (!IsRenaming) return;
+        RenameBox.Visibility = Visibility.Collapsed; // 先に閉じる（フォーカスが外れて 2 回目が来ても何もしない）
+        FileNameLabel.Visibility = Visibility.Visible;
+        if (RenameBox.IsKeyboardFocusWithin) Keyboard.ClearFocus();
+        if (commit) RenameCommitted?.Invoke(this, RenameBox.Text.Trim());
     }
 
     // ------------------------------------------------------------------
@@ -845,15 +903,13 @@ public partial class PadButton : UserControl
         // デッドゾーンはパッド背景色と同一（TapBehavior表示はカテゴリ右の ‖ バッジ）
         DeadZone.Background = ContentBg.Background;
 
-        // ボーダー色・テキスト色（ショートカットキーは状態によらず常時グレー）
+        // ボーダー色・テキスト色（ショートカットキーのバッジは状態によらず同じ。枠はマウスオーバーの枠に使う、v2.5.1〜）
         if (isPreparingVideo)
         {
             // 動画バッファリング中: グレーボーダー（準備中）
             BorderRoot.BorderBrush     = BrushBorderNormal;
             SetBorderThickness(new Thickness(1.5));
             FileNameLabel.Foreground   = BrushTextNormal;
-            KeyLabel.Foreground        = BrushKeyGray;
-            KeyBadge.BorderBrush       = BrushKeyGray;
         }
         else if (isMissing)
         {
@@ -861,8 +917,6 @@ public partial class PadButton : UserControl
             BorderRoot.BorderBrush     = newBlinkPhase ? BrushBorderMissing : BrushBorderNormal;
             SetBorderThickness(newBlinkPhase ? new Thickness(2.5) : new Thickness(1.5));
             FileNameLabel.Foreground   = BrushTextNormal;
-            KeyLabel.Foreground        = BrushKeyGray;
-            KeyBadge.BorderBrush       = BrushKeyGray;
         }
         else if (imageFadeGain >= 0f)
         {
@@ -872,8 +926,6 @@ public partial class PadButton : UserControl
             BorderRoot.BorderBrush = new SolidColorBrush(Color.FromRgb(br, bg2, bb));
             SetBorderThickness(new Thickness(2.5));
             FileNameLabel.Foreground = BrushTextNormal;
-            KeyLabel.Foreground  = BrushKeyGray;
-            KeyBadge.BorderBrush = BrushKeyGray;
         }
         else if (imageDisplaying)
         {
@@ -881,8 +933,6 @@ public partial class PadButton : UserControl
             BorderRoot.BorderBrush = brushPlay;
             SetBorderThickness(new Thickness(2.5));
             FileNameLabel.Foreground = BrushTextNormal;
-            KeyLabel.Foreground  = BrushKeyGray;
-            KeyBadge.BorderBrush = BrushKeyGray;
         }
         else if (state == PadPlayState.FadingOut)
         {
@@ -891,8 +941,6 @@ public partial class PadButton : UserControl
             BorderRoot.BorderBrush = new SolidColorBrush(Color.FromRgb(br, bg2, bb));
             SetBorderThickness(new Thickness(2.5));
             FileNameLabel.Foreground = BrushTextNormal;
-            KeyLabel.Foreground  = BrushKeyGray;
-            KeyBadge.BorderBrush = BrushKeyGray;
         }
         else if (state == PadPlayState.Paused)
         {
@@ -905,16 +953,12 @@ public partial class PadButton : UserControl
             BorderRoot.BorderBrush     = new SolidColorBrush(Color.FromRgb(br, bg2, bb));
             SetBorderThickness(new Thickness(2.5));
             FileNameLabel.Foreground   = BrushTextNormal;
-            KeyLabel.Foreground        = BrushKeyGray;
-            KeyBadge.BorderBrush       = BrushKeyGray;
         }
         else
         {
             BorderRoot.BorderBrush = playing ? brushPlay : BrushBorderNormal;
             SetBorderThickness(playing ? new Thickness(2.5) : new Thickness(1.5));
             FileNameLabel.Foreground = BrushTextNormal;
-            KeyLabel.Foreground  = BrushKeyGray;
-            KeyBadge.BorderBrush = BrushKeyGray;
         }
         ProgressBar.Fill    = playing ? BrushProgressPlay : BrushProgress;
         ProgressBar.Opacity = (state == PadPlayState.FadingOut) ? Math.Clamp(fadeGain, 0f, 1f) : 1.0;
@@ -996,8 +1040,6 @@ public partial class PadButton : UserControl
         SetBorderThickness(new Thickness(1.5));
         FileNameLabel.Text = "---";
         FileNameLabel.Foreground = BrushTextNormal;
-        KeyLabel.Foreground  = BrushKeyGray;
-        KeyBadge.BorderBrush = BrushKeyGray;
         ProgressBar.Width   = 0;
         ProgressBar.Opacity = 1.0;
         VolumeLabel.Visibility = Visibility.Collapsed;

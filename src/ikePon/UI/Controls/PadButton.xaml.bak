@@ -3,10 +3,36 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              MinWidth="100" MinHeight="90">
 
+    <UserControl.Resources>
+        <!-- テーマ描画によるフォーカス枠を除去するTextBox用スタイル -->
+        <Style x:Key="NoBorderTextBox" TargetType="TextBox">
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <!-- 枠は入力中・マウスオーバー時だけ色を付ける（v2.3.1〜。普段は透明） -->
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="2">
+                            <ScrollViewer x:Name="PART_ContentHost"
+                                          Padding="{TemplateBinding Padding}"
+                                          Background="Transparent"
+                                          Focusable="False"
+                                          HorizontalScrollBarVisibility="Hidden"
+                                          VerticalScrollBarVisibility="Hidden"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
     <Border x:Name="BorderRoot"
             Background="#3C3C3C"
             BorderBrush="#555555"
-            BorderThickness="2"
+            BorderThickness="1.5"
             CornerRadius="4"
             Margin="2">
         <Grid>
@@ -17,7 +43,7 @@
             </Grid.RowDefinitions>
 
             <!-- ユーザー設定背景色（デッドゾーンより上のみ） -->
-            <Border Grid.Row="0" x:Name="ContentBg" Background="#3C3C3C"/>
+            <Border Grid.Row="0" x:Name="ContentBg" Background="#3C3C3C" Cursor="Arrow"/>
 
             <!-- メインコンテンツ -->
             <Grid Grid.Row="0" Margin="4,4,4,2">
@@ -36,15 +62,16 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
 
-                        <!-- 左グループ（カテゴリ + TapBehavior●） -->
+                        <!-- 左グループ（カテゴリ + 一時停止 ‖） -->
                         <StackPanel Grid.Column="0" Orientation="Horizontal">
                             <!-- カテゴリバッジ（タップでカテゴリ循環変更） -->
                             <Border x:Name="CategoryBadge"
                                     Background="#444"
+                                    BorderBrush="Transparent" BorderThickness="1"
                                     CornerRadius="2"
-                                    Padding="4,1"
+                                    Padding="3,0"
                                     MinWidth="36"
-                                    Cursor="Hand">
+                                    Cursor="Arrow">
                                 <TextBlock x:Name="CategoryLabel"
                                            Text="BGM"
                                            FontSize="12"
@@ -52,16 +79,20 @@
                                            Foreground="#999"
                                            TextAlignment="Center"/>
                             </Border>
-                            <!-- 再生中タップ設定アイコン（●） -->
+                            <!-- 一時停止バッジ（‖。タップで ON/OFF、v2.1.4〜）。ON = 再生中タップで一時停止／再開（緑）、
+                                 OFF = 再生中タップで停止（薄く表示。フェードアウトするかは ＞ で決まる）。SE は表示しない -->
                             <Border x:Name="TapBehaviorBadge"
                                     Background="#444"
+                                    BorderBrush="Transparent" BorderThickness="1"
                                     CornerRadius="2"
-                                    Padding="6,3"
+                                    Padding="4,1"
                                     Margin="4,0,0,0"
-                                    Cursor="Hand">
-                                <Ellipse x:Name="TapBehaviorDot"
-                                         Width="10" Height="10"
-                                         Fill="#4488FF"/>
+                                    Cursor="Arrow">
+                                <StackPanel x:Name="TapBehaviorMark" Orientation="Horizontal" Height="12"
+                                            HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <Rectangle x:Name="TapPauseBarL" Width="3" Height="11" Fill="#4E4E4E" Margin="1,0,2,0"/>
+                                    <Rectangle x:Name="TapPauseBarR" Width="3" Height="11" Fill="#4E4E4E" Margin="0,0,1,0"/>
+                                </StackPanel>
                             </Border>
                         </StackPanel>
 
@@ -74,24 +105,59 @@
                                  FontFamily="Consolas"
                                  Foreground="White"
                                  Background="Transparent"
-                                 BorderBrush="Transparent"
-                                 BorderThickness="1"
+                                 Style="{StaticResource NoBorderTextBox}"
                                  CaretBrush="White"
                                  SelectionBrush="#3A7FC1"
                                  Width="52"
                                  MaxLength="4"
                                  TextAlignment="Center"
-                                 Padding="2,0"
+                                 Padding="1,0"
+                                 Margin="0,-1"
+                                 Cursor="SizeNS"
                                  Visibility="Collapsed"
                                  Panel.ZIndex="2"/>
 
+                        <!-- 右グループ（フェードイン＜ + フェードアウト＞ + 再生後アイコン）: どう始まり、どう終わるか -->
+                        <StackPanel Grid.Column="2" Orientation="Horizontal">
+                        <!-- フェードインバッジ（＜ クレッシェンド。タップで ON/OFF。OFF は薄く表示） -->
+                        <Border x:Name="FadeInBadge"
+                                Background="#444"
+                                BorderBrush="Transparent" BorderThickness="1"
+                                CornerRadius="2"
+                                Padding="3,0"
+                                Margin="0,0,4,0"
+                                Cursor="Arrow">
+                            <Grid Width="10" Height="14">
+                                <Path x:Name="IconFadeIn"
+                                      Data="M 8 0 L 0 4.5 L 8 9" Stretch="Fill" Width="8" Height="9"
+                                      Stroke="#4E4E4E" StrokeThickness="1.6"
+                                      StrokeLineJoin="Miter"
+                                      HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
+                        <!-- フェードアウトバッジ（＞ デクレッシェンド。タップで ON/OFF。OFF は薄く表示、v2.1.2〜） -->
+                        <Border x:Name="FadeOutBadge"
+                                Background="#444"
+                                BorderBrush="Transparent" BorderThickness="1"
+                                CornerRadius="2"
+                                Padding="3,0"
+                                Margin="0,0,4,0"
+                                Cursor="Arrow">
+                            <Grid Width="10" Height="14">
+                                <Path x:Name="IconFadeOut"
+                                      Data="M 0 0 L 8 4.5 L 0 9" Stretch="Fill" Width="8" Height="9"
+                                      Stroke="#4E4E4E" StrokeThickness="1.6"
+                                      StrokeLineJoin="Miter"
+                                      HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
                         <!-- 再生後アイコンバッジ（タップで循環変更） -->
                         <Border x:Name="AfterPlaybackBadge"
-                                Grid.Column="2"
                                 Background="#444"
+                                BorderBrush="Transparent" BorderThickness="1"
                                 CornerRadius="2"
-                                Padding="4,1"
-                                Cursor="Hand">
+                                Padding="3,0"
+                                Cursor="Arrow">
                             <Grid Width="14" Height="14">
                                 <!-- 停止アイコン（■） -->
                                 <Rectangle x:Name="IconStop"
@@ -99,15 +165,12 @@
                                            Fill="#AAAAAA"
                                            HorizontalAlignment="Center"
                                            VerticalAlignment="Center"/>
-                                <!-- 一時停止アイコン（‖）-->
-                                <StackPanel x:Name="IconFreeze"
-                                            Orientation="Horizontal"
-                                            HorizontalAlignment="Center"
-                                            VerticalAlignment="Center"
-                                            Visibility="Collapsed">
-                                    <Rectangle Width="3" Height="11" Fill="#AAAAAA" Margin="0,0,2,0"/>
-                                    <Rectangle Width="3" Height="11" Fill="#AAAAAA"/>
-                                </StackPanel>
+                                <!-- 最終フレームで止めるアイコン（⇥ 右矢印＋縦棒。‖ は一時停止バッジに使うため v2.1.4 で変更） -->
+                                <Path x:Name="IconFreeze"
+                                      Data="M 0 5.5 L 9 5.5 M 5.5 2 L 9 5.5 L 5.5 9 M 11.5 0.5 L 11.5 10.5"
+                                      Stroke="#AAAAAA" StrokeThickness="1.6"
+                                      HorizontalAlignment="Center" VerticalAlignment="Center"
+                                      Visibility="Collapsed"/>
                                 <!-- ループアイコン（Segoe MDL2 Assets RepeatAll） -->
                                 <TextBlock x:Name="IconLoop"
                                            Text="&#xE8EE;"
@@ -117,8 +180,18 @@
                                            HorizontalAlignment="Center"
                                            VerticalAlignment="Center"
                                            Visibility="Collapsed"/>
+                                <!-- 次の同じカテゴリを再生アイコン（➾、v2.3.1〜。v2.3.2 までは ▶| で一時停止に見えたため v2.3.3 で変更） -->
+                                <TextBlock x:Name="IconNext"
+                                           Text="&#x27BE;"
+                                           FontFamily="Segoe UI Symbol"
+                                           FontSize="13"
+                                           Foreground="#AAAAAA"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center"
+                                           Visibility="Collapsed"/>
                             </Grid>
                         </Border>
+                        </StackPanel>
                     </Grid>
                 </Border>
 
@@ -135,6 +208,10 @@
                            TextTrimming="CharacterEllipsis"
                            Margin="0,4"/>
 
+                <!-- メインタップゾーン（このエリアのみメインタップに反応、余白部分はContentBgでブロック）
+                     カーソル: 手 = 再生開始はここだけ。バッジ = 矢印、音量・現在時間 = 上下矢印、プログレスバー = 左右矢印 -->
+                <Border Grid.Row="1" x:Name="TapZone" Background="Transparent"/>
+
                 <!-- Row 2: クリック吸収ゾーン（時間表示エリア、誤タップ防止） -->
                 <Border Grid.Row="2" x:Name="TimeDeadZone" Background="Transparent" Cursor="Arrow"/>
             </Grid>
@@ -149,7 +226,7 @@
                     x:Name="ProgressBorder"
                     Background="#222"
                     CornerRadius="0,0,2,2"
-                    Cursor="Hand">
+                    Cursor="SizeWE">
                 <Rectangle x:Name="ProgressBar"
                            HorizontalAlignment="Left"
                            Width="0"
@@ -157,22 +234,23 @@
                            RadiusX="2" RadiusY="2"/>
             </Border>
 
-            <!-- 現在時間／総時間（デッドゾーン内下端） -->
+            <!-- 現在時間／総時間（デッドゾーン内、下端から4px上） -->
             <StackPanel x:Name="TimePanel"
                         Grid.Row="0" Grid.RowSpan="2"
                         VerticalAlignment="Bottom"
                         HorizontalAlignment="Left"
                         Orientation="Horizontal"
-                        Margin="4,0,0,0"
+                        Margin="4,0,0,4"
+                        Cursor="Arrow"
                         Visibility="Collapsed">
                 <TextBox x:Name="CurrentTimeBox"
                          Width="40"
                          FontSize="12" FontWeight="Bold" FontFamily="Consolas"
                          Foreground="White" Background="Transparent"
-                         BorderBrush="Transparent" BorderThickness="1"
+                         Style="{StaticResource NoBorderTextBox}"
                          CaretBrush="White" SelectionBrush="#3A7FC1"
                          MaxLength="5" TextAlignment="Right"
-                         Padding="0" IsReadOnly="True"
+                         Padding="0" Margin="0,-1" IsReadOnly="True"
                          Cursor="SizeNS"/>
                 <TextBlock x:Name="TotalTimeLabel"
                            FontSize="12" FontWeight="Bold" FontFamily="Consolas"
@@ -188,13 +266,17 @@
                     CornerRadius="2" Padding="4,1"
                     VerticalAlignment="Bottom"
                     HorizontalAlignment="Right"
-                    Margin="0,0,4,4">
+                    Margin="0,0,4,4"
+                    Cursor="Arrow">
                 <TextBlock x:Name="KeyLabel"
                            Text="1"
                            FontSize="16" FontWeight="Bold"
                            FontFamily="Consolas"
                            Foreground="#AAAAAA"/>
             </Border>
+            <!-- マウスオーバーでパッド全体をうっすら明るく（v2.3.6〜） -->
+            <Border x:Name="HoverOverlay" Grid.RowSpan="3" Background="#18FFFFFF" CornerRadius="3"
+                    Visibility="Collapsed" IsHitTestVisible="False"/>
         </Grid>
     </Border>
 </UserControl>

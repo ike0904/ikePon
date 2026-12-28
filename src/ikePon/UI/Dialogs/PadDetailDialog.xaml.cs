@@ -57,17 +57,7 @@ public partial class PadDetailDialog : Window
     private static readonly HashSet<string> ImageExts = new(StringComparer.OrdinalIgnoreCase)
         { ".jpg", ".jpeg", ".png", ".bmp", ".gif", ".webp", ".tiff", ".tif" };
 
-    internal static readonly string[] BgColorPalette =
-    [
-        "#3C3C3C",
-        "#162744",
-        "#143A14",
-        "#3A1414",
-        "#2A1040",
-        "#3A2010",
-        "#103A3A",
-        "#2A3010",
-    ];
+    internal static string[] BgColorPalette => ikePon.Model.BgColors.PadPalette; // v2.5.1〜 BgColors にまとめた
 
     // Mouse drag state
     private TextBox? _dragBox;
