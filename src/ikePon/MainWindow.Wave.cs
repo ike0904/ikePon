@@ -6,6 +6,7 @@ using System.Windows.Media;
 using ikePon.Audio;
 using ikePon.Controller;
 using ikePon.Model;
+using ikePon.UI.Controls;
 
 namespace ikePon;
 
@@ -37,6 +38,8 @@ public partial class MainWindow
         WaveScrollRight.Click += (_, _) => WaveView.ScrollBy(0.5);
         WaveZoomOut.Click     += (_, _) => WaveView.ZoomBy(0.5, WavePlayAnchor());
         WaveZoomIn.Click      += (_, _) => WaveView.ZoomBy(2, WavePlayAnchor());
+        WaveView.MarkerChanged       += (_, a) => ApplyWaveMarker(a.marker, a.sec);
+        WaveView.MarkerMenuRequested += (_, sec) => ShowWaveMarkerMenu(sec);
     }
 
     private string? WaveHint() =>
@@ -129,6 +132,13 @@ public partial class MainWindow
         }
         SetWaveButtons(WaveView.HasData);
 
+        // マーカー（v2.5.4〜）。ループ開始は「再生終了位置での挙動」がループのときだけ（未設定なら開始位置）
+        double fileSec = src.FileTotalSec;
+        double endSec = pad!.EndPositionSec > 0 ? Math.Min(pad.EndPositionSec, fileSec) : fileSec;
+        double loopSec = pad.AfterPlayback == AfterPlaybackBehavior.Loop
+            ? (pad.LoopStartSec >= 0 ? pad.LoopStartSec : pad.StartPositionSec) : double.NaN;
+        WaveView.SetMarkers(pad.StartPositionSec, endSec, loopSec, editable: !_isLocked);
+
         bool playing = src.State != PadPlayState.Idle;
         WaveView.CanSeek = playing;
         if (playing)
@@ -164,6 +174,76 @@ public partial class MainWindow
             FontFamily = new FontFamily("Consolas"), FontWeight = FontWeights.Bold, FontSize = 11
         });
         WaveTitle.Inlines.Add(new Run($"  {prefix}{KeyboardMapper.PadLabels[padIdx]}  {name}"));
+    }
+
+    /// <summary>右クリック: 開始 / 終了 / ループ開始をその位置に（ループ開始はループ設定のときだけ選べる）。LOCK 中は出さない。</summary>
+    private void ShowWaveMarkerMenu(double sec)
+    {
+        if (_isLocked || _waveKey < 0) return;
+        var pad = PadAt(_waveKey);
+        if (pad == null) return;
+        var cm = new System.Windows.Controls.ContextMenu();
+        void Item(string key, WaveformView.Marker m, bool enabled = true)
+        {
+            var mi = new System.Windows.Controls.MenuItem { Header = L.S(key), IsEnabled = enabled };
+            mi.Click += (_, _) => ApplyWaveMarker(m, sec);
+            cm.Items.Add(mi);
+        }
+        Item("Str_Wave_SetStart", WaveformView.Marker.Start);
+        Item("Str_Wave_SetEnd",   WaveformView.Marker.End);
+        Item("Str_Wave_SetLoop",  WaveformView.Marker.Loop, pad.AfterPlayback == AfterPlaybackBehavior.Loop);
+        cm.Closed += (_, _) => WaveView.SetMenuLine(double.NaN);
+        cm.Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint;
+        WaveView.SetMenuLine(sec);
+        cm.IsOpen = true;
+    }
+
+    /// <summary>開始・終了・ループ開始を変える（Undo 可）。開始と終了は 0.1 秒以上あける。
+    /// 終了をファイルの最後に置いたら「終了位置なし」、ループ開始を開始位置に置いたら「開始位置から」に戻す。
+    /// 今の再生には効かない（次に出したときから。詳細設定と同じ）。</summary>
+    private void ApplyWaveMarker(WaveformView.Marker m, double sec)
+    {
+        if (_isLocked || _waveKey < 0) return;
+        var pad = PadAt(_waveKey);
+        if (pad == null) return;
+        var src = SrcAt(_waveKey);
+        float total = src.FileTotalSec;
+        if (total <= 0) return;
+        float s = pad.StartPositionSec, e = pad.EndPositionSec, l = pad.LoopStartSec;
+        float v = (float)Math.Round(Math.Clamp(sec, 0, total), 2);
+        float endEff = e > 0 ? Math.Min(e, total) : total;
+        switch (m)
+        {
+            case WaveformView.Marker.Start:
+                if (v > endEff - 0.1f) { SetInfo2Warning(L.S("Str_Info_WaveStartAfterEnd")); return; }
+                s = v; break;
+            case WaveformView.Marker.End:
+                if (v < s + 0.1f) { SetInfo2Warning(L.S("Str_Info_WaveStartAfterEnd")); return; }
+                e = v >= total - 0.05f ? -1f : v; break;
+            case WaveformView.Marker.Loop:
+                if (pad.AfterPlayback != AfterPlaybackBehavior.Loop) return;
+                if (v > endEff - 0.1f) { SetInfo2Warning(L.S("Str_Info_WaveLoopAfterEnd")); return; }
+                l = Math.Abs(v - s) < 0.01f ? -1f : v; break;
+            default: return;
+        }
+        // 「そのまま終了」でのフェードアウトが開始位置・フェードインと重なるなら変えない（バッジの ON と同じ判定）
+        var tmp = pad.Clone();
+        tmp.StartPositionSec = s; tmp.EndPositionSec = e; tmp.LoopStartSec = l;
+        if (tmp.FadeOut && tmp.StopsAtEnd && !_playback.FadeOutFits(tmp, tmp.FadeIn, total))
+        {
+            SetInfo2Warning(L.S("Str_Info_FadeOutOverlap"));
+            return;
+        }
+        if (s == pad.StartPositionSec && e == pad.EndPositionSec && l == pad.LoopStartSec) return;
+        PushUndo();
+        pad.StartPositionSec = s;
+        pad.EndPositionSec   = e;
+        pad.LoopStartSec     = l;
+        int bank = _waveKey / BankData.PadCount, padIdx = _waveKey % BankData.PadCount;
+        if (bank == _playback.ActiveBank) ApplyAfterPlaybackToSource(padIdx, pad); // 終了位置のフェードアウトを反映
+        MarkDirty();
+        UpdateWave();
+        Logger.Log($"[MW] Wave marker {m} -> {v:F2}s (key={_waveKey})");
     }
 
     /// <summary>波形のクリック（再生中だけ）: その位置へシーク。</summary>

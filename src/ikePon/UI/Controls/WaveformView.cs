@@ -25,8 +25,17 @@ public sealed class WaveformView : FrameworkElement
     private static readonly SolidColorBrush BrushWave    = Frozen(0x3A, 0x7F, 0xC1);
     private static readonly SolidColorBrush BrushCenter  = Frozen(0x2A, 0x2A, 0x2A);
     private static readonly SolidColorBrush BrushMessage = Frozen(0x77, 0x77, 0x77);
+    private static readonly SolidColorBrush BrushMarker  = Frozen(0xFF, 0xD7, 0x00);             // 開始・終了（黄）
+    private static readonly SolidColorBrush BrushLoop    = Frozen(0xE0, 0x40, 0x40);             // ループ開始（赤）
+    private static readonly SolidColorBrush BrushShade   = Frozen(0x00, 0x00, 0x00, 0x9E);       // 一度も鳴らない所
+    private static readonly SolidColorBrush BrushShade2  = Frozen(0x00, 0x00, 0x00, 0x52);       // 2 周目から鳴る所（ループ開始 < 開始）
     private static readonly Pen PenTick     = MakePen(BrushTick, 1);
     private static readonly Pen PenPlayhead = MakePen(Brushes.White, 1.5);
+    private static readonly Pen PenMarker   = MakePen(BrushMarker, 1.5);
+    private static readonly Pen PenLoop     = MakePen(BrushLoop, 1.5);
+    private static readonly Pen PenMenu     = MakeDashPen();
+    private static Pen MakeDashPen() { var p = new Pen(Frozen(0xFF, 0xFF, 0xFF, 0x80), 1) { DashStyle = new DashStyle([3, 3], 0) }; p.Freeze(); return p; }
+    private static readonly Typeface LoopFace = new(new FontFamily("Segoe UI Symbol"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
     private static Pen MakePen(Brush b, double w) { var p = new Pen(b, w); p.Freeze(); return p; }
     private static readonly Typeface TickFace = new(new FontFamily("Consolas"), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
     private static readonly Typeface MsgFace  = new(new FontFamily("Segoe UI, Yu Gothic UI"), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
@@ -45,6 +54,21 @@ public sealed class WaveformView : FrameworkElement
     private bool _dragging, _moved;
     private Point _downPos;
     private double _anchorSec, _span0;
+
+    // マーカー（v2.5.4〜）。終了位置なしはファイルの最後。ループ開始は「再生終了位置での挙動」がループのときだけ（それ以外は NaN）
+    public enum Marker { None, Start, End, Loop }
+    private const double MarkerGrab = 4;    // 線の左右何 px で掴めるか
+    private const double MinGapSec  = 0.1;  // 開始と終了の最小の間（開始＝終了は動画の静止画扱いになるため作らない）
+    private double _startSec, _endSec, _loopSec = double.NaN;
+    private bool _editable;
+    private Marker _dragMarker = Marker.None;
+    private double _menuSec = double.NaN;
+
+    /// <summary>マーカーを動かし終えたとき（離したとき）。</summary>
+    public event EventHandler<(Marker marker, double sec)>? MarkerChanged;
+
+    /// <summary>右クリックしたとき（その位置の秒）。</summary>
+    public event EventHandler<double>? MarkerMenuRequested;
 
     /// <summary>再生中だけ true（動かさずに離したらシーク）。</summary>
     public bool CanSeek { get; set; }
@@ -117,6 +141,42 @@ public sealed class WaveformView : FrameworkElement
         if (!HasData) return;
         SetView(_viewStart + _viewSpan * fraction, _viewSpan);
     }
+
+    /// <summary>マーカーを設定する（UI タイマーから毎回呼んでよい。変わったときだけ描き直す。ドラッグ中は上書きしない）。</summary>
+    public void SetMarkers(double startSec, double endSec, double loopSec, bool editable)
+    {
+        _editable = editable;
+        if (_dragMarker != Marker.None) return;
+        bool same = Math.Abs(startSec - _startSec) < 1e-4 && Math.Abs(endSec - _endSec) < 1e-4
+                    && (double.IsNaN(loopSec) ? double.IsNaN(_loopSec) : Math.Abs(loopSec - _loopSec) < 1e-4);
+        if (same) return;
+        _startSec = startSec; _endSec = endSec; _loopSec = loopSec;
+        InvalidateVisual();
+    }
+
+    /// <summary>右クリックのメニューを出している位置に点線（NaN で消す）。</summary>
+    public void SetMenuLine(double sec) { _menuSec = sec; InvalidateVisual(); }
+
+    private Marker HitMarker(Point p)
+    {
+        if (!_editable || !HasData) return Marker.None;
+        double ds = Math.Abs(p.X - SecToX(_startSec)), de = Math.Abs(p.X - SecToX(_endSec));
+        double dl = double.IsNaN(_loopSec) ? double.MaxValue : Math.Abs(p.X - SecToX(_loopSec));
+        // ループの旗は線の下端、開始・終了の旗は上端。重なっていたら下半分はループ・上半分は開始 / 終了
+        bool lower = p.Y > (RulerH + ActualHeight) / 2;
+        if (dl <= MarkerGrab && (lower || (ds > MarkerGrab && de > MarkerGrab))) return Marker.Loop;
+        if (ds <= MarkerGrab && ds <= de) return Marker.Start;
+        if (de <= MarkerGrab) return Marker.End;
+        return Marker.None;
+    }
+
+    private double ClampMarker(Marker m, double sec) => m switch
+    {
+        Marker.Start => Math.Clamp(sec, 0, Math.Max(0, _endSec - MinGapSec)),
+        Marker.End   => Math.Clamp(sec, Math.Min(_totalSec, _startSec + MinGapSec), _totalSec),
+        Marker.Loop  => Math.Clamp(sec, 0, Math.Max(0, _endSec - MinGapSec)),
+        _            => sec
+    };
 
     private double ClampSpan(double span) => Math.Clamp(span, Math.Min(MinSpanSec, _totalSec), _totalSec);
 
@@ -208,6 +268,61 @@ public sealed class WaveformView : FrameworkElement
         }
         geo.Freeze();
         dc.DrawGeometry(BrushWave, null, geo);
+
+        DrawMarkers(dc, w, h, dpi);
+    }
+
+    /// <summary>一度も鳴らない所（いちばん前の位置より前・終了より後）を暗く、ループ開始〜開始（2 周目から鳴る所）を半分の暗さに。
+    /// 開始・終了は黄色の線と上端の旗（◤ ◥、鳴る範囲の内側を向く）、ループ開始は赤い線と下端の ↪。</summary>
+    private void DrawMarkers(DrawingContext dc, double w, double h, double dpi)
+    {
+        double top = RulerH;
+        double xs = SecToX(_startSec), xe = SecToX(_endSec);
+        bool loop = !double.IsNaN(_loopSec);
+        double xl = loop ? SecToX(_loopSec) : xs;
+        double first = Math.Min(xs, xl);
+        if (first > 0) dc.DrawRectangle(BrushShade, null, new Rect(0, top, Math.Min(first, w), h - top));
+        if (xe < w)    dc.DrawRectangle(BrushShade, null, new Rect(Math.Max(0, xe), top, w - Math.Max(0, xe), h - top));
+        if (loop && xl < xs && xs > 0 && xl < w)
+        {
+            double a = Math.Max(0, xl), b = Math.Min(w, xs);
+            dc.DrawRectangle(BrushShade2, null, new Rect(a, top, b - a, h - top));
+        }
+
+        void Line(double x, Pen pen)
+        {
+            if (x < -2 || x > w + 2) return;
+            x = Math.Round(x) + 0.5;
+            dc.DrawLine(pen, new Point(x, top), new Point(x, h));
+        }
+        void Flag(double x, int dir)
+        {
+            if (x < -10 || x > w + 10) return;
+            x = Math.Round(x) + 0.5;
+            var g = new StreamGeometry();
+            using (var c = g.Open())
+            {
+                c.BeginFigure(new Point(x, top), true, true);
+                c.LineTo(new Point(x + 8 * dir, top), false, false);
+                c.LineTo(new Point(x, top + 8), false, false);
+            }
+            g.Freeze();
+            dc.DrawGeometry(BrushMarker, null, g);
+        }
+
+        Line(xs, PenMarker); Flag(xs, 1);
+        Line(xe, PenMarker); Flag(xe, -1);
+        if (loop && xl >= -10 && xl <= w + 10)
+        {
+            Line(xl, PenLoop);
+            var ft = new FormattedText("↪", CultureInfo.InvariantCulture, FlowDirection.LeftToRight, LoopFace, 12, BrushLoop, dpi);
+            dc.DrawText(ft, new Point(Math.Round(xl) + 2, h - ft.Height + 1));
+        }
+        if (!double.IsNaN(_menuSec))
+        {
+            double xm = Math.Round(SecToX(_menuSec)) + 0.5;
+            dc.DrawLine(PenMenu, new Point(xm, top), new Point(xm, h));
+        }
     }
 
     private static readonly double[] Steps = [0.1, 0.2, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1200];
@@ -240,16 +355,39 @@ public sealed class WaveformView : FrameworkElement
         _downPos   = e.GetPosition(this);
         _anchorSec = XToSec(_downPos.X);
         _span0     = _viewSpan;
-        _dragging  = true;
+        _dragMarker = HitMarker(_downPos); // マーカーの線の上なら、スクロールよりマーカーを動かすのを優先
+        _dragging  = _dragMarker == Marker.None;
         _moved     = false;
         CaptureMouse();
         e.Handled = true;
     }
 
+    protected override void OnMouseRightButtonUp(MouseButtonEventArgs e)
+    {
+        if (!HasData || !_editable) return;
+        MarkerMenuRequested?.Invoke(this, Math.Clamp(XToSec(e.GetPosition(this).X), 0, _totalSec));
+        e.Handled = true;
+    }
+
     protected override void OnMouseMove(MouseEventArgs e)
     {
-        if (!_dragging) return;
         var p = e.GetPosition(this);
+        if (_dragMarker != Marker.None)
+        {
+            double sec = ClampMarker(_dragMarker, XToSec(p.X));
+            if (_dragMarker == Marker.Start) _startSec = sec;
+            else if (_dragMarker == Marker.End) _endSec = sec;
+            else _loopSec = sec;
+            _moved = true;
+            InvalidateVisual();
+            e.Handled = true;
+            return;
+        }
+        if (!_dragging)
+        {
+            Cursor = !HasData ? null : HitMarker(p) != Marker.None ? Cursors.SizeWE : Cursors.SizeAll;
+            return;
+        }
         if (!_moved && Math.Abs(p.X - _downPos.X) + Math.Abs(p.Y - _downPos.Y) <= ClickSlop) return;
         _moved = true;
         // 上へドラッグで拡大・下へで縮小。押したところの時刻をマウスの下に保つ（左右に動かせばスクロール）
@@ -260,6 +398,16 @@ public sealed class WaveformView : FrameworkElement
 
     protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
     {
+        if (_dragMarker != Marker.None)
+        {
+            var m = _dragMarker;
+            _dragMarker = Marker.None;
+            ReleaseMouseCapture();
+            if (_moved)
+                MarkerChanged?.Invoke(this, (m, m == Marker.Start ? _startSec : m == Marker.End ? _endSec : _loopSec));
+            e.Handled = true;
+            return;
+        }
         if (!_dragging) return;
         bool click = !_moved;
         _dragging = false;
@@ -272,5 +420,6 @@ public sealed class WaveformView : FrameworkElement
     {
         base.OnLostMouseCapture(e);
         _dragging = false;
+        _dragMarker = Marker.None; // 途中で外れたら確定しない（次の SetMarkers で元に戻る）
     }
 }
