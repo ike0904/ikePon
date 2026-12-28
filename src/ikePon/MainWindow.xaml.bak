@@ -201,19 +201,8 @@
                                                                HorizontalAlignment="Center" VerticalAlignment="Center"
                                                                Margin="0"
                                                                Panel.ZIndex="1"/>
-                                                    <Border Background="#1C1C1C" BorderBrush="#AAAAAA"
-                                                            BorderThickness="1" CornerRadius="2"
-                                                            Padding="4,1"
-                                                            HorizontalAlignment="Right" VerticalAlignment="Bottom"
-                                                            Margin="0,0,4,3"
-                                                            RenderTransformOrigin="1,0.5">
-                                                        <Border.RenderTransform>
-                                                            <ScaleTransform ScaleX="0.7" ScaleY="1.0"/>
-                                                        </Border.RenderTransform>
-                                                        <TextBlock Text="ESC"
-                                                                   FontSize="16" FontWeight="Bold"
-                                                                   FontFamily="Consolas"
-                                                                   Foreground="#AAAAAA"/>
+                                                    <Border Style="{StaticResource KeyBadgeWide}" Margin="0,0,4,3">
+                                                        <TextBlock Text="ESC" Style="{StaticResource KeyBadgeTextWide}"/>
                                                     </Border>
                                                 </Grid>
                                             </Border>
@@ -257,19 +246,8 @@
                                                            Foreground="White"
                                                            HorizontalAlignment="Center" VerticalAlignment="Center"
                                                            Panel.ZIndex="1"/>
-                                                <Border Background="#1C1C1C" BorderBrush="#AAAAAA"
-                                                        BorderThickness="1" CornerRadius="2"
-                                                        Padding="4,1"
-                                                        HorizontalAlignment="Right" VerticalAlignment="Bottom"
-                                                        Margin="0,0,4,3"
-                                                        RenderTransformOrigin="1,0.5">
-                                                    <Border.RenderTransform>
-                                                        <ScaleTransform ScaleX="0.7" ScaleY="1.0"/>
-                                                    </Border.RenderTransform>
-                                                    <TextBlock Text="SPC"
-                                                               FontSize="16" FontWeight="Bold"
-                                                               FontFamily="Consolas"
-                                                               Foreground="#AAAAAA"/>
+                                                <Border Style="{StaticResource KeyBadgeWide}" Margin="0,0,4,3">
+                                                    <TextBlock Text="SPC" Style="{StaticResource KeyBadgeTextWide}"/>
                                                 </Border>
                                             </Grid>
                                         </Border>
@@ -312,19 +290,8 @@
                                                            Foreground="White"
                                                            HorizontalAlignment="Center" VerticalAlignment="Center"
                                                            Panel.ZIndex="1"/>
-                                                <Border Background="#1C1C1C" BorderBrush="#AAAAAA"
-                                                        BorderThickness="1" CornerRadius="2"
-                                                        Padding="4,1"
-                                                        HorizontalAlignment="Right" VerticalAlignment="Bottom"
-                                                        Margin="0,0,4,3"
-                                                        RenderTransformOrigin="1,0.5">
-                                                    <Border.RenderTransform>
-                                                        <ScaleTransform ScaleX="0.7" ScaleY="1.0"/>
-                                                    </Border.RenderTransform>
-                                                    <TextBlock Text="ENT"
-                                                               FontSize="16" FontWeight="Bold"
-                                                               FontFamily="Consolas"
-                                                               Foreground="#AAAAAA"/>
+                                                <Border Style="{StaticResource KeyBadgeWide}" Margin="0,0,4,3">
+                                                    <TextBlock Text="ENT" Style="{StaticResource KeyBadgeTextWide}"/>
                                                 </Border>
                                             </Grid>
                                         </Border>
@@ -368,15 +335,8 @@
                                                            Foreground="White"
                                                            HorizontalAlignment="Center" VerticalAlignment="Center"
                                                            Panel.ZIndex="1"/>
-                                                <Border Background="#1C1C1C" BorderBrush="#AAAAAA"
-                                                        BorderThickness="1" CornerRadius="2"
-                                                        Padding="4,1"
-                                                        HorizontalAlignment="Right" VerticalAlignment="Bottom"
-                                                        Margin="0,0,4,3">
-                                                    <TextBlock Text="9"
-                                                               FontSize="16" FontWeight="Bold"
-                                                               FontFamily="Consolas"
-                                                               Foreground="#AAAAAA"/>
+                                                <Border Style="{StaticResource KeyBadge}" Margin="0,0,4,3">
+                                                    <TextBlock Text="9" Style="{StaticResource KeyBadgeText}"/>
                                                 </Border>
                                             </Grid>
                                         </Border>
@@ -419,15 +379,8 @@
                                                            Foreground="White"
                                                            HorizontalAlignment="Center" VerticalAlignment="Center"
                                                            Panel.ZIndex="1"/>
-                                                <Border Background="#1C1C1C" BorderBrush="#AAAAAA"
-                                                        BorderThickness="1" CornerRadius="2"
-                                                        Padding="4,1"
-                                                        HorizontalAlignment="Right" VerticalAlignment="Bottom"
-                                                        Margin="0,0,4,3">
-                                                    <TextBlock Text="0"
-                                                               FontSize="16" FontWeight="Bold"
-                                                               FontFamily="Consolas"
-                                                               Foreground="#AAAAAA"/>
+                                                <Border Style="{StaticResource KeyBadge}" Margin="0,0,4,3">
+                                                    <TextBlock Text="0" Style="{StaticResource KeyBadgeText}"/>
                                                 </Border>
                                             </Grid>
                                         </Border>
@@ -470,15 +423,8 @@
                                                            Foreground="White"
                                                            HorizontalAlignment="Center" VerticalAlignment="Center"
                                                            Panel.ZIndex="1"/>
-                                                <Border Background="#1C1C1C" BorderBrush="#AAAAAA"
-                                                        BorderThickness="1" CornerRadius="2"
-                                                        Padding="4,1"
-                                                        HorizontalAlignment="Right" VerticalAlignment="Bottom"
-                                                        Margin="0,0,4,3">
-                                                    <TextBlock Text="-"
-                                                               FontSize="16" FontWeight="Bold"
-                                                               FontFamily="Consolas"
-                                                               Foreground="#AAAAAA"/>
+                                                <Border Style="{StaticResource KeyBadge}" Margin="0,0,4,3">
+                                                    <TextBlock Text="-" Style="{StaticResource KeyBadgeText}"/>
                                                 </Border>
                                             </Grid>
                                         </Border>

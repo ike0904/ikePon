@@ -198,13 +198,8 @@
                                     <TextBlock Text="TALK" HorizontalAlignment="Center" VerticalAlignment="Center"
                                                Panel.ZIndex="1"/>
                                     <!-- パッドと同じキー表示バッジ（v2.3.12〜 文字 16・余白 4,1 にそろえた。v2.3.11 までは 13・4,0） -->
-                                    <Border Background="#1C1C1C" BorderBrush="#AAAAAA"
-                                            BorderThickness="1" CornerRadius="2"
-                                            Padding="4,1"
-                                            HorizontalAlignment="Right" VerticalAlignment="Bottom"
-                                            Margin="0,0,4,4">
-                                        <TextBlock Text="L" FontSize="16" FontWeight="Bold"
-                                                   FontFamily="Consolas" Foreground="#AAAAAA"/>
+                                    <Border Style="{StaticResource KeyBadge}" Margin="0,0,4,4">
+                                        <TextBlock Text="L" Style="{StaticResource KeyBadgeText}"/>
                                     </Border>
                                 </Grid>
                             </Border>

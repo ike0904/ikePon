@@ -188,6 +188,11 @@ public partial class MainWindow : Window
     private static readonly SolidColorBrush BrushPauseGreen   = Frozen(Color.FromRgb(0x44, 0xCC, 0x44));
     private static readonly SolidColorBrush BrushPauseYellow  = Frozen(Color.FromRgb(0xFF, 0xD7, 0x00));
     private static SolidColorBrush Frozen(Color c) { var b = new SolidColorBrush(c); b.Freeze(); return b; }
+    private static readonly SolidColorBrush BrushBadgeHover      = Frozen(Color.FromArgb(0x80, 0xFF, 0xFF, 0xFF)); // キーバッジのマウスオーバー枠（パッドと同じ）
+    private static readonly SolidColorBrush BrushBadgeBorder     = Frozen(Color.FromRgb(0x6A, 0x6A, 0x6A));       // キーバッジの普段の枠（App.xaml の KeyBadge と同じ）
+    private static readonly SolidColorBrush BrushRenameBg        = Frozen(Color.FromArgb(0x66, 0x00, 0x00, 0x00)); // 名前の入力欄（v2.5.1〜）
+    private static readonly SolidColorBrush BrushRenameBorder    = Frozen(Color.FromRgb(0xAA, 0xAA, 0xAA));
+    private static readonly SolidColorBrush BrushRenameSelection = Frozen(Color.FromRgb(0x3A, 0x7F, 0xC1));
 
 
     public MainWindow()
@@ -351,7 +356,9 @@ public partial class MainWindow : Window
                 MarkDirty();
             };
             pad.PadVolumeDragStarted += (_, _) => { PushUndo(); Keyboard.ClearFocus(); };
-            pad.PreviewMouseDown += (_, _) => Keyboard.ClearFocus();
+            pad.PreviewMouseDown += (_, e) => { if (!pad.IsInRenameBox(e.OriginalSource)) Keyboard.ClearFocus(); };
+            pad.BgColorTapped   += (_, dir)  => CyclePadBgColor(captured, dir);
+            pad.RenameCommitted += (_, text) => CommitPadRename(captured, text);
 
             // タップ vs ドラッグ判定のため MouseDown でのみ状態を記録（DeadZone/TopArea クリックは除外）
             pad.MouseLeftButtonDown += (_, e) =>
@@ -445,24 +452,56 @@ public partial class MainWindow : Window
                 VerticalAlignment = VerticalAlignment.Center,
                 Foreground = new SolidColorBrush(Colors.White)
             });
+            // キーバッジ（v2.5.1〜 パッドと同じ正方形。クリックで背景色を次へ、Shift+クリックで前へ）
             var badge = new Border
             {
-                Background = new SolidColorBrush(Color.FromRgb(0x1C, 0x1C, 0x1C)),
-                BorderBrush = new SolidColorBrush(Color.FromRgb(0xAA, 0xAA, 0xAA)),
-                BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(2),
-                Padding = new Thickness(4, 1, 4, 1),
-                HorizontalAlignment = HorizontalAlignment.Right,
-                VerticalAlignment = VerticalAlignment.Bottom,
+                Style = (Style)FindResource("KeyBadge"),
+                Cursor = Cursors.Arrow,
                 Child = new TextBlock
                 {
                     Text = KeyboardMapper.BankLabels[i],
-                    FontSize = 16, FontWeight = FontWeights.Bold,
-                    FontFamily = new System.Windows.Media.FontFamily("Consolas"),
-                    Foreground = new SolidColorBrush(Color.FromRgb(0xAA, 0xAA, 0xAA))
+                    Style = (Style)FindResource("KeyBadgeText")
                 }
             };
+            badge.MouseLeftButtonDown += (_, e) =>
+            {
+                e.Handled = true; // バンクの切り替えにしない
+                if (_isLocked) return;
+                CycleBankBgColor(captured, Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) ? -1 : 1);
+            };
+            badge.MouseEnter += (_, _) =>
+            {
+                badge.BorderBrush = _isLocked ? BrushBadgeBorder : BrushBadgeHover;
+                ShowPadHint(BgColors.Describe(BgColors.BankPalette, _project.Banks[captured].BankBackgroundColor));
+            };
+            badge.MouseLeave += (_, _) => { badge.BorderBrush = BrushBadgeBorder; ShowPadHint(null); };
             content.Children.Add(badge);
+
+            // 名前の入力欄（Ctrl+R・右クリックの「名前を変更」、v2.5.1〜）。Enter で確定・Esc で取り消し
+            var renameBox = new TextBox
+            {
+                Style = (Style)FindResource("NoBorderTextBox"),
+                FontSize = 12, FontWeight = FontWeights.SemiBold,
+                Foreground = Brushes.White,
+                Background = BrushRenameBg,
+                BorderBrush = BrushRenameBorder,
+                CaretBrush = Brushes.White,
+                SelectionBrush = BrushRenameSelection,
+                TextAlignment = TextAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                Padding = new Thickness(2, 1, 2, 1),
+                Margin = new Thickness(0, 0, 24, 0), // キーバッジに重ねない
+                Cursor = Cursors.IBeam,
+                Visibility = Visibility.Collapsed
+            };
+            renameBox.KeyDown += (_, e) =>
+            {
+                if (e.Key is Key.Return or Key.Enter) { EndBankRename(captured, commit: true);  e.Handled = true; }
+                else if (e.Key == Key.Escape)         { EndBankRename(captured, commit: false); e.Handled = true; }
+            };
+            renameBox.LostKeyboardFocus += (_, _) => EndBankRename(captured, commit: true);
+            renameBox.MouseRightButtonUp += (_, e) => e.Handled = true; // 入力欄の右クリックは文字のメニュー
+            content.Children.Add(renameBox);
 
             var btn = new Button
             {
@@ -490,7 +529,7 @@ public partial class MainWindow : Window
             {
                 if (e.LeftButton != MouseButtonState.Pressed) return;
                 if (_bankDragSourceIdx != captured || _bankDragActive) return;
-                if (_isLocked) return;
+                if (_isLocked || _renameBank == captured) return; // 名前の入力中は文字の選択に使う
                 var diff = e.GetPosition(null) - _bankDragStartPoint;
                 if (Math.Abs(diff.X) > SystemParameters.MinimumHorizontalDragDistance ||
                     Math.Abs(diff.Y) > SystemParameters.MinimumVerticalDragDistance)
@@ -1409,6 +1448,7 @@ public partial class MainWindow : Window
             if (key == Key.O) { Menu_Open(null!, null!);     return true; }
             if (key == Key.S) { Menu_Save(null!, null!);     return true; }
             if (key == Key.E) { Menu_Settings(null!, null!); return true; }
+            if (key == Key.R) { RenameHovered(); return true; } // マウスが乗っているパッド・バンクの名前を変更（v2.5.1〜）
             if (key == Key.Z) { ExecuteUndo(); return true; }
             if (key == Key.Y) { ExecuteRedo(); return true; }
         }
@@ -1625,6 +1665,12 @@ public partial class MainWindow : Window
             var detail = new MenuItem { Header = L.S("Str_CM_Detail") };
             detail.Click += (_, _) => OpenPadDetail(padIndex);
             cm.Items.Add(detail);
+
+            // 名前を変更（v2.5.1〜）
+            var rename = new MenuItem { Header = L.S("Str_CM_Rename"), InputGestureText = "Ctrl+R",
+                                        IsEnabled = !string.IsNullOrEmpty(pad?.FilePath) };
+            rename.Click += (_, _) => AfterMenuClosed(() => BeginPadRename(padIndex));
+            cm.Items.Add(rename);
 
             if (pad != null)
             {
@@ -2200,16 +2246,121 @@ public partial class MainWindow : Window
         if (_isLocked || _bankLoading || _project == null) return;
         int padIdx = Array.FindIndex(_padButtons, b => b.IsMouseOver);
         if (padIdx < 0) { SetInfo2Warning(L.S("Str_Info_NoHoverPad")); return; }
+        CyclePadBgColor(padIdx, dir);
+    }
+
+    // パッドの背景色を順に切り替える（O キー・キーバッジのクリック。v2.5.1〜 バッジのクリックでも）
+    private void CyclePadBgColor(int padIdx, int dir)
+    {
+        if (_isLocked || _bankLoading || _project == null) return;
         var pad = _playback.GetPadSettings(padIdx);
         if (pad == null) return;
-        var palette = PadDetailDialog.BgColorPalette;
-        int cur = Array.FindIndex(palette, c => c.Equals(pad.PadBackgroundColor ?? palette[0], StringComparison.OrdinalIgnoreCase));
-        if (cur < 0) cur = 0;
-        int next = (cur + dir + palette.Length) % palette.Length;
         PushUndo();
-        pad.PadBackgroundColor = next == 0 ? null : palette[next]; // 先頭（既定の色）は null
+        pad.PadBackgroundColor = BgColors.Step(BgColors.PadPalette, pad.PadBackgroundColor, dir); // 先頭（既定の色）は null
         MarkDirty();
-        Logger.Log($"[MW] Pad{padIdx + 1} background color -> {palette[next]}");
+        Logger.Log($"[MW] Pad{padIdx + 1} background color -> {pad.PadBackgroundColor ?? "default"}");
+    }
+
+    // バンクの背景色を順に切り替える（キーバッジのクリック、v2.5.1〜）
+    private void CycleBankBgColor(int bankIdx, int dir)
+    {
+        if (_isLocked || _project == null) return;
+        var bank = _project.Banks[bankIdx];
+        PushUndo();
+        bank.BankBackgroundColor = BgColors.Step(BgColors.BankPalette, bank.BankBackgroundColor, dir);
+        UpdateBankHighlight();
+        MarkDirty();
+        ShowPadHint(BgColors.Describe(BgColors.BankPalette, bank.BankBackgroundColor));
+        Logger.Log($"[MW] Bank{BankNames[bankIdx]} background color -> {bank.BankBackgroundColor ?? "default"}");
+    }
+
+    // ------------------------------------------------------------------
+    // 表示名の変更（Ctrl+R・右クリックの「名前を変更」、v2.5.1〜）。パッド・バンクの上で直接入力する
+    // ------------------------------------------------------------------
+    private PadSettings? _renamePad; // 入力中のパッド（始めたときの設定を覚えておき、確定はそこへ入れる）
+    private int _renameBank = -1;    // 入力中のバンク
+
+    /// <summary>右クリックメニューが閉じて、ウィンドウにフォーカスが戻ってから実行する。
+    /// すぐに入力欄を出すと、あとから戻ってくるフォーカスで入力欄が閉じてしまうため。</summary>
+    private void AfterMenuClosed(Action act)
+    {
+        var t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
+        t.Tick += (_, _) => { t.Stop(); act(); };
+        t.Start();
+    }
+
+    /// <summary>Ctrl+R: マウスが乗っているパッドまたはバンクボタンの名前を変更する。</summary>
+    private void RenameHovered()
+    {
+        if (_isLocked || _bankLoading || _project == null) return;
+        int pad  = Array.FindIndex(_padButtons,  b => b.IsMouseOver);
+        int bank = Array.FindIndex(_bankButtons, b => b.IsMouseOver);
+        if (pad >= 0)       BeginPadRename(pad);
+        else if (bank >= 0) BeginBankRename(bank);
+        else SetInfo2Warning(L.S("Str_Info_ClipboardNoTarget"));
+    }
+
+    private void BeginPadRename(int padIdx)
+    {
+        if (_isLocked || _bankLoading || _project == null) return;
+        var ps = _playback.GetPadSettings(padIdx);
+        if (ps == null) return;
+        if (string.IsNullOrEmpty(ps.FilePath)) { SetInfo2Warning(L.S("Str_Info_RenameEmptyPad")); return; }
+        Keyboard.ClearFocus(); // ほかの入力中の欄を先に確定させる
+        _renamePad = ps;
+        _padButtons[padIdx].BeginRename(ps.CustomLabel ?? System.IO.Path.GetFileNameWithoutExtension(ps.FilePath));
+    }
+
+    private void CommitPadRename(int padIdx, string text)
+    {
+        var ps = _renamePad;
+        _renamePad = null;
+        if (ps == null) return;
+        // 空、またはファイル名と同じなら表示名を外す（ファイル名で表示）
+        string fileName = System.IO.Path.GetFileNameWithoutExtension(ps.FilePath ?? "");
+        string? label = text.Length == 0 || text == fileName ? null : text;
+        if (label == ps.CustomLabel) return;
+        PushUndo();
+        ps.CustomLabel = label;
+        MarkDirty();
+        Logger.Log($"[MW] Pad{padIdx + 1} renamed");
+    }
+
+    private void BeginBankRename(int bankIdx)
+    {
+        if (_isLocked || _project == null) return;
+        if (_bankButtons[bankIdx].Content is not Grid g || g.Children[0] is not TextBlock label
+            || g.Children[2] is not TextBox box) return;
+        Keyboard.ClearFocus();
+        _renameBank = bankIdx;
+        box.Text = label.Text;
+        label.Visibility = Visibility.Hidden;
+        box.Visibility = Visibility.Visible;
+        box.UpdateLayout();
+        box.Focus();
+        box.SelectAll();
+    }
+
+    private void EndBankRename(int bankIdx, bool commit)
+    {
+        if (_renameBank != bankIdx) return;
+        _renameBank = -1; // 先に外す（フォーカスが外れて 2 回目が来ても何もしない）
+        if (_bankButtons[bankIdx].Content is not Grid g || g.Children[0] is not TextBlock label
+            || g.Children[2] is not TextBox box) return;
+        box.Visibility = Visibility.Collapsed;
+        label.Visibility = Visibility.Visible;
+        if (box.IsKeyboardFocusWithin) Keyboard.ClearFocus();
+        if (!commit) return;
+        // 空、または既定の名前（Bank A など）と同じなら名前を外す
+        string text = box.Text.Trim();
+        string? newLabel = text.Length == 0 || text == $"Bank {BankNames[bankIdx]}" ? null : text;
+        var bank = _project.Banks[bankIdx];
+        if (newLabel == bank.BankLabel) return;
+        PushUndo();
+        bank.BankLabel = newLabel;
+        RefreshBankLabel(bankIdx);
+        MarkDirty();
+        Logger.Log($"[MW] Bank{BankNames[bankIdx]} renamed");
     }
 
     /// <summary>コピー元のパッドが今どこにあるか（全バンクを参照で探す。消えた・Undo で作り直されたなら null）。</summary>
@@ -3673,6 +3824,8 @@ public partial class MainWindow : Window
     private void RequestBankSwitch(int bankIndex)
     {
         if (bankIndex == _playback.ActiveBank) return;
+        // パッドの名前の入力中なら確定してから切り替える（入力欄が別のバンクのパッドに残らないように、v2.5.1〜）
+        if (_renamePad != null) Keyboard.ClearFocus();
         // v2.1.3〜 再生中でも切り替えられる。再生中のパッド・映像・ループプレイはそのまま続く
         _playback.SwitchBank(bankIndex);
         UpdateBankLoading();
@@ -3738,17 +3891,11 @@ public partial class MainWindow : Window
             _bankButtons[i].BorderBrush      = sel ? BrushBankBorderS : BrushBankBorderN;
             _bankButtons[i].BorderThickness  = sel ? new Thickness(2.5) : new Thickness(1.5);
 
-            // ボタン内 TextBlock と badge の色更新（常に白）
+            // ボタン内 TextBlock の色更新（常に白。キーバッジは v2.5.1〜 スタイルのまま）
             if (_bankButtons[i].Content is Grid g)
             {
                 if (g.Children[0] is TextBlock tb)
                     tb.Foreground = new SolidColorBrush(Colors.White);
-                if (g.Children[1] is Border badge)
-                {
-                    badge.BorderBrush = new SolidColorBrush(Color.FromRgb(0xAA, 0xAA, 0xAA));
-                    if (badge.Child is TextBlock badgeTb)
-                        badgeTb.Foreground = new SolidColorBrush(Color.FromRgb(0xAA, 0xAA, 0xAA));
-                }
             }
         }
     }
@@ -4055,6 +4202,10 @@ public partial class MainWindow : Window
         var detail = new MenuItem { Header = L.S("Str_CM_Detail") };
         detail.Click += (_, _) => OpenBankDetail(bankIdx);
         cm.Items.Add(detail);
+
+        var rename = new MenuItem { Header = L.S("Str_CM_Rename"), InputGestureText = "Ctrl+R" };
+        rename.Click += (_, _) => AfterMenuClosed(() => BeginBankRename(bankIdx));
+        cm.Items.Add(rename);
         cm.Items.Add(new Separator());
 
         var cut = new MenuItem { Header = L.S("Str_CM_Cut"), InputGestureText = "Ctrl+X", IsEnabled = !IsBankEmpty(bankIdx) };

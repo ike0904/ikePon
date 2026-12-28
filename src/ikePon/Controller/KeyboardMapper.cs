@@ -17,19 +17,20 @@ public sealed class KeyboardMapper
         Key.Z,  Key.X,  Key.C,  Key.V
     ];
 
-    // バンクキー: キー → バンクインデックス
-    // グリッド表示順 A/E, B/F, C/G, D/H に合わせ、
-    // キーボードの行（7,8 / U,I / J,K / M,,）がグリッドの行と対応
+    // バンクキー: キー → バンクインデックス（v2.5.2〜 バンクは横 4 × 縦 2。上段 A〜D = U I O P、下段 E〜H = J K L ;）
+    // 「;」は JIS 配列では OemPlus、US 配列では Oem1 になるので両方を H にする
+    //（JIS の「:」・US の「=」でも H になるが、ほかに使っていないキーなので問題ない）
     private static readonly Dictionary<Key, int> BankKeyMap = new()
     {
-        { Key.D7,       0 },  // A (上段左)
-        { Key.D8,       4 },  // E (上段右)
-        { Key.U,        1 },  // B (2段左)
-        { Key.I,        5 },  // F (2段右)
-        { Key.J,        2 },  // C (3段左)
-        { Key.K,        6 },  // G (3段右)
-        { Key.M,        3 },  // D (下段左)
-        { Key.OemComma, 7 },  // H (下段右)
+        { Key.U,       0 },  // A (上段 1)
+        { Key.I,       1 },  // B (上段 2)
+        { Key.O,       2 },  // C (上段 3)
+        { Key.P,       3 },  // D (上段 4)
+        { Key.J,       4 },  // E (下段 1)
+        { Key.K,       5 },  // F (下段 2)
+        { Key.L,       6 },  // G (下段 3)
+        { Key.OemPlus, 7 },  // H (下段 4、JIS の ;)
+        { Key.Oem1,    7 },  // H (下段 4、US の ;)
     };
 
     // パッドキーの表示ラベル
@@ -44,8 +45,8 @@ public sealed class KeyboardMapper
     // バンクキーの表示ラベル（インデックス = バンク番号 A=0...H=7）
     public static readonly string[] BankLabels =
     [
-        "7", "U", "J", "M",   // A, B, C, D
-        "8", "I", "K", ","    // E, F, G, H
+        "U", "I", "O", "P",   // A, B, C, D
+        "J", "K", "L", ";"    // E, F, G, H
     ];
 
     public int? GetPadIndex(Key key)

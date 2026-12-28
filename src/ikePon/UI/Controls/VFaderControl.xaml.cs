@@ -288,7 +288,7 @@ public partial class VFaderControl : UserControl
         double trackH   = h - ThumbHalf * 2;
         double trackTop = ThumbHalf + FaderSlider.Margin.Top;
         double cw       = ScaleCanvas.ActualWidth > 0 ? ScaleCanvas.ActualWidth : 24;
-        double tickLen  = _isTalkMode ? 4.5 : 9;  // TALK は他フェーダーの半分の長さ
+        double tickLen  = 9;  // TALK もほかと同じ長さ（v2.5.2〜。v2.5.1 までは半分）。TALK は 100 の太線なし
 
         foreach (int m in ScaleMarkValues)
         {

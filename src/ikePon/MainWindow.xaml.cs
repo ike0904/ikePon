@@ -433,7 +433,7 @@ public partial class MainWindow : Window
     private static readonly string[] BankNames = ["A", "B", "C", "D", "E", "F", "G", "H"];
 
     // 表示順：A/E, B/F, C/G, D/H（ショートカットは元の位置を維持）
-    private static readonly int[] BankVisualOrder = [0, 4, 1, 5, 2, 6, 3, 7];
+    private static readonly int[] BankVisualOrder = [0, 1, 2, 3, 4, 5, 6, 7]; // v2.5.2〜 横 4 × 縦 2（上段 A〜D、下段 E〜H）
 
     private void BuildBankGrid()
     {
@@ -443,13 +443,16 @@ public partial class MainWindow : Window
             int captured = i;
 
             string label = _project.Banks[i].BankLabel ?? $"Bank {BankNames[i]}";
-            var content = new Grid { Margin = new Thickness(4) };
+            // v2.5.2〜 横 4 × 縦 2 の横長ボタン（高さ 34）。名前は 1 行で、長いと「…」
+            var content = new Grid { Margin = new Thickness(4, 3, 3, 3) };
             content.Children.Add(new TextBlock
             {
                 Text = label,
                 FontSize = 12, FontWeight = FontWeights.SemiBold,
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                Margin = new Thickness(0, 0, 24, 0), // キーバッジに重ねない
                 Foreground = new SolidColorBrush(Colors.White)
             });
             // キーバッジ（v2.5.1〜 パッドと同じ正方形。クリックで背景色を次へ、Shift+クリックで前へ）
@@ -507,7 +510,7 @@ public partial class MainWindow : Window
             {
                 Content = content,
                 Margin = new Thickness(2),
-                MinHeight = 44,
+                Height = 34,
                 Cursor = Cursors.Hand,
                 Background = BrushBankNormal,
                 BorderBrush = BrushBankBorderN,
@@ -566,7 +569,7 @@ public partial class MainWindow : Window
             _bankButtons[i] = btn;
         }
 
-        // A/E, B/F, C/G, D/H の表示順でグリッドに追加
+        // A〜D / E〜H の表示順でグリッドに追加
         foreach (int idx in BankVisualOrder)
             BankGrid.Children.Add(_bankButtons[idx]);
     }
@@ -719,7 +722,14 @@ public partial class MainWindow : Window
         GetClientRect(hwnd, out var cr);
         _mainNcW = (wr.Right - wr.Left) - cr.Right;
         _mainNcH = (wr.Bottom - wr.Top) - cr.Bottom;
-        _mainAspectRatio = MinWidth / MinHeight; // 1200 / 720 = 5:3
+        _mainAspectRatio = 16.0 / 9.0; // v2.5.2〜 16:9（v2.5.1 までは MinWidth / MinHeight = 1200 / 720 = 5:3）
+        // 前の版で保存した大きさ（5:3）は、横幅に合わせて 16:9 の高さに直す
+        if (WindowState == WindowState.Normal)
+        {
+            double sc = GetDpiForWindow(hwnd) / 96.0;
+            double wantH = (Width - _mainNcW / sc) / _mainAspectRatio + _mainNcH / sc;
+            if (Math.Abs(Height - wantH) > 2) Height = Math.Max(MinHeight, Math.Round(wantH));
+        }
         HwndSource.FromHwnd(hwnd)?.AddHook(AspectRatioWndProc);
         StateChanged += (_, _) => { if (WindowState == WindowState.Maximized && !_mainFullScreen) SetMainFullScreen(true); };
         SizeChanged  += (_, _) => { if (_mainFullScreen) ApplyMainFullScreenArea(); };
@@ -727,7 +737,7 @@ public partial class MainWindow : Window
 
     // ------------------------------------------------------------------
     // メイン画面の全画面（最大化・F11。v2.4.3〜）
-    // モニター全体（タスクバーも覆う）に広げ、表示は 5:3 のまま真ん中に置いて余りを黒にする
+    // モニター全体（タスクバーも覆う）に広げ、表示は 16:9 のまま真ん中に置いて余りを黒にする（v2.5.1 までは 5:3）
     // ------------------------------------------------------------------
     private bool _mainFullScreen;
     private Rect _mainRestoreBounds;
@@ -1281,10 +1291,10 @@ public partial class MainWindow : Window
 
     private void Window_KeyUp(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.L) ReleaseTalk(TalkHold.Key);
+        if (e.Key == Key.M) ReleaseTalk(TalkHold.Key);
     }
 
-    // L キーを押したままウィンドウを離れると KeyUp が届かないため、解放扱いにする
+    // M キー（TALK）を押したままウィンドウを離れると KeyUp が届かないため、解放扱いにする
     protected override void OnDeactivated(EventArgs e)
     {
         base.OnDeactivated(e);
@@ -1299,8 +1309,8 @@ public partial class MainWindow : Window
         const int WM_KEYUP   = 0x0101;
         if (msg.message == WM_KEYUP)
         {
-            // L キーの解放はアクティブ状態に関係なく処理（押しっぱなし扱いで残らないように）
-            if (KeyInterop.KeyFromVirtualKey((int)msg.wParam) == Key.L) ReleaseTalk(TalkHold.Key);
+            // M キー（TALK）の解放はアクティブ状態に関係なく処理（押しっぱなし扱いで残らないように）
+            if (KeyInterop.KeyFromVirtualKey((int)msg.wParam) == Key.M) ReleaseTalk(TalkHold.Key);
             return;
         }
         if (msg.message != WM_KEYDOWN || handled) return;
@@ -1322,8 +1332,8 @@ public partial class MainWindow : Window
         // （他アプリでの自由なタイピングを妨げないため）
         if (!IsActive)
         {
-            bool isOurKey = key == Key.Escape || key == Key.D9 || key == Key.D0 || key == Key.OemMinus ||
-                            key == Key.Space || key == Key.Return || key == Key.L ||
+            bool isOurKey = key == Key.Escape || key == Key.D8 || key == Key.D9 || key == Key.D0 ||
+                            key == Key.Space || key == Key.Return || key == Key.M ||
                             key == Key.Y || key == Key.N || key == Key.Z ||
                             _keyMapper.GetPadIndex(key).HasValue ||
                             _keyMapper.GetBankIndex(key).HasValue;
@@ -1339,8 +1349,8 @@ public partial class MainWindow : Window
         // TextBox フォーカス中（文字入力モード）はすべてのショートカットを無効化
         if (Keyboard.FocusedElement is System.Windows.Controls.TextBox) return false;
 
-        // TALK（L キー）: 本番中に確認待ちがあっても操作できるよう最優先で処理
-        if (key == Key.L)
+        // TALK（M キー。v2.5.1 までは L）: 本番中に確認待ちがあっても操作できるよう最優先で処理
+        if (key == Key.M)
         {
             PressTalk(TalkHold.Key);
             return true;
@@ -1434,13 +1444,6 @@ public partial class MainWindow : Window
             return true;
         }
 
-        // マウスが乗っているパッドの背景色を順に切り替え（O / Shift+O で逆順）。画面には表示しない（v2.4.1〜）
-        if (key == Key.O && Keyboard.Modifiers is ModifierKeys.None or ModifierKeys.Shift)
-        {
-            CycleHoveredPadBgColor(Keyboard.Modifiers == ModifierKeys.Shift ? -1 : 1);
-            return true;
-        }
-
         // ファイルメニューショートカット（Ctrl+N/O/S/Z/Y）
         if (Keyboard.Modifiers == ModifierKeys.Control)
         {
@@ -1467,15 +1470,15 @@ public partial class MainWindow : Window
             return true;
         }
 
-        // LOCK ボタン（[9]キー）
-        if (key == Key.D9)
+        // LOCK ボタン（[8]キー。v2.5.1 までは 9）
+        if (key == Key.D8)
         {
             SetLocked(!_isLocked);
             return true;
         }
 
-        // FULL ボタン（[0]キー）
-        if (key == Key.D0)
+        // FULL ボタン（[9]キー。v2.5.1 までは 0）
+        if (key == Key.D9)
         {
             if (_isLocked) return true;
             _fullBd ??= FullButton.Template.FindName("FullBd", FullButton) as System.Windows.Controls.Border;
@@ -1485,8 +1488,8 @@ public partial class MainWindow : Window
             return true;
         }
 
-        // DISPLAY ボタン（[-]キー）
-        if (key == Key.OemMinus)
+        // DISPLAY ボタン（[0]キー。v2.5.1 までは -）
+        if (key == Key.D0)
         {
             if (_isLocked) return true;
             _dispBd ??= DispButton.Template.FindName("DispBd", DispButton) as System.Windows.Controls.Border;
@@ -2240,16 +2243,7 @@ public partial class MainWindow : Window
         else if (bank >= 0) RequestBankClear(bank);
     }
 
-    // O キー: マウスが乗っているパッドの背景色を詳細設定のパレット順に切り替える（v2.4.1〜）
-    private void CycleHoveredPadBgColor(int dir)
-    {
-        if (_isLocked || _bankLoading || _project == null) return;
-        int padIdx = Array.FindIndex(_padButtons, b => b.IsMouseOver);
-        if (padIdx < 0) { SetInfo2Warning(L.S("Str_Info_NoHoverPad")); return; }
-        CyclePadBgColor(padIdx, dir);
-    }
-
-    // パッドの背景色を順に切り替える（O キー・キーバッジのクリック。v2.5.1〜 バッジのクリックでも）
+    // パッドの背景色を順に切り替える（キーバッジのクリック。v2.5.1〜。v2.4.1〜v2.5.1 の O キーは v2.5.2 で廃止）
     private void CyclePadBgColor(int padIdx, int dir)
     {
         if (_isLocked || _bankLoading || _project == null) return;
@@ -3077,10 +3071,10 @@ public partial class MainWindow : Window
     }
 
     // ------------------------------------------------------------------
-    // TALK ボタン操作（L キー・フットスイッチ CC64）
+    // TALK ボタン操作（M キー・フットスイッチ CC64。v2.5.1 までは L キー）
     // トークボタンモード:
     //   押すたびに切り替え … 押すたびにトグル（画面ボタン・MIDI ノートと同じ扱い。最後の操作が有効）
-    //   押している間だけ ON … L キーとフットスイッチのどちらかが押されている間 ON（OR）。
+    //   押している間だけ ON … M キーとフットスイッチのどちらかが押されている間 ON（OR）。
     //                          両方離したら「ホールド前の状態」に戻す。ホールド中は画面ボタン・MIDI ノートを無効化
     // ------------------------------------------------------------------
     [Flags]
@@ -3146,7 +3140,11 @@ public partial class MainWindow : Window
             ? new SolidColorBrush(Color.FromRgb(0xFF, 0xD7, 0x00))
             : new SolidColorBrush(Color.FromRgb(0x7A, 0x2A, 0x2A));
         _lockBd.BorderThickness = _isLocked ? new Thickness(2.5) : new Thickness(2);
+        // メニューバーの小さなボタンになったので、ロック中は背景も明るい赤にして見落とさないようにする（v2.5.2〜）
+        _lockBd.Background = _isLocked ? BrushLockOnBg : BrushLockOffBg;
     }
+    private static readonly SolidColorBrush BrushLockOnBg  = Frozen(Color.FromRgb(0xB0, 0x1C, 0x1C));
+    private static readonly SolidColorBrush BrushLockOffBg = Frozen(Color.FromRgb(0x3A, 0x0E, 0x0E));
 
     private void SetLocked(bool locked)
     {

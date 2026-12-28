@@ -5,8 +5,8 @@
         Title="ikePon v1.0.0"
         Icon="Assets/ikepon_icon.png"
         Background="#272727"
-        MinWidth="1200" MinHeight="720"
-        Width="1200" Height="720"
+        MinWidth="1280" MinHeight="720"
+        Width="1280" Height="720"
         WindowStyle="SingleBorderWindow"
         KeyDown="Window_KeyDown"
         KeyUp="Window_KeyUp"
@@ -17,193 +17,210 @@
         DragOver="Window_DragOver"
         Drop="Window_Drop">
 
-    <!-- 最大化（全画面）のときは 5:3 の大きさにして真ん中に置く（余りは Window の黒） -->
+    <Window.Resources>
+        <!-- 波形の ◀ ▶ − ＋（v2.5.2〜。M1〜MU と同じ 34×34 の正方形） -->
+        <Style x:Key="SquareButton" TargetType="Button">
+            <Setter Property="Width" Value="34"/>
+            <Setter Property="Height" Value="34"/>
+            <Setter Property="Margin" Value="2"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Foreground" Value="#DDDDDD"/>
+            <Setter Property="Background" Value="#2E2E2E"/>
+            <Setter Property="BorderBrush" Value="#444"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="1" CornerRadius="2">
+                            <Grid>
+                                <Border x:Name="Hover" Background="#18FFFFFF" Visibility="Collapsed" IsHitTestVisible="False" CornerRadius="1"/>
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Hover" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Hover" Property="Background" Value="#30FFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Foreground" Value="#555"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <!-- 最大化（全画面）のときは 16:9 の大きさにして真ん中に置く（余りは Window の黒） -->
     <Grid x:Name="RootGrid" Background="#272727">
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>  <!-- メニューバー -->
-            <RowDefinition Height="62"/>    <!-- インフォ+パニック -->
+            <RowDefinition Height="Auto"/>  <!-- メニューバー（LOCK・FULL SCR・DISPLAY・MIDI モニターも） -->
             <RowDefinition Height="*"/>     <!-- メインエリア -->
         </Grid.RowDefinitions>
 
         <!-- ====== メニューバー ====== -->
-        <Menu Grid.Row="0" Background="#1A1A1A" Foreground="#CCCCCC" FontSize="12">
-            <Menu.Resources>
-                <!-- ControlTemplate でポップアップ背景を直接指定（SystemColors 上書きは Windows 11 では効かない） -->
-                <Style TargetType="MenuItem">
-                    <Setter Property="OverridesDefaultStyle" Value="True"/>
-                    <Setter Property="Background" Value="Transparent"/>
-                    <Setter Property="Foreground" Value="#CCCCCC"/>
-                    <Setter Property="Padding"    Value="8,5"/>
-                    <Setter Property="Template">
-                        <Setter.Value>
-                            <ControlTemplate TargetType="MenuItem">
-                                <Grid>
-                                    <Border x:Name="Bd"
-                                            Background="{TemplateBinding Background}"
-                                            BorderThickness="0"
-                                            Padding="{TemplateBinding Padding}">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="Auto"/>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="Auto"/>
-                                            </Grid.ColumnDefinitions>
-                                            <!-- チェックマーク（Language の今の言語など。チェックできる項目だけ幅を取る） -->
-                                            <TextBlock x:Name="CheckMark" Grid.Column="0" Text="&#x2713;"
-                                                       Foreground="#FFD700" FontWeight="Bold" Margin="0,0,8,0"
-                                                       VerticalAlignment="Center" Visibility="Collapsed"/>
-                                            <ContentPresenter Grid.Column="1" ContentSource="Header"
-                                                              RecognizesAccessKey="True"
-                                                              VerticalAlignment="Center"/>
-                                            <TextBlock x:Name="SubArrow"
-                                                       Grid.Column="2"
-                                                       Text="&#x25B6;"
-                                                       FontSize="9"
-                                                       Foreground="#AAA"
-                                                       Margin="24,0,0,0"
-                                                       VerticalAlignment="Center"
-                                                       Visibility="Collapsed"/>
-                                            <TextBlock x:Name="Igt"
-                                                       Grid.Column="2"
-                                                       Text="{TemplateBinding InputGestureText}"
-                                                       Foreground="#AAA"
-                                                       Margin="24,0,0,0"
-                                                       VerticalAlignment="Center"
-                                                       Visibility="Collapsed"/>
-                                        </Grid>
-                                    </Border>
-                                    <!-- サブメニュー用ポップアップ（背景を直接 #1E1E1E に指定） -->
-                                    <Popup x:Name="PART_Popup"
-                                           Placement="Bottom"
-                                           IsOpen="{TemplateBinding IsSubmenuOpen}"
-                                           AllowsTransparency="True"
-                                           Focusable="False">
-                                        <Border Background="#1E1E1E" BorderBrush="#444"
-                                                BorderThickness="1" Padding="0,2">
-                                            <ItemsPresenter/>
-                                        </Border>
-                                    </Popup>
-                                </Grid>
-                                <ControlTemplate.Triggers>
-                                    <!-- SubmenuItem: ショートカットキー表示 -->
-                                    <Trigger Property="Role" Value="SubmenuItem">
-                                        <Setter TargetName="Igt" Property="Visibility" Value="Visible"/>
-                                    </Trigger>
-                                    <!-- SubmenuHeader（最近使ったファイル等）: 右矢印・ポップアップを右側に表示 -->
-                                    <Trigger Property="Role" Value="SubmenuHeader">
-                                        <Setter TargetName="SubArrow" Property="Visibility" Value="Visible"/>
-                                        <Setter TargetName="PART_Popup" Property="Placement" Value="Right"/>
-                                    </Trigger>
-                                    <Trigger Property="IsCheckable" Value="True">
-                                        <Setter TargetName="CheckMark" Property="Visibility" Value="Hidden"/>
-                                    </Trigger>
-                                    <Trigger Property="IsChecked" Value="True">
-                                        <Setter TargetName="CheckMark" Property="Visibility" Value="Visible"/>
-                                    </Trigger>
-                                    <Trigger Property="IsHighlighted" Value="True">
-                                        <Setter TargetName="Bd" Property="Background" Value="#2E2E2E"/>
-                                        <Setter Property="Foreground" Value="White"/>
-                                    </Trigger>
-                                    <Trigger Property="IsEnabled" Value="False">
-                                        <Setter Property="Foreground" Value="#555"/>
-                                    </Trigger>
-                                </ControlTemplate.Triggers>
-                            </ControlTemplate>
-                        </Setter.Value>
-                    </Setter>
-                </Style>
-                <Style x:Key="MenuSep" TargetType="Separator">
-                    <Setter Property="OverridesDefaultStyle" Value="True"/>
-                    <Setter Property="Template">
-                        <Setter.Value>
-                            <ControlTemplate TargetType="Separator">
-                                <Border Height="1" Background="#444" Margin="6,2"/>
-                            </ControlTemplate>
-                        </Setter.Value>
-                    </Setter>
-                </Style>
-            </Menu.Resources>
-            <MenuItem Header="{StaticResource Str_Menu_File}">
-                <MenuItem Header="{StaticResource Str_Menu_New}"    InputGestureText="Ctrl+N" Click="Menu_New"/>
-                <MenuItem Header="{StaticResource Str_Menu_Open}"   InputGestureText="Ctrl+O" Click="Menu_Open"/>
-                <MenuItem x:Name="RecentMenu" Header="{StaticResource Str_Menu_Recent}" SubmenuOpened="RecentMenu_SubmenuOpened">
-                    <MenuItem Header="{StaticResource Str_Menu_RecentNone}" IsEnabled="False"/>
-                </MenuItem>
-                <Separator Style="{StaticResource MenuSep}"/>
-                <MenuItem Header="{StaticResource Str_Menu_Save}"   InputGestureText="Ctrl+S" Click="Menu_Save"/>
-                <MenuItem Header="{StaticResource Str_Menu_SaveAs}"                           Click="Menu_SaveAs"/>
-                <Separator Style="{StaticResource MenuSep}"/>
-                <MenuItem Header="{StaticResource Str_Menu_Exit}"   Click="Menu_Exit"/>
-            </MenuItem>
-            <MenuItem Header="{StaticResource Str_Menu_Edit}">
-                <MenuItem Header="{StaticResource Str_Menu_Undo}"     InputGestureText="Ctrl+Z" Click="Menu_Undo"/>
-                <MenuItem Header="{StaticResource Str_Menu_Redo}"     InputGestureText="Ctrl+Y" Click="Menu_Redo"/>
-                <Separator Style="{StaticResource MenuSep}"/>
-                <MenuItem Header="{StaticResource Str_Menu_Settings}" InputGestureText="Ctrl+E" Click="Menu_Settings"/>
-            </MenuItem>
-            <!-- 言語（v2.1.6〜。日本語が読めなくても見つけられるよう、見出しは常に英語。項目はそれぞれの言語で書く） -->
-            <MenuItem x:Name="LanguageMenu" Header="_Language" SubmenuOpened="LanguageMenu_SubmenuOpened">
-                <MenuItem x:Name="LangJaItem" Header="日本語" IsCheckable="True" Tag="ja" Click="Menu_Language"/>
-                <MenuItem x:Name="LangEnItem" Header="English" IsCheckable="True" Tag="en" Click="Menu_Language"/>
-            </MenuItem>
-            <!-- 全画面（最大化）のときだけ表示 -->
-            <MenuItem x:Name="ExitFullScreenMenu" Header="{StaticResource Str_Menu_ExitFullScreen}"
-                      Visibility="Collapsed" Click="Menu_ExitFullScreen"/>
-        </Menu>
-
-        <!-- MIDI モニター（メニューバー右端。受信したノート/CC と割り当て機能を 5 秒表示） -->
-        <TextBlock x:Name="MidiMonitor"
-                   Grid.Row="0"
-                   HorizontalAlignment="Right"
-                   VerticalAlignment="Center"
-                   Margin="0,0,12,0"
-                   FontSize="12"
-                   Foreground="#8FB8E0"
-                   TextTrimming="CharacterEllipsis"
-                   IsHitTestVisible="False"/>
-
-        <!-- ====== インフォメーション・パニックエリア ====== -->
-        <Border Grid.Row="1" Background="#1A1A1A" BorderBrush="#404040" BorderThickness="1"
-                CornerRadius="4" Margin="6,4,6,4">
-            <Grid Margin="8,4">
+        <Border Grid.Row="0" Background="#1A1A1A">
+            <Grid>
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="130"/>
-                    <ColumnDefinition Width="130"/>
-                    <ColumnDefinition Width="130"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="84"/>   <!-- LOCK -->
-                    <ColumnDefinition Width="132"/>  <!-- FULL SCR -->
-                    <ColumnDefinition Width="132"/>  <!-- DISPLAY -->
                 </Grid.ColumnDefinitions>
+                <Menu Grid.Column="0" Background="Transparent" VerticalAlignment="Center" Foreground="#CCCCCC" FontSize="12">
+                    <Menu.Resources>
+                        <!-- ControlTemplate でポップアップ背景を直接指定（SystemColors 上書きは Windows 11 では効かない） -->
+                        <Style TargetType="MenuItem">
+                            <Setter Property="OverridesDefaultStyle" Value="True"/>
+                            <Setter Property="Background" Value="Transparent"/>
+                            <Setter Property="Foreground" Value="#CCCCCC"/>
+                            <Setter Property="Padding"    Value="8,5"/>
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="MenuItem">
+                                        <Grid>
+                                            <Border x:Name="Bd"
+                                                    Background="{TemplateBinding Background}"
+                                                    BorderThickness="0"
+                                                    Padding="{TemplateBinding Padding}">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <!-- チェックマーク（Language の今の言語など。チェックできる項目だけ幅を取る） -->
+                                                    <TextBlock x:Name="CheckMark" Grid.Column="0" Text="&#x2713;"
+                                                               Foreground="#FFD700" FontWeight="Bold" Margin="0,0,8,0"
+                                                               VerticalAlignment="Center" Visibility="Collapsed"/>
+                                                    <ContentPresenter Grid.Column="1" ContentSource="Header"
+                                                                      RecognizesAccessKey="True"
+                                                                      VerticalAlignment="Center"/>
+                                                    <TextBlock x:Name="SubArrow"
+                                                               Grid.Column="2"
+                                                               Text="&#x25B6;"
+                                                               FontSize="9"
+                                                               Foreground="#AAA"
+                                                               Margin="24,0,0,0"
+                                                               VerticalAlignment="Center"
+                                                               Visibility="Collapsed"/>
+                                                    <TextBlock x:Name="Igt"
+                                                               Grid.Column="2"
+                                                               Text="{TemplateBinding InputGestureText}"
+                                                               Foreground="#AAA"
+                                                               Margin="24,0,0,0"
+                                                               VerticalAlignment="Center"
+                                                               Visibility="Collapsed"/>
+                                                </Grid>
+                                            </Border>
+                                            <!-- サブメニュー用ポップアップ（背景を直接 #1E1E1E に指定） -->
+                                            <Popup x:Name="PART_Popup"
+                                                   Placement="Bottom"
+                                                   IsOpen="{TemplateBinding IsSubmenuOpen}"
+                                                   AllowsTransparency="True"
+                                                   Focusable="False">
+                                                <Border Background="#1E1E1E" BorderBrush="#444"
+                                                        BorderThickness="1" Padding="0,2">
+                                                    <ItemsPresenter/>
+                                                </Border>
+                                            </Popup>
+                                        </Grid>
+                                        <ControlTemplate.Triggers>
+                                            <!-- SubmenuItem: ショートカットキー表示 -->
+                                            <Trigger Property="Role" Value="SubmenuItem">
+                                                <Setter TargetName="Igt" Property="Visibility" Value="Visible"/>
+                                            </Trigger>
+                                            <!-- SubmenuHeader（最近使ったファイル等）: 右矢印・ポップアップを右側に表示 -->
+                                            <Trigger Property="Role" Value="SubmenuHeader">
+                                                <Setter TargetName="SubArrow" Property="Visibility" Value="Visible"/>
+                                                <Setter TargetName="PART_Popup" Property="Placement" Value="Right"/>
+                                            </Trigger>
+                                            <Trigger Property="IsCheckable" Value="True">
+                                                <Setter TargetName="CheckMark" Property="Visibility" Value="Hidden"/>
+                                            </Trigger>
+                                            <Trigger Property="IsChecked" Value="True">
+                                                <Setter TargetName="CheckMark" Property="Visibility" Value="Visible"/>
+                                            </Trigger>
+                                            <Trigger Property="IsHighlighted" Value="True">
+                                                <Setter TargetName="Bd" Property="Background" Value="#2E2E2E"/>
+                                                <Setter Property="Foreground" Value="White"/>
+                                            </Trigger>
+                                            <Trigger Property="IsEnabled" Value="False">
+                                                <Setter Property="Foreground" Value="#555"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                        <Style x:Key="MenuSep" TargetType="Separator">
+                            <Setter Property="OverridesDefaultStyle" Value="True"/>
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="Separator">
+                                        <Border Height="1" Background="#444" Margin="6,2"/>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </Menu.Resources>
+                    <MenuItem Header="{StaticResource Str_Menu_File}">
+                        <MenuItem Header="{StaticResource Str_Menu_New}"    InputGestureText="Ctrl+N" Click="Menu_New"/>
+                        <MenuItem Header="{StaticResource Str_Menu_Open}"   InputGestureText="Ctrl+O" Click="Menu_Open"/>
+                        <MenuItem x:Name="RecentMenu" Header="{StaticResource Str_Menu_Recent}" SubmenuOpened="RecentMenu_SubmenuOpened">
+                            <MenuItem Header="{StaticResource Str_Menu_RecentNone}" IsEnabled="False"/>
+                        </MenuItem>
+                        <Separator Style="{StaticResource MenuSep}"/>
+                        <MenuItem Header="{StaticResource Str_Menu_Save}"   InputGestureText="Ctrl+S" Click="Menu_Save"/>
+                        <MenuItem Header="{StaticResource Str_Menu_SaveAs}"                           Click="Menu_SaveAs"/>
+                        <Separator Style="{StaticResource MenuSep}"/>
+                        <MenuItem Header="{StaticResource Str_Menu_Exit}"   Click="Menu_Exit"/>
+                    </MenuItem>
+                    <MenuItem Header="{StaticResource Str_Menu_Edit}">
+                        <MenuItem Header="{StaticResource Str_Menu_Undo}"     InputGestureText="Ctrl+Z" Click="Menu_Undo"/>
+                        <MenuItem Header="{StaticResource Str_Menu_Redo}"     InputGestureText="Ctrl+Y" Click="Menu_Redo"/>
+                        <Separator Style="{StaticResource MenuSep}"/>
+                        <MenuItem Header="{StaticResource Str_Menu_Settings}" InputGestureText="Ctrl+E" Click="Menu_Settings"/>
+                    </MenuItem>
+                    <!-- 言語（v2.1.6〜。日本語が読めなくても見つけられるよう、見出しは常に英語。項目はそれぞれの言語で書く） -->
+                    <MenuItem x:Name="LanguageMenu" Header="_Language" SubmenuOpened="LanguageMenu_SubmenuOpened">
+                        <MenuItem x:Name="LangJaItem" Header="日本語" IsCheckable="True" Tag="ja" Click="Menu_Language"/>
+                        <MenuItem x:Name="LangEnItem" Header="English" IsCheckable="True" Tag="en" Click="Menu_Language"/>
+                    </MenuItem>
+                    <!-- 全画面（最大化）のときだけ表示 -->
+                    <MenuItem x:Name="ExitFullScreenMenu" Header="{StaticResource Str_Menu_ExitFullScreen}"
+                              Visibility="Collapsed" Click="Menu_ExitFullScreen"/>
+                </Menu>
 
-                <!-- ALL CUT ボタン（左側） -->
-                <Grid Grid.Column="0">
-                    <Button x:Name="PanicButton"
-                            Height="44"
-                            Margin="0,0,2,0"
+                <!-- LOCK・FULL SCR・DISPLAY（v2.5.2〜 Language の右。v2.5.1 までは上段の右端） -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="12,3,0,3" VerticalAlignment="Center">
+                    <!-- LockButton（v2.5.2〜 メニューバーの行へ。最初に設定したら本番中はほとんど押さないため小さく） -->
+                    <Button x:Name="LockButton"
+                            Height="26"
+                            Margin="0,0,4,0"
                             Cursor="Hand"
                             Focusable="False"
-                            Click="PanicButton_Click">
+                            Click="LockButton_Click">
                         <Button.Style>
                             <Style TargetType="Button">
                                 <Setter Property="Template">
                                     <Setter.Value>
                                         <ControlTemplate TargetType="Button">
-                                            <Border x:Name="Bd" Background="#BB1111"
-                                                    BorderBrush="#FF4444" BorderThickness="2" CornerRadius="6">
+                                            <Border x:Name="LockBd" Background="#3A0E0E"
+                                                    BorderBrush="#7A2A2A" BorderThickness="2" CornerRadius="4" Padding="8,0,2,0">
                                                 <Grid>
-                                                    <!-- マウスオーバーでうっすら明るく（v2.3.12〜。ほかのボタンとそろえた） -->
-                                                    <Border x:Name="Hover" Background="#18FFFFFF" Visibility="Collapsed" IsHitTestVisible="False" CornerRadius="4"/>
-                                                    <TextBlock x:Name="PanicText"
-                                                               Text="ALL CUT"
-                                                               FontSize="14" FontWeight="Bold"
-                                                               Foreground="White"
-                                                               HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                               Margin="0"
-                                                               Panel.ZIndex="1"/>
-                                                    <Border Style="{StaticResource KeyBadgeWide}" Margin="0,0,4,3">
-                                                        <TextBlock Text="ESC" Style="{StaticResource KeyBadgeTextWide}"/>
-                                                    </Border>
+                                                    <Border x:Name="Hover" Background="#18FFFFFF" CornerRadius="2" Margin="-8,0,-2,0" Visibility="Collapsed" IsHitTestVisible="False"/>
+                                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                        <TextBlock x:Name="LockIcon" Text="&#xE72E;" FontFamily="Segoe MDL2 Assets" FontSize="13" Foreground="White" VerticalAlignment="Center"/>
+                                                        <Border Style="{StaticResource KeyBadge}" Height="18" MinWidth="18" Margin="6,0,0,0"
+                                                                VerticalAlignment="Center" HorizontalAlignment="Left">
+                                                            <TextBlock Text="8" Style="{StaticResource KeyBadgeText}" FontSize="11"/>
+                                                        </Border>
+                                                    </StackPanel>
                                                 </Grid>
                                             </Border>
                                             <ControlTemplate.Triggers>
@@ -220,280 +237,113 @@
                             </Style>
                         </Button.Style>
                     </Button>
-                </Grid>
-
-                <!-- ALL FADEボタン（ALL CUTの右隣） -->
-                <Button x:Name="FadeCutButton"
-                        Grid.Column="1"
-                        Height="44"
-                        Margin="2,0,0,0"
-                        Cursor="Hand"
-                        Focusable="False"
-                        Click="FadeCutButton_Click">
-                    <Button.Style>
-                        <Style TargetType="Button">
-                            <Setter Property="Template">
-                                <Setter.Value>
-                                    <ControlTemplate TargetType="Button">
-                                        <Border x:Name="FadeCutBd" Background="#1133BB"
-                                                BorderBrush="#4488FF" BorderThickness="2" CornerRadius="6">
-                                            <Grid>
-                                                <!-- マウスオーバーでうっすら明るく（v2.3.11〜。v2.3.10 までは半透明で暗くなっていた） -->
-                                                <Border x:Name="Hover" Background="#18FFFFFF" CornerRadius="4" Visibility="Collapsed" IsHitTestVisible="False"/>
-                                                <TextBlock x:Name="FadeCutText"
-                                                           Text="ALL FADE"
-                                                           FontSize="14" FontWeight="Bold"
-                                                           Foreground="White"
-                                                           HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                           Panel.ZIndex="1"/>
-                                                <Border Style="{StaticResource KeyBadgeWide}" Margin="0,0,4,3">
-                                                    <TextBlock Text="SPC" Style="{StaticResource KeyBadgeTextWide}"/>
-                                                </Border>
-                                            </Grid>
-                                        </Border>
-                                        <ControlTemplate.Triggers>
-                                            <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="Hover" Property="Visibility" Value="Visible"/>
-                                            </Trigger>
-                                            <Trigger Property="IsPressed" Value="True">
-                                                <Setter TargetName="Hover" Property="Background" Value="#30FFFFFF"/>
-                                            </Trigger>
-                                        </ControlTemplate.Triggers>
-                                    </ControlTemplate>
-                                </Setter.Value>
-                            </Setter>
-                        </Style>
-                    </Button.Style>
-                </Button>
-
-                <!-- PAUSEボタン（ALL FADEの右隣） -->
-                <Button x:Name="PauseAllButton"
-                        Grid.Column="2"
-                        Height="44"
-                        Margin="2,0,0,0"
-                        Cursor="Hand"
-                        Focusable="False"
-                        Click="PauseAllButton_Click">
-                    <Button.Style>
-                        <Style TargetType="Button">
-                            <Setter Property="Template">
-                                <Setter.Value>
-                                    <ControlTemplate TargetType="Button">
-                                        <Border x:Name="PauseBd" Background="#1A6B1A"
-                                                BorderBrush="#44CC44" BorderThickness="2" CornerRadius="6">
-                                            <Grid>
-                                                <!-- マウスオーバーでうっすら明るく（v2.3.11〜。v2.3.10 までは半透明で暗くなっていた） -->
-                                                <Border x:Name="Hover" Background="#18FFFFFF" CornerRadius="4" Visibility="Collapsed" IsHitTestVisible="False"/>
-                                                <TextBlock x:Name="PauseText"
-                                                           Text="PAUSE"
-                                                           FontSize="14" FontWeight="Bold"
-                                                           Foreground="White"
-                                                           HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                           Panel.ZIndex="1"/>
-                                                <Border Style="{StaticResource KeyBadgeWide}" Margin="0,0,4,3">
-                                                    <TextBlock Text="ENT" Style="{StaticResource KeyBadgeTextWide}"/>
-                                                </Border>
-                                            </Grid>
-                                        </Border>
-                                        <ControlTemplate.Triggers>
-                                            <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="Hover" Property="Visibility" Value="Visible"/>
-                                            </Trigger>
-                                            <Trigger Property="IsPressed" Value="True">
-                                                <Setter TargetName="Hover" Property="Background" Value="#30FFFFFF"/>
-                                            </Trigger>
-                                        </ControlTemplate.Triggers>
-                                    </ControlTemplate>
-                                </Setter.Value>
-                            </Setter>
-                        </Style>
-                    </Button.Style>
-                </Button>
-
-                <!-- LOCKボタン（FULLの左横） -->
-                <Button x:Name="LockButton"
-                        Grid.Column="4"
-                        Height="44"
-                        Margin="16,0,0,0"
-                        Cursor="Hand"
-                        Focusable="False"
-                        Click="LockButton_Click">
-                    <Button.Style>
-                        <Style TargetType="Button">
-                            <Setter Property="Template">
-                                <Setter.Value>
-                                    <ControlTemplate TargetType="Button">
-                                        <Border x:Name="LockBd" Background="#3A0E0E"
-                                                BorderBrush="#7A2A2A" BorderThickness="2" CornerRadius="6">
-                                            <Grid>
-                                                <!-- マウスオーバーでうっすら明るく（v2.3.11〜。v2.3.10 までは半透明で暗くなっていた） -->
-                                                <Border x:Name="Hover" Background="#18FFFFFF" CornerRadius="4" Visibility="Collapsed" IsHitTestVisible="False"/>
-                                                <TextBlock x:Name="LockIcon"
-                                                           Text="&#xE72E;"
-                                                           FontFamily="Segoe MDL2 Assets"
-                                                           FontSize="20"
-                                                           Foreground="White"
-                                                           HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                           Panel.ZIndex="1"/>
-                                                <Border Style="{StaticResource KeyBadge}" Margin="0,0,4,3">
-                                                    <TextBlock Text="9" Style="{StaticResource KeyBadgeText}"/>
-                                                </Border>
-                                            </Grid>
-                                        </Border>
-                                        <ControlTemplate.Triggers>
-                                            <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="Hover" Property="Visibility" Value="Visible"/>
-                                            </Trigger>
-                                            <Trigger Property="IsPressed" Value="True">
-                                                <Setter TargetName="Hover" Property="Background" Value="#30FFFFFF"/>
-                                            </Trigger>
-                                        </ControlTemplate.Triggers>
-                                    </ControlTemplate>
-                                </Setter.Value>
-                            </Setter>
-                        </Style>
-                    </Button.Style>
-                </Button>
-
-                <!-- FULLボタン -->
-                <Button x:Name="FullButton"
-                        Grid.Column="5"
-                        Height="44"
-                        Margin="4,0,0,0"
-                        Cursor="Hand"
-                        Focusable="False"
-                        Click="FullButton_Click">
-                    <Button.Style>
-                        <Style TargetType="Button">
-                            <Setter Property="Template">
-                                <Setter.Value>
-                                    <ControlTemplate TargetType="Button">
-                                        <Border x:Name="FullBd" Background="#0E3A0E"
-                                                BorderBrush="#2A7A2A" BorderThickness="2" CornerRadius="6">
-                                            <Grid>
-                                                <!-- マウスオーバーでうっすら明るく（背景はコードで ON/OFF を描くので重ね板で。v2.3.6〜） -->
-                                                <Border x:Name="Hover" Background="#18FFFFFF" CornerRadius="4" Visibility="Collapsed" IsHitTestVisible="False"/>
-                                                <TextBlock x:Name="FullText"
-                                                           Text="FULL SCR"
-                                                           FontSize="14" FontWeight="Bold"
-                                                           Foreground="White"
-                                                           HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                           Panel.ZIndex="1"/>
-                                                <Border Style="{StaticResource KeyBadge}" Margin="0,0,4,3">
-                                                    <TextBlock Text="0" Style="{StaticResource KeyBadgeText}"/>
-                                                </Border>
-                                            </Grid>
-                                        </Border>
-                                        <ControlTemplate.Triggers>
-                                            <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="Hover" Property="Visibility" Value="Visible"/>
-                                            </Trigger>
-                                            <Trigger Property="IsPressed" Value="True">
-                                                <Setter TargetName="Hover" Property="Background" Value="#30FFFFFF"/>
-                                            </Trigger>
-                                        </ControlTemplate.Triggers>
-                                    </ControlTemplate>
-                                </Setter.Value>
-                            </Setter>
-                        </Style>
-                    </Button.Style>
-                </Button>
-
-                <!-- DISPLAYボタン（右端） -->
-                <Button x:Name="DispButton"
-                        Grid.Column="6"
-                        Height="44"
-                        Margin="4,0,0,0"
-                        Cursor="Hand"
-                        Focusable="False"
-                        Click="DispButton_Click">
-                    <Button.Style>
-                        <Style TargetType="Button">
-                            <Setter Property="Template">
-                                <Setter.Value>
-                                    <ControlTemplate TargetType="Button">
-                                        <Border x:Name="DispBd" Background="#0E3A0E"
-                                                BorderBrush="#2A7A2A" BorderThickness="2" CornerRadius="6">
-                                            <Grid>
-                                                <!-- マウスオーバーでうっすら明るく（背景はコードで ON/OFF を描くので重ね板で。v2.3.6〜） -->
-                                                <Border x:Name="Hover" Background="#18FFFFFF" CornerRadius="4" Visibility="Collapsed" IsHitTestVisible="False"/>
-                                                <TextBlock x:Name="DispText"
-                                                           Text="DISPLAY"
-                                                           FontSize="14" FontWeight="Bold"
-                                                           Foreground="White"
-                                                           HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                           Panel.ZIndex="1"/>
-                                                <Border Style="{StaticResource KeyBadge}" Margin="0,0,4,3">
-                                                    <TextBlock Text="-" Style="{StaticResource KeyBadgeText}"/>
-                                                </Border>
-                                            </Grid>
-                                        </Border>
-                                        <ControlTemplate.Triggers>
-                                            <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="Hover" Property="Visibility" Value="Visible"/>
-                                            </Trigger>
-                                            <Trigger Property="IsPressed" Value="True">
-                                                <Setter TargetName="Hover" Property="Background" Value="#30FFFFFF"/>
-                                            </Trigger>
-                                        </ControlTemplate.Triggers>
-                                    </ControlTemplate>
-                                </Setter.Value>
-                            </Setter>
-                        </Style>
-                    </Button.Style>
-                </Button>
-
-                <!-- インフォメーションエリア（中央） -->
-                <StackPanel Grid.Column="3" VerticalAlignment="Center" Margin="16,0,0,0">
-                    <Border x:Name="InfoLine2Border" Background="Transparent"
-                            CornerRadius="3" Padding="4,2">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock x:Name="InfoLine2"
-                                       Grid.Column="0"
-                                       Text="{StaticResource Str_Info_Ready}"
-                                       FontSize="12"
-                                       Foreground="White"
-                                       VerticalAlignment="Center"
-                                       TextWrapping="Wrap"/>
-                        </Grid>
-                    </Border>
+                    <!-- FullButton（v2.5.2〜 メニューバーの行へ。最初に設定したら本番中はほとんど押さないため小さく） -->
+                    <Button x:Name="FullButton"
+                            Height="26"
+                            Margin="0,0,4,0"
+                            Cursor="Hand"
+                            Focusable="False"
+                            Click="FullButton_Click">
+                        <Button.Style>
+                            <Style TargetType="Button">
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="FullBd" Background="#0E3A0E"
+                                                    BorderBrush="#2A7A2A" BorderThickness="2" CornerRadius="4" Padding="8,0,2,0">
+                                                <Grid>
+                                                    <Border x:Name="Hover" Background="#18FFFFFF" CornerRadius="2" Margin="-8,0,-2,0" Visibility="Collapsed" IsHitTestVisible="False"/>
+                                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                        <TextBlock x:Name="FullText" Text="FULL SCR" FontSize="11" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
+                                                        <Border Style="{StaticResource KeyBadge}" Height="18" MinWidth="18" Margin="6,0,0,0"
+                                                                VerticalAlignment="Center" HorizontalAlignment="Left">
+                                                            <TextBlock Text="9" Style="{StaticResource KeyBadgeText}" FontSize="11"/>
+                                                        </Border>
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="Hover" Property="Visibility" Value="Visible"/>
+                                                </Trigger>
+                                                <Trigger Property="IsPressed" Value="True">
+                                                    <Setter TargetName="Hover" Property="Background" Value="#30FFFFFF"/>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <!-- DispButton（v2.5.2〜 メニューバーの行へ。最初に設定したら本番中はほとんど押さないため小さく） -->
+                    <Button x:Name="DispButton"
+                            Height="26"
+                            Margin="0,0,4,0"
+                            Cursor="Hand"
+                            Focusable="False"
+                            Click="DispButton_Click">
+                        <Button.Style>
+                            <Style TargetType="Button">
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="DispBd" Background="#0E3A0E"
+                                                    BorderBrush="#2A7A2A" BorderThickness="2" CornerRadius="4" Padding="8,0,2,0">
+                                                <Grid>
+                                                    <Border x:Name="Hover" Background="#18FFFFFF" CornerRadius="2" Margin="-8,0,-2,0" Visibility="Collapsed" IsHitTestVisible="False"/>
+                                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                        <TextBlock x:Name="DispText" Text="DISPLAY" FontSize="11" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
+                                                        <Border Style="{StaticResource KeyBadge}" Height="18" MinWidth="18" Margin="6,0,0,0"
+                                                                VerticalAlignment="Center" HorizontalAlignment="Left">
+                                                            <TextBlock Text="0" Style="{StaticResource KeyBadgeText}" FontSize="11"/>
+                                                        </Border>
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="Hover" Property="Visibility" Value="Visible"/>
+                                                </Trigger>
+                                                <Trigger Property="IsPressed" Value="True">
+                                                    <Setter TargetName="Hover" Property="Background" Value="#30FFFFFF"/>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </Button.Style>
+                    </Button>
                 </StackPanel>
+
+                <!-- MIDI モニター（メニューバー右端。受信したノート/CC と割り当て機能を 5 秒表示） -->
+                <TextBlock x:Name="MidiMonitor"
+                           Grid.Column="2"
+                           HorizontalAlignment="Right"
+                           VerticalAlignment="Center"
+                           Margin="12,0,12,0"
+                           FontSize="12"
+                           Foreground="#8FB8E0"
+                           TextTrimming="CharacterEllipsis"
+                           IsHitTestVisible="False"/>
             </Grid>
         </Border>
 
-        <!-- ====== メインエリア ====== -->
-        <Grid Grid.Row="2" Margin="6,0,6,6">
+        <!-- ====== メインエリア（v2.5.2〜 左 = BANK・KEYPAD、右 = 操作ボタン・WAVE・MIXER） ====== -->
+        <Grid Grid.Row="1" Margin="6,4,6,6">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" MinWidth="540"/>
-                <ColumnDefinition Width="380" MinWidth="340"/>
+                <ColumnDefinition Width="440"/>
             </Grid.ColumnDefinitions>
 
-            <!-- 左: 4×4 キーパッド -->
-            <Border Grid.Column="0" Background="#212121" BorderBrush="#3A3A3A"
-                    BorderThickness="1" CornerRadius="4" Margin="0,0,4,0" Padding="6">
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="*"/>
-                    </Grid.RowDefinitions>
-                    <TextBlock Grid.Row="0" Text="KEYPAD" FontSize="12" Foreground="#AAAAAA"
-                               FontWeight="Bold" Margin="2,0,0,4"/>
-                    <UniformGrid x:Name="PadGrid" Grid.Row="1" Rows="4" Columns="4"/>
-                </Grid>
-            </Border>
-
-            <!-- 右: バンク + ミキサー -->
-            <Grid Grid.Column="1">
+            <!-- 左: バンク（横 4 × 縦 2）+ 4×4 キーパッド -->
+            <Grid Grid.Column="0" Margin="0,0,4,0">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
 
-                <!-- バンク切り替え -->
                 <Border Grid.Row="0" Background="#212121" BorderBrush="#3A3A3A"
                         BorderThickness="1" CornerRadius="4" Margin="0,0,0,4" Padding="6">
                     <Grid>
@@ -503,12 +353,233 @@
                         </Grid.RowDefinitions>
                         <TextBlock Grid.Row="0" Text="BANK" FontSize="12" Foreground="#AAAAAA"
                                    FontWeight="Bold" Margin="2,0,0,4"/>
-                        <UniformGrid x:Name="BankGrid" Grid.Row="1" Rows="4" Columns="2"/>
+                        <UniformGrid x:Name="BankGrid" Grid.Row="1" Rows="2" Columns="4"/>
+                    </Grid>
+                </Border>
+
+                <Border Grid.Row="1" Background="#212121" BorderBrush="#3A3A3A"
+                        BorderThickness="1" CornerRadius="4" Padding="6">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <TextBlock Grid.Row="0" Text="KEYPAD" FontSize="12" Foreground="#AAAAAA"
+                                   FontWeight="Bold" Margin="2,0,0,4"/>
+                        <UniformGrid x:Name="PadGrid" Grid.Row="1" Rows="4" Columns="4"/>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- 右: ALL CUT・ALL FADE・PAUSE + インフォメーション / WAVE / MIXER -->
+            <Grid Grid.Column="1">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <Border Grid.Row="0" Background="#1A1A1A" BorderBrush="#404040"
+                        BorderThickness="1" CornerRadius="4" Margin="0,0,0,4" Padding="6">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <Grid Grid.Row="0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Button x:Name="PanicButton"
+                                    Grid.Column="0"
+                                    Height="44"
+                                    Margin="0,0,2,0"
+                                    Cursor="Hand"
+                                    Focusable="False"
+                                    Click="PanicButton_Click">
+                                <Button.Style>
+                                    <Style TargetType="Button">
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Border x:Name="Bd" Background="#BB1111"
+                                                            BorderBrush="#FF4444" BorderThickness="2" CornerRadius="6">
+                                                        <Grid>
+                                                            <!-- マウスオーバーでうっすら明るく（v2.3.12〜。ほかのボタンとそろえた） -->
+                                                            <Border x:Name="Hover" Background="#18FFFFFF" Visibility="Collapsed" IsHitTestVisible="False" CornerRadius="4"/>
+                                                            <TextBlock x:Name="PanicText"
+                                                                       Text="ALL CUT"
+                                                                       FontSize="14" FontWeight="Bold"
+                                                                       Foreground="White"
+                                                                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                                       Margin="0"
+                                                                       Panel.ZIndex="1"/>
+                                                            <Border Style="{StaticResource KeyBadgeWide}" Margin="0,0,4,3">
+                                                                <TextBlock Text="ESC" Style="{StaticResource KeyBadgeTextWide}"/>
+                                                            </Border>
+                                                        </Grid>
+                                                    </Border>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter TargetName="Hover" Property="Visibility" Value="Visible"/>
+                                                        </Trigger>
+                                                        <Trigger Property="IsPressed" Value="True">
+                                                            <Setter TargetName="Hover" Property="Background" Value="#30FFFFFF"/>
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                            <Button x:Name="FadeCutButton"
+                                    Grid.Column="1"
+                                    Height="44"
+                                    Margin="2,0,2,0"
+                                    Cursor="Hand"
+                                    Focusable="False"
+                                    Click="FadeCutButton_Click">
+                                <Button.Style>
+                                    <Style TargetType="Button">
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Border x:Name="FadeCutBd" Background="#1133BB"
+                                                            BorderBrush="#4488FF" BorderThickness="2" CornerRadius="6">
+                                                        <Grid>
+                                                            <!-- マウスオーバーでうっすら明るく（v2.3.11〜。v2.3.10 までは半透明で暗くなっていた） -->
+                                                            <Border x:Name="Hover" Background="#18FFFFFF" CornerRadius="4" Visibility="Collapsed" IsHitTestVisible="False"/>
+                                                            <TextBlock x:Name="FadeCutText"
+                                                                       Text="ALL FADE"
+                                                                       FontSize="14" FontWeight="Bold"
+                                                                       Foreground="White"
+                                                                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                                       Panel.ZIndex="1"/>
+                                                            <Border Style="{StaticResource KeyBadgeWide}" Margin="0,0,4,3">
+                                                                <TextBlock Text="SPC" Style="{StaticResource KeyBadgeTextWide}"/>
+                                                            </Border>
+                                                        </Grid>
+                                                    </Border>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter TargetName="Hover" Property="Visibility" Value="Visible"/>
+                                                        </Trigger>
+                                                        <Trigger Property="IsPressed" Value="True">
+                                                            <Setter TargetName="Hover" Property="Background" Value="#30FFFFFF"/>
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                            <Button x:Name="PauseAllButton"
+                                    Grid.Column="2"
+                                    Height="44"
+                                    Margin="2,0,0,0"
+                                    Cursor="Hand"
+                                    Focusable="False"
+                                    Click="PauseAllButton_Click">
+                                <Button.Style>
+                                    <Style TargetType="Button">
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Border x:Name="PauseBd" Background="#1A6B1A"
+                                                            BorderBrush="#44CC44" BorderThickness="2" CornerRadius="6">
+                                                        <Grid>
+                                                            <!-- マウスオーバーでうっすら明るく（v2.3.11〜。v2.3.10 までは半透明で暗くなっていた） -->
+                                                            <Border x:Name="Hover" Background="#18FFFFFF" CornerRadius="4" Visibility="Collapsed" IsHitTestVisible="False"/>
+                                                            <TextBlock x:Name="PauseText"
+                                                                       Text="PAUSE"
+                                                                       FontSize="14" FontWeight="Bold"
+                                                                       Foreground="White"
+                                                                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                                       Panel.ZIndex="1"/>
+                                                            <Border Style="{StaticResource KeyBadgeWide}" Margin="0,0,4,3">
+                                                                <TextBlock Text="ENT" Style="{StaticResource KeyBadgeTextWide}"/>
+                                                            </Border>
+                                                        </Grid>
+                                                    </Border>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter TargetName="Hover" Property="Visibility" Value="Visible"/>
+                                                        </Trigger>
+                                                        <Trigger Property="IsPressed" Value="True">
+                                                            <Setter TargetName="Hover" Property="Background" Value="#30FFFFFF"/>
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                        </Grid>
+
+                        <!-- インフォメーションエリア（2 行まで） -->
+                        <Border x:Name="InfoLine2Border" Grid.Row="1" Background="Transparent"
+                                CornerRadius="3" Padding="4,2" Margin="0,6,0,0" Height="38">
+                            <TextBlock x:Name="InfoLine2"
+                                       Text="{StaticResource Str_Info_Ready}"
+                                       FontSize="12"
+                                       Foreground="White"
+                                       VerticalAlignment="Center"
+                                       TextWrapping="Wrap"
+                                       TextTrimming="CharacterEllipsis"/>
+                        </Border>
+                    </Grid>
+                </Border>
+
+                <!-- 波形（v2.5.2 は枠だけ。中身は次の版から） -->
+                <Border Grid.Row="1" Background="#212121" BorderBrush="#3A3A3A"
+                        BorderThickness="1" CornerRadius="4" Margin="0,0,0,4" Padding="6">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <Grid Grid.Row="0" Margin="2,0,0,2">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="WAVE" FontSize="12" Foreground="#AAAAAA" FontWeight="Bold"
+                                       VerticalAlignment="Bottom"/>
+                            <TextBlock x:Name="WaveTitle" Grid.Column="1" FontSize="12" Foreground="White" FontWeight="SemiBold"
+                                       Margin="10,0,0,0" VerticalAlignment="Bottom" TextTrimming="CharacterEllipsis"/>
+                            <StackPanel x:Name="WaveRemainPanel" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Bottom"
+                                        Margin="8,0,4,0" Visibility="Hidden">
+                                <TextBlock Text="{StaticResource Str_Wave_Remain}" FontSize="10" Foreground="#AAAAAA"
+                                           VerticalAlignment="Bottom" Margin="0,0,6,2"/>
+                                <TextBlock x:Name="WaveRemain" Text="0:00" FontSize="18" FontWeight="Bold"
+                                           FontFamily="Consolas" Foreground="#FFD700"/>
+                            </StackPanel>
+                        </Grid>
+                        <Grid Grid.Row="1">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Border x:Name="WavePlot" Grid.Column="0" Background="#161616" BorderBrush="#333"
+                                    BorderThickness="1" CornerRadius="3" Margin="0,2,4,2" ClipToBounds="True"/>
+                            <UniformGrid Grid.Column="1" Rows="2" Columns="2">
+                                <Button x:Name="WaveScrollLeft"  Style="{StaticResource SquareButton}" Content="&#x25C0;" IsEnabled="False"/>
+                                <Button x:Name="WaveScrollRight" Style="{StaticResource SquareButton}" Content="&#x25B6;" IsEnabled="False"/>
+                                <Button x:Name="WaveZoomOut"     Style="{StaticResource SquareButton}" Content="&#x2212;" FontSize="16" IsEnabled="False"/>
+                                <Button x:Name="WaveZoomIn"      Style="{StaticResource SquareButton}" Content="&#xFF0B;" FontSize="14" IsEnabled="False"/>
+                            </UniformGrid>
+                        </Grid>
                     </Grid>
                 </Border>
 
                 <!-- ミキサー -->
-                <Border Grid.Row="1" Background="#212121" BorderBrush="#3A3A3A"
+                <Border Grid.Row="2" Background="#212121" BorderBrush="#3A3A3A"
                         BorderThickness="1" CornerRadius="4" Padding="6">
                     <Grid>
                         <Grid.RowDefinitions>
@@ -517,14 +588,39 @@
                         </Grid.RowDefinitions>
                         <TextBlock Grid.Row="0" Text="MIXER" FontSize="12" Foreground="#AAAAAA"
                                    FontWeight="Bold" Margin="2,0,0,4"/>
-                        <!-- TALK / MOV/BGM / SE / MASTER（TALK は大きさ同じ・色で区別） -->
+                        <!-- TALK / MOV/BGM / SE / MASTER（各 84px。v2.5.2〜 細くした）+ OUT（出力メーター。動くのは次の版から） -->
                         <Grid x:Name="MixerGrid" Grid.Row="1">
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="84"/>
+                                <ColumnDefinition Width="84"/>
+                                <ColumnDefinition Width="84"/>
+                                <ColumnDefinition Width="84"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
+                            <Border x:Name="OutMeterBorder" Grid.Column="4" Background="#252525" BorderBrush="#383838"
+                                    BorderThickness="1" CornerRadius="4" Margin="4,0,0,0" Padding="4,8,4,6">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="*"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Row="0" Grid.ColumnSpan="2" Text="OUT" FontSize="12" FontWeight="Bold"
+                                               Foreground="White" HorizontalAlignment="Center" Margin="0,0,0,6"/>
+                                    <Border x:Name="OutMeterL" Grid.Row="1" Grid.Column="0" Width="12" Background="#111"
+                                            BorderBrush="#333" BorderThickness="1" HorizontalAlignment="Center"/>
+                                    <Border x:Name="OutMeterR" Grid.Row="1" Grid.Column="1" Width="12" Background="#111"
+                                            BorderBrush="#333" BorderThickness="1" HorizontalAlignment="Center"/>
+                                    <TextBlock x:Name="OutLabelL" Grid.Row="2" Grid.Column="0" Text="L" FontSize="10" FontWeight="SemiBold"
+                                               Foreground="#AAAAAA" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                                    <TextBlock x:Name="OutLabelR" Grid.Row="2" Grid.Column="1" Text="R" FontSize="10" FontWeight="SemiBold"
+                                               Foreground="#AAAAAA" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                                </Grid>
+                            </Border>
                         </Grid>
                     </Grid>
                 </Border>
