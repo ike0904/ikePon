@@ -53,6 +53,8 @@ public sealed class PadAudioSource : ISampleProvider, IDisposable
     public float PlaybackPosition { get; private set; }
     public string? FilePath { get; private set; }
     public float FileTotalSec { get; private set; }
+    /// <summary>読み込んだサンプル（出力形式・インターリーブ）。波形表示用に読むだけ（v2.5.3〜）。未読み込みなら null。</summary>
+    public float[]? Samples => _preloaded;
     public bool WasTruncated { get; private set; }
     /// <summary>音声トラックのない動画（無音で代用している）なら true。</summary>
     public bool IsSilentVideo { get; private set; }

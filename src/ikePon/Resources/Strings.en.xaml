@@ -140,6 +140,9 @@
     <sys:String x:Key="Str_Hint_StartPos">Start position: {0}</sys:String>
     <sys:String x:Key="Str_Hint_PlayPos">Position: {0}</sys:String>
     <sys:String x:Key="Str_Hint_Seek">Position (click or drag to seek)</sys:String>
+    <sys:String x:Key="Str_Wave_Loading">Loading…</sys:String>
+    <sys:String x:Key="Str_Wave_NoAudio">No audio</sys:String>
+    <sys:String x:Key="Str_Hint_Wave">Waveform {0} (wheel / drag up-down / ↑↓ to zoom, drag left-right / ←→ to scroll)</sys:String>
     <sys:String x:Key="Str_Wave_Remain">Left</sys:String>
     <sys:String x:Key="Str_Hint_BgColor">Background color: {0} ({1}/{2})</sys:String>
     <sys:String x:Key="Str_Hint_BgColorOther">Background color: {0}</sys:String>

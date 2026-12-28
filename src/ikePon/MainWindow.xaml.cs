@@ -222,6 +222,7 @@ public partial class MainWindow : Window
         BuildBankGrid();
         BuildMixerGrid();
         WireEvents();
+        WireWave();
 
         _playback.SetProject(_project);
         _engine.Start();
@@ -359,6 +360,15 @@ public partial class MainWindow : Window
             pad.PreviewMouseDown += (_, e) => { if (!pad.IsInRenameBox(e.OriginalSource)) Keyboard.ClearFocus(); };
             pad.BgColorTapped   += (_, dir)  => CyclePadBgColor(captured, dir);
             pad.RenameCommitted += (_, text) => CommitPadRename(captured, text);
+            // 設定を変えた BGM / MOV を波形に出す（v2.5.3〜。PIC・SE・空のパッドでは変えない）
+            pad.CategoryTapped       += (_, _) => NoteWavePadIndex(captured);
+            pad.AfterPlaybackChanged += (_, _) => NoteWavePadIndex(captured);
+            pad.TapBehaviorChanged   += (_, _) => NoteWavePadIndex(captured);
+            pad.FadeInChanged        += (_, _) => NoteWavePadIndex(captured);
+            pad.FadeOutChanged       += (_, _) => NoteWavePadIndex(captured);
+            pad.PadVolumeChanged     += (_, _) => NoteWavePadIndex(captured);
+            pad.BgColorTapped        += (_, _) => NoteWavePadIndex(captured);
+            pad.RenameCommitted      += (_, _) => NoteWavePadIndex(captured);
 
             // タップ vs ドラッグ判定のため MouseDown でのみ状態を記録（DeadZone/TopArea クリックは除外）
             pad.MouseLeftButtonDown += (_, e) =>
@@ -948,6 +958,8 @@ public partial class MainWindow : Window
     // ------------------------------------------------------------------
     private void UiTimer_Tick(object? sender, EventArgs e)
     {
+        UpdateWave(); // 波形の再生位置・残り時間（v2.5.3〜）
+
         // 読み込み中アニメーション（ドット数を 1→2→3→1 でサイクル）
         string loadingPrefix = L.S("Str_Info_Loading");
         if (_bankLoading && InfoLine2.Text.StartsWith(loadingPrefix))
@@ -1436,6 +1448,8 @@ public partial class MainWindow : Window
         {
             // メニューを開いているときはメニューの移動に使う
             if (Keyboard.FocusedElement is MenuItem or System.Windows.Controls.ContextMenu) return false;
+            // 波形にマウスが乗っていれば拡大・縮小・スクロール（v2.5.3〜）
+            if (HandleWaveArrow(key, Keyboard.Modifiers == ModifierKeys.Shift)) return true;
             var pad = _padButtons.FirstOrDefault(b => b.IsMouseOver);
             if (pad == null) { SetInfo2Warning(L.S("Str_Info_NoHoverPad")); return true; }
             bool shift = Keyboard.Modifiers == ModifierKeys.Shift;
@@ -1552,6 +1566,7 @@ public partial class MainWindow : Window
     // ------------------------------------------------------------------
     private void PadRightClick(int padIndex, MouseButtonEventArgs e)
     {
+        NoteWavePadIndex(padIndex); // 右クリックした BGM / MOV を波形に出す（v2.5.3〜）
         Keyboard.ClearFocus();
         int key = ViewKey(padIndex);
         var state = _playback.GetPadState(padIndex);
@@ -1848,6 +1863,7 @@ public partial class MainWindow : Window
     {
         Logger.Log($"[MW] TriggerPad key={key} fadeOut={fadeOut} stopImmediate={stopImmediate} fromLoop={fromLoop}");
         var pad = PadAt(key);
+        if (!fadeOut && !stopImmediate) NoteWavePad(key); // 再生した BGM / MOV を波形に出す（v2.5.3〜）
         bool isImagePad = IsImageFile(pad?.FilePath);
         bool isMoviePad = IsVideoPad(pad);
 
@@ -2475,15 +2491,18 @@ public partial class MainWindow : Window
         }
     }
 
-    private void SeekPad(int padIndex, float fraction)
+    private void SeekPad(int padIndex, float fraction) => SeekKey(ViewKey(padIndex), fraction);
+
+    /// <summary>全バンク通しの key で指定したパッドをシーク（波形のクリックは表示していないバンクのパッドもある、v2.5.3〜）。</summary>
+    private void SeekKey(int key, float fraction)
     {
-        _engine.GetSource(_playback.ActiveBank, padIndex).SeekToFraction(fraction);
-        var pad = _playback.GetPadSettings(padIndex);
-        if (IsVideoPad(pad) && ViewKey(padIndex) == _currentMovieKey)
+        var src = SrcAt(key);
+        src.SeekToFraction(fraction);
+        if (IsVideoPad(PadAt(key)) && key == _currentMovieKey)
         {
             _movieCtrl.SeekVideo(fraction);
             bool wasPaused = _movieSecPaused;
-            StartMovieWallClock(fraction * (double)_playback.GetPadTotalTime(padIndex));
+            StartMovieWallClock(fraction * (double)src.FileTotalSec);
             if (wasPaused) PauseMovieWallClock(); // シーク後も一時停止状態を維持
         }
     }
@@ -2601,6 +2620,7 @@ public partial class MainWindow : Window
         }
 
         MarkDirty();
+        NoteWavePadIndex(padIndex); // 詳細設定を変えた BGM / MOV を波形に出す（v2.5.3〜）
     }
 
     private void OpenFileForPad(int padIndex)
@@ -4060,6 +4080,7 @@ public partial class MainWindow : Window
         _missingPads = new bool[ProjectData.BankCount, BankData.PadCount];
         EndBankLoop();
         _playback.SetProject(_project);
+        ClearWave(); // 新規・読み込みの直後は波形を出さない（v2.5.3〜）
         SyncFadersFromProject();
         UpdateTitle();
         SetInfo2(L.S("Str_Info_NewProject"));
@@ -4513,6 +4534,7 @@ public partial class MainWindow : Window
         Action? onComplete = relocator.AnyMissingFound ? null
             : () => SetInfo2(L.F("Str_Info_Loaded", fileName));
         _playback.SetProject(_project, onComplete);
+        ClearWave();
         SyncFadersFromProject();
         RefreshAllBankLabels();
         UpdateBankHighlight();
