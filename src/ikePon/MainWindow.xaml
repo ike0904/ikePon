@@ -54,16 +54,18 @@
                 </Setter.Value>
             </Setter>
         </Style>
-        <!-- インフォメーションの Y・N（v2.5.6〜。キー表示と同じ見た目で、確認があるときだけ押せる。普段はグレーアウト） -->
+        <!-- インフォメーションの Y・N（v2.5.6〜。キー表示と同じ見た目で、確認があるときだけ押せる。普段はグレーアウト。押せるときの色はコードで Y = ALL CUT の赤・N = ALL FADE の青に。v2.5.8〜） -->
         <Style x:Key="ConfirmBadgeButton" TargetType="Button">
             <Setter Property="Width" Value="20"/>
             <Setter Property="Height" Value="20"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Background" Value="#444"/>
+            <Setter Property="BorderBrush" Value="#6A6A6A"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd" Background="#444" BorderBrush="#6A6A6A" BorderThickness="1" CornerRadius="2">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="2">
                             <TextBlock Text="{TemplateBinding Content}" Style="{StaticResource KeyBadgeText}"/>
                         </Border>
                         <ControlTemplate.Triggers>
@@ -71,10 +73,15 @@
                                 <Setter TargetName="Bd" Property="BorderBrush" Value="#80FFFFFF"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#5A5A5A"/>
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.8"/>
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter TargetName="Bd" Property="Opacity" Value="0.3"/>
+                            </Trigger>
+                            <!-- 押した直後は枠を一瞬黄色に（マウスオーバーの白より優先。v2.5.8〜） -->
+                            <Trigger Property="Tag" Value="flash">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#FFD700"/>
+                                <Setter TargetName="Bd" Property="Opacity" Value="1"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
