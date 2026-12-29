@@ -250,6 +250,7 @@
                         <Separator Style="{StaticResource MenuSep}"/>
                         <MenuItem Header="{StaticResource Str_Menu_Save}"   InputGestureText="Ctrl+S" Click="Menu_Save"/>
                         <MenuItem Header="{StaticResource Str_Menu_SaveAs}"                           Click="Menu_SaveAs"/>
+                        <MenuItem Header="{StaticResource Str_Menu_SavePackage}"                      Click="Menu_SavePackage"/> <!-- v2.6.4〜 -->
                         <Separator Style="{StaticResource MenuSep}"/>
                         <MenuItem Header="{StaticResource Str_Menu_Exit}"   InputGestureText="Ctrl+Q" Click="Menu_Exit"/>
                     </MenuItem>
@@ -657,8 +658,13 @@
                                         Background="Transparent" Margin="0,0,2,0">
                                 <Button x:Name="WaveScrollLeft"  Style="{StaticResource WaveMiniButton}" Content="&#x25C0;" IsEnabled="False"/>
                                 <Button x:Name="WaveScrollRight" Style="{StaticResource WaveMiniButton}" Content="&#x25B6;" IsEnabled="False"/>
-                                <Button x:Name="WaveZoomOut"     Style="{StaticResource WaveMiniButton}" Content="&#x2212;" FontSize="12" IsEnabled="False"/>
-                                <Button x:Name="WaveZoomIn"      Style="{StaticResource WaveMiniButton}" Content="+" FontSize="12" IsEnabled="False"/>
+                                <!-- − ＋ は文字だと下に寄るので線で描く（v2.6.4〜） -->
+                                <Button x:Name="WaveZoomOut"     Style="{StaticResource WaveMiniButton}" IsEnabled="False">
+                                    <Path Data="M 0 3.5 L 8 3.5" Width="8" Height="8" Stroke="#DDDDDD" StrokeThickness="1.4"/>
+                                </Button>
+                                <Button x:Name="WaveZoomIn"      Style="{StaticResource WaveMiniButton}" IsEnabled="False">
+                                    <Path Data="M 0 3.5 L 8 3.5 M 4 -0.5 L 4 7.5" Width="8" Height="8" Stroke="#DDDDDD" StrokeThickness="1.4"/>
+                                </Button>
                             </StackPanel>
                         </Grid>
                         <Border x:Name="WavePlot" Grid.Row="1" Height="72" Background="#161616" BorderBrush="#333"

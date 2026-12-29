@@ -39,10 +39,39 @@ public class ProjectData
     private static readonly JsonSerializerOptions JsonOpts =
         new() { WriteIndented = true };
 
+    /// <summary>保存する。.ikp と同じフォルダより下にあるファイルは、.ikp から見た場所（相対パス）で書く（v2.6.4〜。
+    /// USB メモリなどへフォルダごと移してもドライブ名に関係なく開ける）。メモリ上の FilePath はフルパスのまま。</summary>
     public void Save(string path)
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        File.WriteAllText(path, JsonSerializer.Serialize(this, JsonOpts));
+        string full = Path.GetFullPath(path);
+        string dir = Path.GetDirectoryName(full)!;
+        Directory.CreateDirectory(dir);
+        var saved = new List<(PadSettings pad, string abs)>();
+        try
+        {
+            foreach (var bank in Banks)
+                foreach (var pad in bank.Pads)
+                {
+                    string? rel = ToRelative(pad.FilePath, dir);
+                    if (rel == null) continue;
+                    saved.Add((pad, pad.FilePath!));
+                    pad.FilePath = rel;
+                }
+            File.WriteAllText(full, JsonSerializer.Serialize(this, JsonOpts));
+        }
+        finally
+        {
+            foreach (var (pad, abs) in saved) pad.FilePath = abs;
+        }
+    }
+
+    /// <summary>dir より下にあるファイルなら dir から見た場所を返す（それ以外・すでに相対なら null）。</summary>
+    private static string? ToRelative(string? filePath, string dir)
+    {
+        if (string.IsNullOrEmpty(filePath) || !Path.IsPathFullyQualified(filePath)) return null;
+        string rel = Path.GetRelativePath(dir, filePath);
+        if (Path.IsPathRooted(rel) || rel == ".." || rel.StartsWith(".." + Path.DirectorySeparatorChar)) return null;
+        return rel;
     }
 
     public static ProjectData? Load(string path)
@@ -57,9 +86,13 @@ public class ProjectData
                 if (!doc.RootElement.TryGetProperty(nameof(MixerLayout), out _))
                     data.MixerLayout = 0;
             data.MigrateMixerLayout();
+            string dir = Path.GetDirectoryName(Path.GetFullPath(path))!;
             foreach (var bank in data.Banks)
                 foreach (var pad in bank.Pads)
                 {
+                    // 相対パス（v2.6.4〜）は .ikp のある場所から見た場所なので、フルパスに戻す
+                    if (!string.IsNullOrEmpty(pad.FilePath) && !Path.IsPathFullyQualified(pad.FilePath))
+                        pad.FilePath = Path.GetFullPath(Path.Combine(dir, pad.FilePath));
                     pad.NormalizeCategory(); // 旧版で MOV として保存された静止画パッドを PIC へ
                     pad.MigrateLegacyFade(); // v2.1.1 以前のフェードアウト・カットアウト設定を変換
                 }

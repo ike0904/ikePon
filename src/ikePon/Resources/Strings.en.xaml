@@ -12,6 +12,7 @@
     <sys:String x:Key="Str_Info_RecentMissing">File not found: {0}</sys:String>
     <sys:String x:Key="Str_Menu_Save">Save(_S)</sys:String>
     <sys:String x:Key="Str_Menu_SaveAs">Save As(_A)...</sys:String>
+    <sys:String x:Key="Str_Menu_SavePackage">Save with Media(_P)...</sys:String>
     <sys:String x:Key="Str_Menu_Exit">Exit(_X)</sys:String>
     <sys:String x:Key="Str_Menu_Edit">Edit(_E)</sys:String>
     <sys:String x:Key="Str_Menu_Undo">Undo(_Z)</sys:String>
@@ -107,6 +108,8 @@
     <sys:String x:Key="Str_Info_NewProject">New project created.</sys:String>
     <sys:String x:Key="Str_Info_LoadFailed">Failed to load.</sys:String>
     <sys:String x:Key="Str_Info_Saved">Saved: {0}</sys:String>
+    <sys:String x:Key="Str_Info_PackageProgress">Copying media... ({0}/{1} files, {2}%)</sys:String>
+    <sys:String x:Key="Str_Info_PackageDone">Saved with media: {0}</sys:String>
     <sys:String x:Key="Str_Info_Loaded">Loaded project: {0}</sys:String>
     <sys:String x:Key="Str_Info_SettingsSaved">Settings saved.</sys:String>
     <sys:String x:Key="Str_Info_RestartConfirm">Restart to apply settings?&#xA;[Y] Restart  /  [N] Cancel</sys:String>
@@ -217,9 +220,11 @@
     <!-- File dialogs -->
     <sys:String x:Key="Str_File_OpenProject">Open Project</sys:String>
     <sys:String x:Key="Str_File_SaveAs">Save As</sys:String>
+    <sys:String x:Key="Str_File_SavePackage">Save with Media (a folder with this name will be created)</sys:String>
     <sys:String x:Key="Str_File_SelectPad">Select file for Pad {0}</sys:String>
     <sys:String x:Key="Str_File_SelectManual">Manually select file: {0}</sys:String>
     <sys:String x:Key="Str_File_FilterProject">ikePon Project (*.ikp)|*.ikp|All Files|*.*</sys:String>
+    <sys:String x:Key="Str_File_FilterFolder">Folder name|*.</sys:String>
     <sys:String x:Key="Str_File_FilterMedia">Audio/Video/Image Files|*.mp3;*.wav;*.flac;*.ogg;*.aac;*.m4a;*.mp4;*.mov;*.mkv;*.avi;*.wmv;*.jpg;*.jpeg;*.png;*.bmp;*.gif;*.webp;*.tiff;*.tif|All Files|*.*</sys:String>
 
     <!-- Message boxes -->
@@ -227,6 +232,15 @@
     <sys:String x:Key="Str_Msg_UnhandledErrorTitle">ikePon - Error</sys:String>
     <sys:String x:Key="Str_Msg_UnsavedClose">Unsaved changes. Save before closing?</sys:String>
     <sys:String x:Key="Str_Msg_SaveFailed">Failed to save:&#xA;{0}</sys:String>
+    <sys:String x:Key="Str_Msg_PackageConfirm">The project and its media (Media folder) will be saved to:</sys:String>
+    <sys:String x:Key="Str_Msg_PackageCount">Media: {0} files (to copy: {1})</sys:String>
+    <sys:String x:Key="Str_Msg_PackageSkip">{0} unchanged files will be skipped.</sys:String>
+    <sys:String x:Key="Str_Msg_PackageMissing">{0} files were not found (they will not be copied and keep their original paths):</sys:String>
+    <sys:String x:Key="Str_Msg_PackageOverwrite">{0} already exists and will be overwritten.</sys:String>
+    <sys:String x:Key="Str_Msg_PackageStay">After saving, the current project stays open (it does not switch to the copy).</sys:String>
+    <sys:String x:Key="Str_Msg_PackageNoSpace">Not enough free space.&#xA;To copy: {0}&#xA;Free: {1}</sys:String>
+    <sys:String x:Key="Str_Msg_PackageDone">Saved with media.</sys:String>
+    <sys:String x:Key="Str_Msg_PackageOpenFolder">Open the folder?</sys:String>
 
     <!-- Controller messages -->
     <sys:String x:Key="Str_Ctrl_RelocateStart">Searching for missing files... (0/{0})</sys:String>

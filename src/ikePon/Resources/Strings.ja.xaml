@@ -12,6 +12,7 @@
     <sys:String x:Key="Str_Info_RecentMissing">ファイルが見つかりません: {0}</sys:String>
     <sys:String x:Key="Str_Menu_Save">上書き保存(_S)</sys:String>
     <sys:String x:Key="Str_Menu_SaveAs">名前を付けて保存(_A)...</sys:String>
+    <sys:String x:Key="Str_Menu_SavePackage">素材ごとまとめて保存(_P)...</sys:String>
     <sys:String x:Key="Str_Menu_Exit">終了(_X)</sys:String>
     <sys:String x:Key="Str_Menu_Edit">編集(_E)</sys:String>
     <sys:String x:Key="Str_Menu_Undo">元に戻す(_Z)</sys:String>
@@ -107,6 +108,8 @@
     <sys:String x:Key="Str_Info_NewProject">新規プロジェクトを作成しました。</sys:String>
     <sys:String x:Key="Str_Info_LoadFailed">読み込みに失敗しました。</sys:String>
     <sys:String x:Key="Str_Info_Saved">保存しました: {0}</sys:String>
+    <sys:String x:Key="Str_Info_PackageProgress">素材をコピー中... ({0}/{1}本・{2}%)</sys:String>
+    <sys:String x:Key="Str_Info_PackageDone">素材ごとまとめて保存しました: {0}</sys:String>
     <sys:String x:Key="Str_Info_Loaded">プロジェクトを読み込みました: {0}</sys:String>
     <sys:String x:Key="Str_Info_SettingsSaved">設定を保存しました。</sys:String>
     <sys:String x:Key="Str_Info_RestartConfirm">設定を反映させるため、再起動しますか？&#xA;[Y] 再起動  /  [N] キャンセル</sys:String>
@@ -217,9 +220,11 @@
     <!-- ファイルダイアログ -->
     <sys:String x:Key="Str_File_OpenProject">プロジェクトを開く</sys:String>
     <sys:String x:Key="Str_File_SaveAs">名前を付けて保存</sys:String>
+    <sys:String x:Key="Str_File_SavePackage">素材ごとまとめて保存（この名前のフォルダを作ります）</sys:String>
     <sys:String x:Key="Str_File_SelectPad">パッド {0} のファイルを選択</sys:String>
     <sys:String x:Key="Str_File_SelectManual">ファイルを手動で指定してください：{0}</sys:String>
     <sys:String x:Key="Str_File_FilterProject">ikePon プロジェクト (*.ikp)|*.ikp|すべてのファイル|*.*</sys:String>
+    <sys:String x:Key="Str_File_FilterFolder">フォルダ名|*.</sys:String>
     <sys:String x:Key="Str_File_FilterMedia">音声・動画・画像ファイル|*.mp3;*.wav;*.flac;*.ogg;*.aac;*.m4a;*.mp4;*.mov;*.mkv;*.avi;*.wmv;*.jpg;*.jpeg;*.png;*.bmp;*.gif;*.webp;*.tiff;*.tif|すべてのファイル|*.*</sys:String>
 
     <!-- メッセージボックス -->
@@ -227,6 +232,15 @@
     <sys:String x:Key="Str_Msg_UnhandledErrorTitle">ikePon - エラー</sys:String>
     <sys:String x:Key="Str_Msg_UnsavedClose">変更が保存されていません。保存しますか？</sys:String>
     <sys:String x:Key="Str_Msg_SaveFailed">保存に失敗しました:&#xA;{0}</sys:String>
+    <sys:String x:Key="Str_Msg_PackageConfirm">次のフォルダに、プロジェクトと素材（Media フォルダ）をまとめて保存します。</sys:String>
+    <sys:String x:Key="Str_Msg_PackageCount">素材: {0} 本（コピーする量 {1}）</sys:String>
+    <sys:String x:Key="Str_Msg_PackageSkip">前回と同じ {0} 本はコピーを飛ばします。</sys:String>
+    <sys:String x:Key="Str_Msg_PackageMissing">見つからないファイルが {0} 本あります（コピーせず、元の場所のまま書きます）:</sys:String>
+    <sys:String x:Key="Str_Msg_PackageOverwrite">{0} はすでにあるので上書きします。</sys:String>
+    <sys:String x:Key="Str_Msg_PackageStay">保存したあとも、今開いているプロジェクトのままです（コピー先のプロジェクトには切り替わりません）。</sys:String>
+    <sys:String x:Key="Str_Msg_PackageNoSpace">保存先の空きが足りません。&#xA;コピーする量: {0}&#xA;空き: {1}</sys:String>
+    <sys:String x:Key="Str_Msg_PackageDone">素材ごとまとめて保存しました。</sys:String>
+    <sys:String x:Key="Str_Msg_PackageOpenFolder">フォルダを開きますか？</sys:String>
 
     <!-- コントローラーメッセージ -->
     <sys:String x:Key="Str_Ctrl_RelocateStart">行方不明のファイルを自動再検索中... (0/{0}本)</sys:String>
