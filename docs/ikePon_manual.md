@@ -1,12 +1,12 @@
 <div style="page-break-after: always; text-align: center; padding-top: 55mm;">
 <p style="font-size: 26pt; font-weight: bold; color: #1a1a2e; margin: 0 0 24px;">ikePon</p>
 <p style="font-size: 13pt; color: #333; margin: 0 0 16px;">ユーザーマニュアル / User Manual</p>
-<p style="font-size: 11pt; color: #888; margin: 0 0 32px;">v2.6.0</p>
+<p style="font-size: 11pt; color: #888; margin: 0 0 32px;">v2.7.0</p>
 <p style="font-size: 10pt; color: #555; margin: 0;">日本語マニュアルは次のページから始まります。</p>
 <p style="font-size: 10pt; color: #555; margin: 0;">English manual starts on the second half of this document.</p>
 </div>
 
-# ikePon v2.6 ユーザーマニュアル
+# ikePon v2.7 ユーザーマニュアル
 
 ---
 
@@ -47,7 +47,7 @@
 | グローバルエリア | 左上 | インフォメーション表示（右下に Y, N ボタン）と ALL CUT, ALL FADE, PAUSE の 3 ボタン |
 | BANK | 右上 | バンク A〜H の切り替えボタン（横 4 × 縦 2） |
 | KEYPAD | 左下 | 4×4 パッドボタン（1 バンクあたり 16 個） |
-| WAVE | 右中 | 最後に再生・右クリック・設定変更した BGM, MOV の波形（5.5 参照） |
+| WAVE | 右中 | 最後に再生・右クリック・設定変更した BGM, MOV, SE の波形（5.5 参照） |
 | MIXER | 右下 | TALK, MOV/BGM, SE, MASTER の 4 本フェーダーと出力メーター（OUT）（8 参照） |
 
 **インフォメーションの Y, N ボタン：** Y/N の確認が表示されているときだけ押せます（Y は赤、N は青）。`Y` `N` キーと同じ動作です。押した方の枠が一瞬黄色く光ります。
@@ -70,11 +70,22 @@
 | 最近使ったファイル | ファイル → 最近使ったファイル | — |
 | 上書き保存 | ファイル → 上書き保存 | `Ctrl+S` |
 | 名前を付けて保存 | ファイル → 名前を付けて保存... | — |
+| 素材ごとまとめて保存 | ファイル → 素材ごとまとめて保存... | — |
 | 元に戻す | 編集 → 元に戻す | `Ctrl+Z` |
 | やり直し | 編集 → やり直し | `Ctrl+Y` |
 | 全体設定を開く | 編集 → 全体設定... | `Ctrl+E` |
 | 表示言語の切り替え | Language → 日本語, English | — |
 | 終了 | ファイル → 終了 | `Ctrl+Q` |
+
+**素材ごとまとめて保存：** USB メモリなどで別の PC へ持っていくときに使います。名前を入れると、その名前のフォルダに `名前.ikp` と `Media` フォルダを作り、全バンクのパッドで使っているファイルを `Media` にコピーします。
+
+- コピーの前に、素材の本数・コピーする量・見つからないファイルが確認として表示されます。保存先の空きが足りないときは止まります
+- 違うファイルで名前が重なるときは、`ジングル (2).mp3` のように名前を変えてコピーします
+- 同じ場所へもう一度保存すると、前回と同じファイルはコピーを飛ばします
+- 見つからないファイルはコピーせず、元の場所のまま保存します
+- 保存したあとも、今開いているプロジェクトのままです（コピー先のプロジェクトには切り替わりません）
+
+**ファイルの場所の保存：** `.ikp` と同じフォルダより下にあるファイルは、`.ikp` から見た場所（`Media\ジングル.mp3` など）で保存します。フォルダごと別のドライブや PC へ移しても、そのまま開けます。
 
 **最近使ったファイル：** 最近開いた・保存したプロジェクトを最大 10 件、新しい順に表示します。存在しないファイルを選ぶと、一覧から削除されます。
 
@@ -338,7 +349,10 @@ ON なら再生中のタップで一時停止・再開、OFF なら停止しま�
 
 ### 5.5 波形（WAVE）
 
-最後に再生した・右クリックした・設定を変えた **BGM, MOV のパッド** の波形を表示します（PIC, SE のパッドでは切り替わりません。起動直後・プロジェクトを開いた直後は空です）。見出しにはカテゴリと表示名、表示していないバンクのパッドなら「[A]」などのバンク名が付きます。
+最後に再生した・右クリックした・設定を変えた **BGM, MOV, SE のパッド** の波形を表示します（PIC のパッドでは切り替わりません。起動直後・プロジェクトを開いた直後は空です）。見出しにはカテゴリと表示名、表示していないバンクのパッドなら「[A]」などのバンク名が付きます。
+
+- **SE が鳴り終わったとき：** その SE の前に表示していた BGM, MOV がまだ鳴っていれば、そちらの波形に戻ります
+- **波形の高さ：** パッドの音量に合わせて変わります。100% を超えて音が割れる部分はオレンジで表示されます
 
 - **再生中：** 再生位置に白い線、右上に「残り」の時間が表示されます。線が右端まで来ると、次の画面へ送ります
 - **シーク：** 再生中に波形をクリックすると、その位置へ移動します
@@ -350,8 +364,8 @@ ON なら再生中のタップで一時停止・再開、OFF なら停止しま�
 | 左右ドラッグ | スクロール |
 | マウスを乗せて `↑` `↓` | 拡大・縮小（`Shift` で大きく） |
 | マウスを乗せて `←` `→` | スクロール（`Shift` で大きく） |
-| ◀ ▶ ボタン | 半画面ずつスクロール |
-| −, ＋ ボタン | 縮小・拡大 |
+| ◀ ▶ ボタン（見出しの右端） | 半画面ずつスクロール |
+| −, ＋ ボタン（見出しの右端） | 縮小・拡大 |
 
 **開始位置・終了位置・ループ再生開始位置：** 波形の上に線で表示されます。
 
@@ -897,6 +911,7 @@ MIDI キーボードの鍵盤に ikePon の機能を割り当てます。白鍵�
 
 | バージョン | 日付 | 内容 |
 |:---|:------|:--------------------|
+| v2.7.0 | 2026-12-29 | 「素材ごとまとめて保存」を追加（フォルダに .ikp と Media フォルダを作り、使っているファイルをコピー）。<br>`.ikp` と同じフォルダより下にあるファイルは、`.ikp` から見た場所で保存するよう変更（フォルダごと別のドライブ・PC へ移しても開ける）。<br>SE のパッドも波形に表示するよう変更（SE が鳴り終わったら、まだ鳴っている BGM, MOV の波形に戻る）。<br>波形の高さをパッドの音量に合わせ、音が割れる部分をオレンジで表示。<br>その他軽微な修正（波形の ◀ ▶ −, ＋ ボタンを見出しの右端へ移し波形を横に広く、余白・高さの調整など）。 |
 | v2.6.0 | 2026-12-29 | 画面を 16:9 にして配置を変更（LOCK, FULL SCR, DISPLAY はメニューバーの行へ、バンクは横 4 × 縦 2）。<br>波形（WAVE）を追加（再生位置・残り時間の表示、クリックでシーク、拡大・縮小・スクロール）。<br>波形の上で再生開始位置・再生終了位置・ループ再生開始位置を表示し、右クリック・ドラッグで変えられるよう変更。<br>出力メーター（OUT）を追加。<br>キーの割り当てを変更（バンク `U` `I` `O` `P` / `J` `K` `L` `;`、LOCK `8`、FULL SCR `9`、DISPLAY `0`、TALK `M`）。<br>マウスを乗せたパッドの音量を `↑` `↓`、再生位置を `←` `→` で変えられるよう変更。<br>パッド・バンクの名前をその場で変えられるよう変更（`Ctrl+R`、右クリックの「名前を変更」）。<br>キーバッジのクリックで背景色を切り替えられるよう変更（`Shift`+クリックで逆順）。<br>TALK にトークボタンモードの「切替」「押す間」ボタンを追加。<br>インフォメーション欄に Y, N ボタンを追加（確認があるときだけ押せる）。<br>右クリックメニューに「キャンセル」を追加し、メニュー表示中の `ESC` はメニューを閉じるだけに変更。<br>MIDI の FULL SCR, DISPLAY（ノート 58, 59、キーボードモードの C#4, D#4）を廃止。<br>その他軽微な修正（メイン画面の最大化でモニター全体に表示、マウスを乗せた場所の説明、前のプロジェクトへ戻すときの確認、`Ctrl+Q` で終了、音量を直接入力したあとの元に戻すの不具合修正など）。 |
 | v2.4.0 | 2026-12-26 | 「再生終了位置での挙動」に「次を再生」（➾）を追加（同じバンクの同じカテゴリの次のパッドへ進む）。<br>パッド・バンクの D&D で「挿入」「入れ替え」「上書き」を選べるよう変更。<br>パッド・バンクのカット・コピー・ペースト・削除に対応（右クリック, `Ctrl+X`, `Ctrl+C`, `Ctrl+V`, `Del`）。<br>フォルダをパッド・バンクにドロップすると、空いているパッドへ自動で配置。<br>再生中でもバンクを切り替えられるよう変更（再生は止まらない）。<br>フェードアウトを独立した設定（＞ バッジ）に、再生中タップを「停止」「一時停止」（‖ バッジ）に変更。<br>再生中に次のパッドを出したとき、即座に切り替えるよう変更（BGM のフェードアウト ON → フェードイン ON はクロスフェード）。<br>静止画の「再生終了位置」を表示時間として使えるよう変更。<br>LOCK OFF なら再生中もバッジを切り替えられるよう変更（LOCK ON 中はパッドの音量も変更不可）。<br>パッドの小ボタンにマウスを乗せると、メニューバー右端に説明を表示。<br>メニューに Language を追加。<br>音声出力でブザーのような音が鳴り続けることがある不具合を修正。<br>その他軽微な修正（読み込みの高速化、アイコン・色・マウスオーバー表示の調整、ダイアログのチェックボックス化など）。 |
 | v2.1.0 | 2026-12-21 | パッドごとのフェードイン（＜ バッジ）を追加。<br>動画を PIC にすると音無しで映像だけを流せ、BGM と同時に使えるよう変更（静止画も PIC）。<br>MOV と BGM を同時に鳴らさないよう変更。<br>MOV, PIC の動画で再生開始位置と再生終了位置を同じにして、そのフレームを静止画として表示できるよう変更。<br>スタンバイ画像のフェードインを ON/OFF できるよう変更（時間は全体設定のフェードイン時間）。<br>TALK 機能を追加（BGM・動画の声の帯域を下げて、MC を聞き取りやすくする）。<br>ミキサーを TALK, MOV/BGM, SE, MASTER の 4 本に変更。<br>MIDI にキーボードモード, オクターブ補正, CC 1, 7, 64（ピックアップ方式）, MIDI モニターを追加し、パッドモードのノート割り当てを変更。<br>ファイルメニューに「最近使ったファイル」を追加。<br>アプリ終了の確認を Y/N で表示し、未保存のときは警告色で表示するよう変更。<br>音声出力の安定性を向上。<br>その他軽微な修正・不具合の修正。 |
@@ -908,7 +923,7 @@ MIDI キーボードの鍵盤に ikePon の機能を割り当てます。白鍵�
 
 <!-- EN_START -->
 
-# ikePon v2.6 User Manual
+# ikePon v2.7 User Manual
 
 ---
 
@@ -949,7 +964,7 @@ The screen is divided into **6 areas**. The aspect ratio is 16:9.
 | Global Area | Upper left | Information display (Y, N buttons at the bottom right) + ALL CUT, ALL FADE, PAUSE buttons |
 | BANK | Upper right | Bank A–H selection buttons (4 across × 2 rows) |
 | KEYPAD | Lower left | 4×4 pad buttons (16 pads per bank) |
-| WAVE | Middle right | Waveform of the BGM or MOV pad last played, right-clicked or changed (see 5.5) |
+| WAVE | Middle right | Waveform of the BGM, MOV or SE pad last played, right-clicked or changed (see 5.5) |
 | MIXER | Lower right | TALK, MOV/BGM, SE, MASTER faders and the output meter (OUT) (see 8) |
 
 **Y, N buttons in the information area:** Available only while a Y/N confirmation is shown (Y is red, N is blue). They work the same as the `Y` `N` keys. The border of the button you pressed flashes yellow.
@@ -972,11 +987,22 @@ Project files (`.ikp`) store all pad file assignments, bank settings, and mixer 
 | Recent Files | File → Recent Files | — |
 | Save | File → Save | `Ctrl+S` |
 | Save As | File → Save As... | — |
+| Save with Media | File → Save with Media... | — |
 | Undo | Edit → Undo | `Ctrl+Z` |
 | Redo | Edit → Redo | `Ctrl+Y` |
 | Open Settings | Edit → Settings... | `Ctrl+E` |
 | Display language | Language → 日本語, English | — |
 | Exit | File → Exit | `Ctrl+Q` |
+
+**Save with Media:** Use this to take a project to another PC, for example on a USB stick. Enter a name, and a folder with that name is created containing `name.ikp` and a `Media` folder; all files used by the pads in every bank are copied into `Media`.
+
+- Before copying, a confirmation shows the number of files, the amount to copy and any files that were not found. It stops if there is not enough free space
+- If different files have the same name, they are copied with names such as `Jingle (2).mp3`
+- When you save to the same place again, files that are unchanged since the last time are skipped
+- Files that were not found are not copied and keep their original paths
+- After saving, the current project stays open (it does not switch to the copy)
+
+**How file locations are saved:** Files in the same folder as the `.ikp` or below it are saved relative to the `.ikp` (such as `Media\Jingle.mp3`). You can move the whole folder to another drive or PC and open it as is.
 
 **Recent Files:** Shows up to 10 recently opened or saved projects, newest first. Selecting a file that no longer exists removes it from the list.
 
@@ -1240,7 +1266,10 @@ Rapid re-triggering of the same pad (within 100 ms by default) is ignored. This 
 
 ### 5.5 Waveform (WAVE)
 
-Shows the waveform of the **BGM or MOV pad** you last played, right-clicked or changed the settings of (PIC and SE pads do not change it; it is empty right after launch and after opening a project). The heading shows the category and display name, plus the bank such as "[A]" if the pad is in a bank that is not shown.
+Shows the waveform of the **BGM, MOV or SE pad** you last played, right-clicked or changed the settings of (PIC pads do not change it; it is empty right after launch and after opening a project). The heading shows the category and display name, plus the bank such as "[A]" if the pad is in a bank that is not shown.
+
+- **When an SE finishes:** If the BGM or MOV shown before that SE is still playing, the waveform switches back to it
+- **Waveform height:** Follows the pad volume. Parts that clip above 100% are shown in orange
 
 - **While playing:** A white line shows the playback position, and the time "Left" is shown at the top right. When the line reaches the right edge, the view moves on to the next screen
 - **Seeking:** Click the waveform during playback to move to that position
@@ -1252,8 +1281,8 @@ Shows the waveform of the **BGM or MOV pad** you last played, right-clicked or c
 | Drag left / right | Scroll |
 | `↑` `↓` with the mouse over it | Zoom in / out (more with `Shift`) |
 | `←` `→` with the mouse over it | Scroll (more with `Shift`) |
-| ◀ ▶ buttons | Scroll by half a screen |
-| −, + buttons | Zoom out / in |
+| ◀ ▶ buttons (right end of the heading) | Scroll by half a screen |
+| −, + buttons (right end of the heading) | Zoom out / in |
 
 **Start, End and Loop Start positions:** Shown as lines on the waveform.
 
@@ -1799,6 +1828,7 @@ The right end of the menu bar shows the incoming MIDI message and the function a
 
 | Version | Date | Notes |
 |:---|:------|:--------------------|
+| v2.7.0 | 2026-12-29 | Added "Save with Media" (creates a folder with the .ikp and a Media folder and copies the files in use).<br>Files in the same folder as the `.ikp` or below it are now saved relative to the `.ikp` (the folder can be moved to another drive or PC).<br>SE pads are now shown in the waveform too (when the SE finishes, it switches back to a BGM or MOV that is still playing).<br>The waveform height now follows the pad volume, and clipping parts are shown in orange.<br>Other minor fixes (the waveform ◀ ▶ −, + buttons moved to the right end of the heading to widen the waveform, margin and height adjustments, etc.). |
 | v2.6.0 | 2026-12-29 | The screen is now 16:9 with a new layout (LOCK, FULL SCR, DISPLAY moved to the menu bar row; banks are 4 across × 2 rows).<br>Added the waveform (WAVE): playback position, time left, click to seek, zoom and scroll.<br>The Start, End and Loop Start positions are shown on the waveform and can be changed by right-clicking or dragging.<br>Added the output meter (OUT).<br>Changed the key assignments (banks `U` `I` `O` `P` / `J` `K` `L` `;`, LOCK `8`, FULL SCR `9`, DISPLAY `0`, TALK `M`).<br>Point the mouse at a pad and use `↑` `↓` to change its volume or `←` `→` to change the playback position.<br>Pads and banks can be renamed in place (`Ctrl+R`, "Rename" in the right-click menu).<br>Clicking a key badge changes the background color (`Shift`+click for reverse order).<br>Added the "Tgl" and "Hold" talk button mode buttons to TALK.<br>Added Y, N buttons to the information area (available only when asked).<br>Added "Cancel" to the right-click menus; `ESC` while a menu is open only closes the menu.<br>Removed MIDI FULL SCR and DISPLAY (notes 58, 59; C#4, D#4 in Keyboard mode).<br>Other minor fixes (maximizing the main window shows it on the whole monitor, descriptions of what the mouse is over, confirmation when undoing back to the previous project, `Ctrl+Q` to exit, fixed Undo after typing a volume directly, etc.). |
 | v2.4.0 | 2026-12-26 | Added "Play Next" (➾) to "At End Position" (moves on to the next pad of the same category in the bank).<br>Pad and bank D&D now let you choose Insert, Swap or Overwrite.<br>Added Cut, Copy, Paste and Delete for pads and banks (right-click, `Ctrl+X`, `Ctrl+C`, `Ctrl+V`, `Del`).<br>Dropping a folder onto a pad or bank places its files into the empty pads automatically.<br>Banks can now be switched during playback (playback does not stop).<br>Fade Out is now a separate setting (> badge), and Tap While Playing is now "stop" or "pause" (‖ badge).<br>Starting the next pad during playback now switches immediately (BGM with Fade Out ON → BGM with Fade In ON crossfades).<br>The End Position of a still image can now be used as its display time.<br>With LOCK OFF, badges can be changed during playback (with LOCK ON, pad volume cannot be changed either).<br>Pointing the mouse at a small pad button shows its description at the right end of the menu bar.<br>Added the Language menu.<br>Fixed: a buzzing sound could continue in audio output.<br>Other minor fixes (faster loading, adjusted icons, colors and mouse-over display, check boxes in dialogs, etc.). |
 | v2.1.0 | 2026-12-21 | Added per-pad Fade In (< badge).<br>Video set to PIC now plays picture only, without sound, and can be used together with BGM (still images are PIC too).<br>MOV and BGM no longer play at the same time.<br>For MOV and PIC video, the Start Position and End Position can be the same, showing that frame as a still image.<br>The standby image fade-in can now be turned ON/OFF (duration is the Fade In Duration in Settings).<br>Added TALK (lowers the vocal range of BGM/video so MCs are easier to hear).<br>Mixer is now TALK, MOV/BGM, SE, MASTER.<br>Added MIDI Keyboard modes, Octave Offset, CC 1, 7, 64 (pickup mode) and the MIDI monitor, and changed the Pad mode note assignments.<br>Added "Recent Files" to the File menu.<br>Exiting the app now asks Y/N, shown in the warning color when there are unsaved changes.<br>Improved audio output stability.<br>Other minor fixes and bug fixes. |
