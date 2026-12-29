@@ -29,6 +29,8 @@ public partial class MainWindow
             OutClipL.Visibility = OutClipR.Visibility = Visibility.Hidden;
             e.Handled = true;
         };
+        OutMeterBorder.MouseEnter += (_, _) => ShowPadHint(L.S("Str_Hint_OutMeter")); // v2.5.6〜
+        OutMeterBorder.MouseLeave += (_, _) => ShowPadHint(null);
     }
 
     private static double PeakToLevel(float peak)

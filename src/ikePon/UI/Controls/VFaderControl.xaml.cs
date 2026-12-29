@@ -54,6 +54,8 @@ public partial class VFaderControl : UserControl
     private static readonly SolidColorBrush BrushScaleWhite      = new(Color.FromRgb(0xFF, 0xFF, 0xFF));
 
     public event EventHandler<double>? VolumeChanged;
+    /// <summary>マウスが乗った部品の説明（離れたら null。v2.5.6〜 右上の MIDI モニターの場所に出す）</summary>
+    public event EventHandler<string?>? HintChanged;
     public event EventHandler? FaderDragStarted;
     public event EventHandler<(int slot, bool quick)>? MemoryRecall;
     public event EventHandler<(int slot, double gain)>? MemoryRegisterRequested;
@@ -99,7 +101,7 @@ public partial class VFaderControl : UserControl
             _isTalkMode = value;
             MemGrid.Visibility   = value ? Visibility.Hidden : Visibility.Visible; // 高さは確保して他フェーダーと揃える
             TalkPanel.Visibility = value ? Visibility.Visible : Visibility.Collapsed;
-            FaderLabel.Visibility = value ? Visibility.Hidden : Visibility.Visible;  // ボタンに TALK 表記があるためラベルは非表示（高さは確保）
+            // ラベル「TALK」はほかの列と同じ場所に出す（v2.5.6〜。v2.5.5 まではボタンに TALK と書いてラベルは非表示）
             // 大きさ・長さは他フェーダーと同じ。色（青系）で区別する
             FaderSlider.Background  = value ? BrushTalkThumb   : BrushThumbNormal;
             FaderSlider.Foreground  = value ? BrushTalkTrack   : BrushTrackNormal;
@@ -196,6 +198,7 @@ public partial class VFaderControl : UserControl
     public VFaderControl()
     {
         InitializeComponent();
+        WireHints();
         FaderSlider.Tag = 36.0;  // Thumb 幅
         _animTimer = new DispatcherTimer(DispatcherPriority.Render)
             { Interval = TimeSpan.FromMilliseconds(16) };
@@ -268,9 +271,46 @@ public partial class VFaderControl : UserControl
     private void FaderSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
         UpdateAllMemoryButtons();
+        RaiseHint();
         if (!_suppressEvent)
             VolumeChanged?.Invoke(this, SliderToGain(e.NewValue));
     }
+
+    // ------------------------------------------------------------------
+    // マウスを乗せたときの説明（v2.5.6〜）
+    // ------------------------------------------------------------------
+    private FrameworkElement? _hintTarget;
+
+    private void WireHints()
+    {
+        foreach (var el in new FrameworkElement[] { FaderSlider, Mem1, Mem2, Mem3, MuteBtn, TalkBtn })
+        {
+            el.MouseEnter += (s, _) => { _hintTarget = (FrameworkElement)s; RaiseHint(); };
+            el.MouseLeave += (s, _) => { if (_hintTarget == s) { _hintTarget = null; HintChanged?.Invoke(this, null); } };
+        }
+    }
+
+    /// <summary>乗っている部品の説明を出し直す（値やメモリが変わったとき）。</summary>
+    private void RaiseHint()
+    {
+        if (_hintTarget == null) return;
+        string name = FaderLabel.Text;
+        int v = (int)Math.Round(FaderSlider.Value);
+        string? text = _hintTarget switch
+        {
+            _ when _hintTarget == FaderSlider => _isTalkMode ? L.F("Str_Hint_FaderTalk", v) : L.F("Str_Hint_Fader", name, v),
+            _ when _hintTarget == MuteBtn     => L.F("Str_Hint_Mute", name),
+            _ when _hintTarget == TalkBtn     => L.S(IsTalkMomentary ? "Str_Hint_TalkMomentary" : "Str_Hint_TalkToggle"),
+            Button b when b.Tag != null       => MemHint(name, Convert.ToInt32(b.Tag)),
+            _ => null,
+        };
+        HintChanged?.Invoke(this, text);
+    }
+
+    private string MemHint(string name, int slot) =>
+        _memories[slot] is float g
+            ? L.F("Str_Hint_MemSet", name, slot + 1, (int)Math.Round(GainToSlider(g)))
+            : L.F("Str_Hint_MemEmpty", name, slot + 1);
 
     private void FaderSlider_SizeChanged(object sender, SizeChangedEventArgs e) => DrawScale();
 
@@ -321,6 +361,7 @@ public partial class VFaderControl : UserControl
 
     private void UpdateMemoryButton(int slot)
     {
+        if (_hintTarget is Button { Tag: not null }) RaiseHint(); // 登録・削除で説明も変わる
         var btn = slot switch { 0 => Mem1, 1 => Mem2, _ => Mem3 };
         bool stored = _memories[slot].HasValue;
         if (!stored)

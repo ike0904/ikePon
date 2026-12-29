@@ -17,10 +17,6 @@ public class MidiController : IDisposable
     public event Action? AllFadeTriggered;
     /// <summary>PAUSE</summary>
     public event Action? PauseTriggered;
-    /// <summary>全画面トグル</summary>
-    public event Action? FullScreenTriggered;
-    /// <summary>DISPLAY表示切り替え</summary>
-    public event Action? DisplayTriggered;
     /// <summary>BANK切り替え (bankIndex: 0-7)</summary>
     public event Action<int>? BankTriggered;
     /// <summary>フェーダーMU (faderIndex: 0=TALK/1=MOV-BGM/2=SE/3=MASTER)</summary>
@@ -58,9 +54,7 @@ public class MidiController : IDisposable
     private const int NoteAllFade   = 53;
     private const int NotePause     = 54;
     private const int NoteTalk      = 55;  // TALK トグル（ノート 68 と同じ動作）
-    // 56/57 は予備（FULL SCR/DISPLAY は右寄せで 58/59。LOCK は誤操作防止のため MIDI 非対応。v1.8.8〜）
-    private const int NoteFullScr   = 58;
-    private const int NoteDisplay   = 59;
+    // 56〜59 は予備（58/59 の FULL SCR/DISPLAY は v2.5.6 で廃止。LOCK は誤操作防止のため MIDI 非対応。v1.8.8〜）
     // BANK E/F/G/H: 60-63, BANK A/B/C/D: 64-67
     private const int BankBase  = 60; // 60→E(4), 61→F(5), 62→G(6), 63→H(7), 64→A(0), 65→B(1), 66→C(2), 67→D(3)
     private const int BankEnd   = 67;
@@ -81,7 +75,7 @@ public class MidiController : IDisposable
 
     // ── キーボードモード NOTE マッピング（C4 = 60 表記）──────────
     // C3〜D5 白鍵: パッド 1〜16、C#3/D#3: バンク前/次、F#3/G#3/A#3: ALL CUT/FADE/PAUSE
-    // C#4/D#4: FULL SCR/DISPLAY、F#4/E5: TALK
+    // F#4/E5: TALK（C#4/D#4 の FULL SCR/DISPLAY は v2.5.6 で廃止）
     // F5〜C7 白鍵: ミキサー M1/M2/M3/MU（MOV/BGM, SE, MASTER の順）、F#5〜A#6 黒鍵: バンク 1〜8
     private static readonly int[] KbPadNotes =
         [48, 50, 52, 53, 55, 57, 59, 60, 62, 64, 65, 67, 69, 71, 72, 74]; // C3〜D5 白鍵 → パッド 1〜16
@@ -91,8 +85,6 @@ public class MidiController : IDisposable
     private const int KbAllCut      = 54;  // F#3
     private const int KbAllFade     = 56;  // G#3
     private const int KbPause       = 58;  // A#3
-    private const int KbFullScr     = 61;  // C#4
-    private const int KbDisplay     = 63;  // D#4
     private const int KbTalkA       = 66;  // F#4
     private const int KbTalkB       = 76;  // E5
     private static readonly int[] KbMixerNotes =
@@ -229,8 +221,6 @@ public class MidiController : IDisposable
             case NoteAllFade: AllFadeTriggered?.Invoke();    return "ALL FADE";
             case NotePause:   PauseTriggered?.Invoke();      return "PAUSE";
             case NoteTalk:    TalkTriggered?.Invoke();       return "TALK";
-            case NoteFullScr: FullScreenTriggered?.Invoke(); return "FULL SCR";
-            case NoteDisplay: DisplayTriggered?.Invoke();    return "DISPLAY";
         }
 
         if (note >= BankBase && note <= BankEnd)
@@ -296,8 +286,6 @@ public class MidiController : IDisposable
             case KbAllCut:   AllCutTriggered?.Invoke();      return "ALL CUT";
             case KbAllFade:  AllFadeTriggered?.Invoke();     return "ALL FADE";
             case KbPause:    PauseTriggered?.Invoke();       return "PAUSE";
-            case KbFullScr:  FullScreenTriggered?.Invoke();  return "FULL SCR";
-            case KbDisplay:  DisplayTriggered?.Invoke();     return "DISPLAY";
             case KbBankPrev: BankStepTriggered?.Invoke(-1);  return L.S("Str_Midi_BankPrev");
             case KbBankNext: BankStepTriggered?.Invoke(+1);  return L.S("Str_Midi_BankNext");
         }

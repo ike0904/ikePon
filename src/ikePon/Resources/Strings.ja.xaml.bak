@@ -100,7 +100,7 @@
     <sys:String x:Key="Str_Info_UndoLimit">これ以上元に戻せません</sys:String>
     <sys:String x:Key="Str_Info_RedoLimit">やり直せる操作がありません</sys:String>
     <sys:String x:Key="Str_Info_Undone">元に戻しました</sys:String>
-    <sys:String x:Key="Str_Info_NoHoverPad">パッドにマウスを乗せてから押してください（↑↓ 音量 / ←→ 再生位置 / O 背景色）</sys:String>
+    <sys:String x:Key="Str_Info_NoHoverPad">パッドにマウスを乗せてから押してください（↑↓ 音量 / ←→ 再生位置）</sys:String>
     <sys:String x:Key="Str_Info_UndoCrossProject">ここから先は前のプロジェクト（{0}）に戻ります。戻しますか？&#xA;[Y] 戻す  /  [N] キャンセル</sys:String>
     <sys:String x:Key="Str_Info_Redone">やり直しました</sys:String>
     <sys:String x:Key="Str_Info_DiscardConfirm">現在のプロジェクトを破棄しますか？&#xA;[Y] 確定  /  [N] キャンセル</sys:String>
@@ -140,6 +140,15 @@
     <sys:String x:Key="Str_Hint_StartPos">再生開始位置：{0}</sys:String>
     <sys:String x:Key="Str_Hint_PlayPos">再生位置：{0}</sys:String>
     <sys:String x:Key="Str_Hint_Seek">再生位置（クリック・ドラッグで移動）</sys:String>
+    <sys:String x:Key="Str_Wave_Loading">読み込み中…</sys:String>
+    <sys:String x:Key="Str_Wave_NoAudio">音声なし</sys:String>
+    <sys:String x:Key="Str_Hint_Wave">波形 {0}（ホイール・上下ドラッグ・↑↓ で拡大縮小 / 左右ドラッグ・←→ で移動）</sys:String>
+    <sys:String x:Key="Str_Wave_SetStart">開始位置をここに</sys:String>
+    <sys:String x:Key="Str_Wave_SetEnd">終了位置をここに</sys:String>
+    <sys:String x:Key="Str_Wave_SetLoop">ループ開始位置をここに</sys:String>
+    <sys:String x:Key="Str_Info_WaveStartAfterEnd">開始位置は終了位置より 0.1 秒以上前にしてください</sys:String>
+    <sys:String x:Key="Str_Info_WaveLoopAfterEnd">ループ開始位置は終了位置より前にしてください</sys:String>
+    <sys:String x:Key="Str_Wave_Remain">残り</sys:String>
     <sys:String x:Key="Str_Hint_BgColor">背景色：{0}（{1}/{2}）</sys:String>
     <sys:String x:Key="Str_Hint_BgColorOther">背景色：{0}</sys:String>
     <sys:String x:Key="Str_Color_0">既定</sys:String>

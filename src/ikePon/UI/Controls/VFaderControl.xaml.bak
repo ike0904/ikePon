@@ -128,10 +128,12 @@
                        Margin="0,6,0,4"/>
 
             <!-- ====== メモリボタン（2×2） ====== -->
-            <UniformGrid x:Name="MemGrid" Grid.Row="2" Rows="2" Columns="2" Margin="0,0,0,0">
+            <UniformGrid x:Name="MemGrid" Grid.Row="2" Rows="2" Columns="2" Margin="0,0,0,0" HorizontalAlignment="Center">
                 <UniformGrid.Resources>
                     <Style TargetType="Button">
-                        <Setter Property="Height" Value="32"/>
+                        <!-- 34×34 の正方形（v2.5.2〜。波形の ◀ ▶ − ＋ と同じ大きさ。v2.5.1 までは高さ 32 の横長） -->
+                        <Setter Property="Width" Value="34"/>
+                        <Setter Property="Height" Value="34"/>
                         <Setter Property="Margin" Value="1,1"/>
                         <Setter Property="FontSize" Value="11"/>
                         <Setter Property="Background" Value="#2E2E2E"/>
@@ -175,9 +177,9 @@
 
             <!-- ====== TALK ボタン（TALK モード時のみ。MemGrid と同じ高さの領域に配置） ====== -->
             <Grid x:Name="TalkPanel" Grid.Row="2" Visibility="Collapsed">
-                <!-- M1〜MU の 2×2 と同じ幅（v2.3.13〜。キー表示をパッドと同じ大きさにしても TALK の文字を真ん中に置けるよう横長に。v2.3.12 までは 66×66 の正方形） -->
-                <Button x:Name="TalkBtn" Height="66" Margin="1,0"
-                        HorizontalAlignment="Stretch" VerticalAlignment="Center"
+                <!-- M1〜MU の 2×2 と同じ大きさの正方形（v2.5.2〜 72×72。v2.3.13〜v2.5.1 は横長、v2.3.12 までは 66×66） -->
+                <Button x:Name="TalkBtn" Width="72" Height="72"
+                        HorizontalAlignment="Center" VerticalAlignment="Center"
                         FontSize="14" FontWeight="Bold"
                         Foreground="White" Cursor="Hand" Focusable="False"
                         Click="Talk_Click"
@@ -199,7 +201,7 @@
                                                Panel.ZIndex="1"/>
                                     <!-- パッドと同じキー表示バッジ（v2.3.12〜 文字 16・余白 4,1 にそろえた。v2.3.11 までは 13・4,0） -->
                                     <Border Style="{StaticResource KeyBadge}" Margin="0,0,4,4">
-                                        <TextBlock Text="L" Style="{StaticResource KeyBadgeText}"/>
+                                        <TextBlock Text="M" Style="{StaticResource KeyBadgeText}"/>
                                     </Border>
                                 </Grid>
                             </Border>

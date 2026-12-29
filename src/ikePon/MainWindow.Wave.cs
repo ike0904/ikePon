@@ -38,6 +38,20 @@ public partial class MainWindow
         WaveScrollRight.Click += (_, _) => WaveView.ScrollBy(0.5);
         WaveZoomOut.Click     += (_, _) => WaveView.ZoomBy(0.5, WavePlayAnchor());
         WaveZoomIn.Click      += (_, _) => WaveView.ZoomBy(2, WavePlayAnchor());
+        // ◀ ▶ − + の説明（v2.5.6〜。押せないときのボタンはマウスを受けないので、並びの UniformGrid で位置から判断する）
+        WaveButtons.MouseMove += (_, e) =>
+        {
+            var p = e.GetPosition(WaveButtons);
+            bool right = p.X >= WaveButtons.ActualWidth / 2, bottom = p.Y >= WaveButtons.ActualHeight / 2;
+            ShowPadHint(L.S((bottom, right) switch
+            {
+                (false, false) => "Str_Hint_WaveLeft",
+                (false, true)  => "Str_Hint_WaveRight",
+                (true, false)  => "Str_Hint_WaveZoomOut",
+                _              => "Str_Hint_WaveZoomIn",
+            }));
+        };
+        WaveButtons.MouseLeave += (_, _) => ShowPadHint(null);
         WaveView.MarkerChanged       += (_, a) => ApplyWaveMarker(a.marker, a.sec);
         WaveView.MarkerMenuRequested += (_, sec) => ShowWaveMarkerMenu(sec);
     }

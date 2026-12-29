@@ -224,6 +224,7 @@ public partial class MainWindow : Window
         WireEvents();
         WireWave();
         WireMeter();
+        WireConfirmButtons();
 
         _playback.SetProject(_project);
         _engine.Start();
@@ -675,6 +676,7 @@ public partial class MainWindow : Window
                 if (!_applyingFaderCC) _ccPickedUp[captured] = false;  // 画面操作で動いたらピックアップし直し
             };
             fader.FaderDragStarted += (_, _) => PushUndo();
+            fader.HintChanged += (_, hint) => ShowPadHint(hint); // v2.5.6〜
             fader.MemoryRecall += (_, args) => OnMemoryRecall(captured, args.slot, args.quick);
             fader.MuteChanged += (_, muted) => OnFaderMute(captured, muted);
             fader.MemoryRegisterRequested += (s, args) =>
@@ -961,6 +963,7 @@ public partial class MainWindow : Window
     {
         UpdateWave();   // 波形の再生位置・残り時間（v2.5.3〜）
         UpdateMeters(); // 出力メーター（v2.5.5〜）
+        UpdateConfirmButtons(); // インフォメーションの Y・N（v2.5.6〜）
 
         // 読み込み中アニメーション（ドット数を 1→2→3→1 でサイクル）
         string loadingPrefix = L.S("Str_Info_Loading");
@@ -1373,61 +1376,8 @@ public partial class MainWindow : Window
         // 確認待ちでなければ、通常インフォメーションをキー操作で消去
         if (_infoClearPending && !AnyConfirmPending) { _infoClearPending = false; SetInfo2(""); }
 
-        // メモリ上書き確認中
-        if (_pendingMemOverwrite.HasValue)
-        {
-            if (key == Key.Y) { ConfirmMemOverwrite(); return true; }
-            if (key == Key.N) { CancelMemOverwrite();  return true; }
-        }
-
-        // ikpファイル読み込み確認中
-        if (_pendingIkpPath != null)
-        {
-            if (key == Key.Y) { ConfirmIkpLoad(); return true; }
-            if (key == Key.N) { CancelIkpLoad();  return true; }
-        }
-
-        // ファイルメニュー「開く」確認中
-        if (_pendingOpenConfirm)
-        {
-            if (key == Key.Y) { ConfirmOpenLoad(); return true; }
-            if (key == Key.N) { CancelOpenLoad();  return true; }
-        }
-
-        // 新規プロジェクト確認中
-        if (_pendingNewConfirm)
-        {
-            if (key == Key.Y) { ConfirmNew(); return true; }
-            if (key == Key.N) { CancelNew();  return true; }
-        }
-
-        // バンク削除確認中
-        if (_pendingBankClearIndex >= 0)
-        {
-            if (key == Key.Y) { ExecuteBankClear(); return true; }
-            if (key == Key.N) { _pendingBankClearIndex = -1; SetInfo2(""); return true; }
-        }
-
-        // 設定変更後の再起動確認中
-        if (_pendingRestartConfirm)
-        {
-            if (key == Key.Y) { ConfirmRestart(); return true; }
-            if (key == Key.N) { CancelRestart();  return true; }
-        }
-
-        // 前のプロジェクトへの Undo の確認中
-        if (_pendingUndoCrossConfirm)
-        {
-            if (key == Key.Y) { ConfirmUndoCross(); return true; }
-            if (key == Key.N) { CancelUndoCross();  return true; }
-        }
-
-        // 未保存の終了確認中
-        if (_pendingCloseConfirm)
-        {
-            if (key == Key.Y) { ConfirmClose(); return true; }
-            if (key == Key.N) { CancelClose();  return true; }
-        }
+        // Y/N 確認中（インフォメーションの Y・N ボタンと同じ。v2.5.6〜 AnswerConfirm にまとめた）
+        if (key is Key.Y or Key.N && AnswerConfirm(key == Key.Y)) return true;
 
         // カット・コピー・ペースト（Ctrl+X / C / V）・削除（Del）: マウスが乗っているパッド・バンク（v2.3.9〜）
         // パッドキー（X・C・V）より先に受ける。音量などの入力中は文字の編集に使う
@@ -2975,23 +2925,6 @@ public partial class MainWindow : Window
         _midi.AllCutTriggered    += ExecutePanic;
         _midi.AllFadeTriggered   += ExecuteAllFade;
         _midi.PauseTriggered     += ExecutePauseAll;
-        _midi.FullScreenTriggered += () =>
-        {
-            if (_isLocked) return;
-            _fullBd ??= FullButton.Template.FindName("FullBd", FullButton) as System.Windows.Controls.Border;
-            if (_fullBd != null) { _fullBd.BorderBrush = new SolidColorBrush(Color.FromRgb(0xFF, 0xD7, 0x00)); _fullBd.BorderThickness = new Thickness(2.5); }
-            _movieCtrl.ToggleFullScreen();
-            UpdateFullButton(_movieCtrl.IsFullScreen);
-        };
-        _midi.DisplayTriggered += () =>
-        {
-            if (_isLocked) return;
-            _dispBd ??= DispButton.Template.FindName("DispBd", DispButton) as System.Windows.Controls.Border;
-            if (_dispBd != null) { _dispBd.BorderBrush = new SolidColorBrush(Color.FromRgb(0xFF, 0xD7, 0x00)); _dispBd.BorderThickness = new Thickness(2.5); }
-            bool was = _movieCtrl.DisplayActive;
-            _movieCtrl.ToggleDisplay();
-            if (_movieCtrl.DisplayActive && !was) ResumeMovieIfPlaying();
-        };
         _midi.BankTriggered    += idx => RequestBankSwitch(idx);
         _midi.MuTriggered      += idx => _faders[idx].ToggleMute();
         _midi.MemTriggered     += (idx, slot) => _faders[idx].TriggerMemory(slot);
@@ -3924,6 +3857,102 @@ public partial class MainWindow : Window
     // インフォメーションエリア
     // ------------------------------------------------------------------
     // 確認（Y / N キーで答える）が待っているか。YES / NO ボタンは廃止（v2.4.1〜）
+    // ------------------------------------------------------------------
+    // インフォメーションの Y・N ボタン（v2.5.6〜。確認があるときだけ押せる。Y キー・N キーと同じ）
+    // ------------------------------------------------------------------
+    private void WireConfirmButtons()
+    {
+        ConfirmYesButton.Click += (_, _) => AnswerConfirm(true);
+        ConfirmNoButton.Click  += (_, _) => AnswerConfirm(false);
+        // 押せないときのボタンはマウスを受けないので、並びの StackPanel で位置から判断する
+        ConfirmButtons.MouseMove  += (_, e) =>
+        {
+            if (!AnyConfirmPending) { ShowPadHint(L.S("Str_Hint_ConfirmIdle")); return; }
+            bool yes = e.GetPosition(ConfirmButtons).X < ConfirmNoButton.TranslatePoint(new Point(0, 0), ConfirmButtons).X;
+            ShowPadHint(L.S(yes ? "Str_Hint_ConfirmYes" : "Str_Hint_ConfirmNo"));
+        };
+        ConfirmButtons.MouseLeave += (_, _) => ShowPadHint(null);
+    }
+
+    private void UpdateConfirmButtons()
+    {
+        bool on = AnyConfirmPending;
+        if (ConfirmYesButton.IsEnabled == on) return;
+        ConfirmYesButton.IsEnabled = ConfirmNoButton.IsEnabled = on;
+    }
+
+    /// <summary>
+    /// Y/N 確認に答える（Y キー・N キー・インフォメーションの Y・N ボタン。v2.5.6〜）。確認中でなければ false。
+    /// </summary>
+    private bool AnswerConfirm(bool yes)
+    {
+        // メモリ上書き確認中
+        if (_pendingMemOverwrite.HasValue)
+        {
+            if (yes) ConfirmMemOverwrite();
+            else     CancelMemOverwrite();
+            return true;
+        }
+
+        // ikpファイル読み込み確認中
+        if (_pendingIkpPath != null)
+        {
+            if (yes) ConfirmIkpLoad();
+            else     CancelIkpLoad();
+            return true;
+        }
+
+        // ファイルメニュー「開く」確認中
+        if (_pendingOpenConfirm)
+        {
+            if (yes) ConfirmOpenLoad();
+            else     CancelOpenLoad();
+            return true;
+        }
+
+        // 新規プロジェクト確認中
+        if (_pendingNewConfirm)
+        {
+            if (yes) ConfirmNew();
+            else     CancelNew();
+            return true;
+        }
+
+        // バンク削除確認中
+        if (_pendingBankClearIndex >= 0)
+        {
+            if (yes) ExecuteBankClear();
+            else     { _pendingBankClearIndex = -1; SetInfo2(""); }
+            return true;
+        }
+
+        // 設定変更後の再起動確認中
+        if (_pendingRestartConfirm)
+        {
+            if (yes) ConfirmRestart();
+            else     CancelRestart();
+            return true;
+        }
+
+        // 前のプロジェクトへの Undo の確認中
+        if (_pendingUndoCrossConfirm)
+        {
+            if (yes) ConfirmUndoCross();
+            else     CancelUndoCross();
+            return true;
+        }
+
+        // 未保存の終了確認中
+        if (_pendingCloseConfirm)
+        {
+            if (yes) ConfirmClose();
+            else     CancelClose();
+            return true;
+        }
+
+        return false;
+    }
+
     private bool AnyConfirmPending =>
         _pendingMemOverwrite.HasValue || _pendingIkpPath != null || _pendingOpenConfirm || _pendingNewConfirm ||
         _pendingBankClearIndex >= 0 || _pendingRestartConfirm || _pendingCloseConfirm || _pendingUndoCrossConfirm;
