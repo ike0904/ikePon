@@ -297,7 +297,12 @@ public partial class MainWindow : Window
 
             int captured = i;
             pad.CategoryTapped += (_, _) => CyclePadCategory(captured);
-            pad.HintChanged    += (_, hint) => ShowPadHint(hint);
+            // 小ボタンの説明がないところでは「パッド1」など（v2.5.12〜。MIDI モニターと同じ書き方。MIDI で押したのがどれか確かめやすく）
+            // 小ボタンとパッドの MouseEnter はどちらが先に来るか決まらないので、小ボタンの説明を覚えておいてそちらを優先
+            string? padSubHint = null;
+            pad.HintChanged    += (_, hint) => { padSubHint = hint; ShowPadHint(hint ?? (pad.IsMouseOver ? PadHoverName(captured) : null)); };
+            pad.MouseEnter     += (_, _) => ShowPadHint(padSubHint ?? PadHoverName(captured));
+            pad.MouseLeave     += (_, _) => ShowPadHint(null);
             pad.AfterPlaybackChanged += (_, behavior) =>
             {
                 PushUndo();
@@ -445,6 +450,10 @@ public partial class MainWindow : Window
 
     private static readonly string[] BankNames = ["A", "B", "C", "D", "E", "F", "G", "H"];
 
+    // マウスを乗せたパッド・バンクの名前（v2.5.12〜。MIDI モニターの「パッド1」「BANK B」と同じ書き方）
+    private static string PadHoverName(int padIdx)   => L.F("Str_Midi_Pad", padIdx + 1);
+    private static string BankHoverName(int bankIdx) => $"BANK {BankNames[bankIdx]}";
+
     // 表示順：A/E, B/F, C/G, D/H（ショートカットは元の位置を維持）
     private static readonly int[] BankVisualOrder = [0, 1, 2, 3, 4, 5, 6, 7]; // v2.5.2〜 横 4 × 縦 2（上段 A〜D、下段 E〜H）
 
@@ -490,7 +499,8 @@ public partial class MainWindow : Window
                 badge.BorderBrush = _isLocked ? BrushBadgeBorder : BrushBadgeHover;
                 ShowPadHint(BgColors.Describe(BgColors.BankPalette, _project.Banks[captured].BankBackgroundColor));
             };
-            badge.MouseLeave += (_, _) => { badge.BorderBrush = BrushBadgeBorder; ShowPadHint(null); };
+            Button? bankBtn = null; // 下で作るボタン（キーバッジから離れたときにまだボタンの上か見る）
+            badge.MouseLeave += (_, _) => { badge.BorderBrush = BrushBadgeBorder; ShowPadHint(bankBtn?.IsMouseOver == true ? BankHoverName(captured) : null); };
             content.Children.Add(badge);
 
             // 名前の入力欄（Ctrl+R・右クリックの「名前を変更」、v2.5.1〜）。Enter で確定・Esc で取り消し
@@ -531,7 +541,11 @@ public partial class MainWindow : Window
                 Focusable = false
             };
             btn.Style = CreateBankButtonStyle();
+            bankBtn = btn;
             btn.Click += (_, _) => RequestBankSwitch(captured);
+            // マウスを乗せている間は「BANK B」など（v2.5.12〜。MIDI モニターと同じ書き方）
+            btn.MouseEnter += (_, _) => { if (!badge.IsMouseOver) ShowPadHint(BankHoverName(captured)); };
+            btn.MouseLeave += (_, _) => ShowPadHint(null);
             btn.MouseRightButtonUp += (_, e) => BankRightClick(captured, e);
 
             // バンク D&D

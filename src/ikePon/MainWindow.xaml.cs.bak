@@ -225,6 +225,7 @@ public partial class MainWindow : Window
         WireWave();
         WireMeter();
         WireConfirmButtons();
+        TrackContextMenus();
 
         _playback.SetProject(_project);
         _engine.Start();
@@ -1341,6 +1342,9 @@ public partial class MainWindow : Window
 
         var key = KeyInterop.KeyFromVirtualKey((int)msg.wParam);
 
+        // メニュー（右クリック・メニューバー）の表示中の ESC はメニューを閉じるだけ（v2.5.11〜。もう一度押せば ALL CUT）
+        if (key == Key.Escape && CloseOpenMenus()) { handled = true; return; }
+
         // リピートキーは無視（押し続けて音量・再生位置を動かせるよう、カーソルキーだけは通す）
         int lParam = msg.lParam.ToInt32();
         if ((lParam & 0x40000000) != 0 && key is not (Key.Up or Key.Down or Key.Left or Key.Right)) return;
@@ -1358,6 +1362,34 @@ public partial class MainWindow : Window
         }
 
         if (HandleKeyDown(key)) handled = true;
+    }
+
+    // 開いている右クリックメニュー（v2.5.11〜。ESC で閉じるため）
+    private readonly HashSet<ContextMenu> _openContextMenus = [];
+
+    private void TrackContextMenus()
+    {
+        EventManager.RegisterClassHandler(typeof(ContextMenu), ContextMenu.OpenedEvent,
+            new RoutedEventHandler((s, _) => _openContextMenus.Add((ContextMenu)s)));
+        EventManager.RegisterClassHandler(typeof(ContextMenu), ContextMenu.ClosedEvent,
+            new RoutedEventHandler((s, _) => _openContextMenus.Remove((ContextMenu)s)));
+    }
+
+    /// <summary>右クリックメニュー・メニューバーが開いていれば閉じて true。</summary>
+    private bool CloseOpenMenus()
+    {
+        bool closed = false;
+        foreach (var cm in _openContextMenus.ToList())
+        {
+            if (cm.IsOpen) { cm.IsOpen = false; closed = true; }
+        }
+        _openContextMenus.Clear();
+        foreach (var mi in MainMenu.Items.OfType<MenuItem>().Where(mi => mi.IsSubmenuOpen))
+        {
+            mi.IsSubmenuOpen = false;
+            closed = true;
+        }
+        return closed;
     }
 
     // true を返した場合は e.Handled = true にする
@@ -1668,6 +1700,7 @@ public partial class MainWindow : Window
             }
         }
 
+        ikePon.UI.MenuCancel.Add(cm); // 一番下に「キャンセル」（v2.5.11〜）
         cm.Closed += (_, _) => Dispatcher.BeginInvoke(Keyboard.ClearFocus);
         cm.IsOpen = true;
         e.Handled = true;
@@ -4302,6 +4335,7 @@ public partial class MainWindow : Window
         delete.Click += (_, _) => RequestBankClear(bankIdx);
         cm.Items.Add(delete);
 
+        ikePon.UI.MenuCancel.Add(cm); // 一番下に「キャンセル」（v2.5.11〜）
         cm.IsOpen = true;
         e.Handled = true;
     }
