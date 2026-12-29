@@ -159,9 +159,9 @@
     <sys:String x:Key="Str_Hint_MemEmpty">{0} M{1}: click to store the current volume</sys:String>
     <sys:String x:Key="Str_Hint_MemSet">{0} M{1} ({2}): click to fade, right-click for menu (jump / re-store / delete)</sys:String>
     <sys:String x:Key="Str_Hint_Mute">{0} MU: click to toggle mute</sys:String>
-    <sys:String x:Key="Str_Hint_TalkToggle">TALK: click or M key to toggle, right-click for mode</sys:String>
-    <sys:String x:Key="Str_Hint_TalkMomentary">TALK: on while held (M key too), right-click for mode</sys:String>
-    <sys:String x:Key="Str_Talk_ModeToggleShort">Toggle</sys:String>
+    <sys:String x:Key="Str_Hint_TalkToggle">TALK: click or M key to toggle (mode: Tgl / Hold above)</sys:String>
+    <sys:String x:Key="Str_Hint_TalkMomentary">TALK: on while held (M key too; mode: Tgl / Hold above)</sys:String>
+    <sys:String x:Key="Str_Talk_ModeToggleShort">Tgl</sys:String>
     <sys:String x:Key="Str_Talk_ModeHoldShort">Hold</sys:String>
     <sys:String x:Key="Str_Hint_TalkMode">TALK mode: {0} (click to select)</sys:String>
     <sys:String x:Key="Str_Hint_OutMeter">Output meter (-48 to 0 dB): click to clear the red clip mark</sys:String>

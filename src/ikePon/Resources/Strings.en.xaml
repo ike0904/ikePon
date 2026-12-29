@@ -45,7 +45,7 @@
     <sys:String x:Key="Str_Dlg_Settings_MidiModeKeyboard">Keyboard</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_MidiModeKeyboardSimple">Keyboard (Simple)</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_MidiOctave">Octave Offset</sys:String>
-    <sys:String x:Key="Str_Midi_Pad">Pad {0}</sys:String>
+    <sys:String x:Key="Str_Midi_Pad">KEYPAD {0}</sys:String>
     <sys:String x:Key="Str_Midi_BankPrev">Bank Prev</sys:String>
     <sys:String x:Key="Str_Midi_BankNext">Bank Next</sys:String>
     <sys:String x:Key="Str_Midi_FootSwitch">TALK (foot switch {0})</sys:String>

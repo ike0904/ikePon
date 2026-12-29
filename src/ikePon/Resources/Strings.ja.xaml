@@ -45,7 +45,7 @@
     <sys:String x:Key="Str_Dlg_Settings_MidiModeKeyboard">キーボード</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_MidiModeKeyboardSimple">キーボード（シンプル）</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_MidiOctave">オクターブ補正</sys:String>
-    <sys:String x:Key="Str_Midi_Pad">パッド{0}</sys:String>
+    <sys:String x:Key="Str_Midi_Pad">KEYPAD {0}</sys:String>
     <sys:String x:Key="Str_Midi_BankPrev">バンク前</sys:String>
     <sys:String x:Key="Str_Midi_BankNext">バンク次</sys:String>
     <sys:String x:Key="Str_Midi_FootSwitch">TALK（フットスイッチ {0}）</sys:String>

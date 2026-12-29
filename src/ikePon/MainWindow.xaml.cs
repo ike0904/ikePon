@@ -450,7 +450,7 @@ public partial class MainWindow : Window
 
     private static readonly string[] BankNames = ["A", "B", "C", "D", "E", "F", "G", "H"];
 
-    // マウスを乗せたパッド・バンクの名前（v2.5.12〜。MIDI モニターの「パッド1」「BANK B」と同じ書き方）
+    // マウスを乗せたパッド・バンクの名前（v2.5.12〜。MIDI モニターの「KEYPAD 1」「BANK B」と同じ書き方）
     private static string PadHoverName(int padIdx)   => L.F("Str_Midi_Pad", padIdx + 1);
     private static string BankHoverName(int bankIdx) => $"BANK {BankNames[bankIdx]}";
 
