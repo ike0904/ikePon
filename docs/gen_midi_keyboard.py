@@ -51,8 +51,7 @@ def build_map():
     m[54] = ("ALL CUT", C_CUT, None)
     m[56] = ("ALL FADE", C_FADE, None)
     m[58] = ("PAUSE", C_PAUSE, None)
-    m[61] = ("FULL SCR", C_SCREEN, None)
-    m[63] = ("DISPLAY", C_SCREEN, None)
+    # 61, 63（C#4, D#4）の FULL SCR, DISPLAY は v2.6.0 で廃止
     m[66] = ("TALK", C_TALK, None)
     m[76] = ("TALK", C_TALK, None)
     mixer = [77, 79, 81, 83, 84, 86, 88, 89, 91, 93, 95, 96]

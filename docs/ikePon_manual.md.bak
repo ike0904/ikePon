@@ -1,12 +1,12 @@
 <div style="page-break-after: always; text-align: center; padding-top: 55mm;">
 <p style="font-size: 26pt; font-weight: bold; color: #1a1a2e; margin: 0 0 24px;">ikePon</p>
 <p style="font-size: 13pt; color: #333; margin: 0 0 16px;">ユーザーマニュアル / User Manual</p>
-<p style="font-size: 11pt; color: #888; margin: 0 0 32px;">v2.4.0</p>
+<p style="font-size: 11pt; color: #888; margin: 0 0 32px;">v2.5.0</p>
 <p style="font-size: 10pt; color: #555; margin: 0;">日本語マニュアルは次のページから始まります。</p>
 <p style="font-size: 10pt; color: #555; margin: 0;">English manual starts on the second half of this document.</p>
 </div>
 
-# ikePon v2.4 ユーザーマニュアル
+# ikePon v2.5 ユーザーマニュアル
 
 ---
 
@@ -49,6 +49,9 @@
 | BANK | 右上 | バンク A〜H の切り替えボタン |
 | MIXER | 右下 | TALK, MOV/BGM, SE, MASTER の 4 本フェーダー |
 
+**ウィンドウの最大化：** 最大化（□ ボタン、タイトルバーのダブルクリック）または `F11` で、モニター全体（タスクバーも隠れます）に表示します。画面の縦横比はそのままで、余った部分は黒になります。
+元に戻すには `F11` を押すか、メニューバーの「全画面を解除 (F11)」を選びます。
+
 <div style="page-break-before: always;"></div>
 
 ## 3. メニュー操作
@@ -70,6 +73,8 @@
 **最近使ったファイル：** 最近開いた・保存したプロジェクトを最大 10 件、新しい順に表示します。存在しないファイルを選ぶと、一覧から削除されます。
 
 **Language：** 表示言語（日本語, English）を選びます。日本語が読めない人も見つけられるよう、メニューの見出しは常に「Language」です。選ぶと再起動の確認が表示され、`Y` で再起動して切り替わります。
+
+**元に戻す：** 新規プロジェクト・プロジェクトを開く より前の状態まで戻るときは、インフォメーション欄に確認が表示されます。`Y` で戻す（タイトルのファイル名も前のプロジェクトのものに戻ります）、`N` でキャンセルです。
 
 **アプリの終了：** ウィンドウの × ボタン、または ファイル → 終了 で、インフォメーション欄に終了の確認が表示されます。`Y` で終了、`N` でキャンセルです。
 未保存の変更があるときは警告色で「保存せずに終了しますか？」と表示されます。確認中に `Ctrl+S` で保存すると、通常の確認に切り替わります。
@@ -230,6 +235,8 @@ ON なら再生中のタップで一時停止・再開、OFF なら停止しま�
 | 左右矢印 | 下端のプログレスバー | その位置から再生（5.3 参照） |
 | 上下矢印 | 音量表示、左下の現在時間 | 上下ドラッグ・ホイールで変更 |
 | 矢印 | 上部のバッジ、余白、キー表示 | バッジは設定の切り替え。それ以外は何も起きない |
+
+パッドにマウスを乗せて `↑` `↓` で音量、`←` `→` で再生位置も変えられます（12 章参照）。
 
 #### パッド枠のカラー状態
 
@@ -616,6 +623,7 @@ DISPLAY ON 中に、何らかのトラブルで映像もスタンバイ画像も
 | `0` | FULL SCR トグル |
 | `-` | DISPLAY トグル |
 | `L` | TALK（トークボタンモードに従う） |
+| `F11` | メイン画面の全画面トグル（2 章参照） |
 | `Y` | 各種確認で YES |
 | `N` | 各種確認で NO |
 
@@ -638,6 +646,18 @@ DISPLAY ON 中に、何らかのトラブルで映像もスタンバイ画像も
 | `Ctrl+C` | コピー |
 | `Ctrl+V` | ペースト（「挿入」「入れ替え」「上書き」「キャンセル」のメニュー） |
 | `Del` | 削除（バンクは確認あり） |
+
+### マウスを乗せたパッドの操作
+
+| キー | 動作 |
+|:--|:----------|
+| `↑` / `↓` | 音量を 1% 上げる・下げる（`Shift` を押しながらで 10%） |
+| `←` / `→` | 再生位置を 1 秒戻す・進める（`Shift` を押しながらで 10 秒。再生中・一時停止中のみ） |
+| `O` | 背景色を切り替える（`Shift+O` で逆順） |
+
+- 押し続けると続けて変わります（`↑` `↓` `←` `→`）
+- LOCK ON 中は音量と背景色は変えられません
+- パッドにマウスが乗っていないときに押すと、インフォメーション欄に警告が表示されます
 
 <div style="page-break-before: always;"></div>
 
@@ -800,6 +820,7 @@ MIDI キーボードの鍵盤に ikePon の機能を割り当てます。白鍵�
 
 | バージョン | 日付 | 内容 |
 |:---|:------|:--------------------|
+| v2.5.0 | 2026-12-27 | マウスを乗せたパッドの音量を `↑` `↓`（1%、`Shift` で 10%）、再生位置を `←` `→`（1 秒、`Shift` で 10 秒）で変えられるよう変更。<br>マウスを乗せたパッドの背景色を `O` キーで切り替えられるよう変更。<br>メイン画面の最大化（`F11` でも可）で、モニター全体に縦横比を保って表示するよう変更（余りは黒）。<br>前のプロジェクトの状態まで元に戻すときは、確認を表示するよう変更。<br>インフォメーション欄の YES / NO ボタンを廃止（`Y` / `N` キーで答える）。<br>音量を直接入力したあと、元に戻すが表示に反映されない不具合を修正。<br>その他軽微な修正（入力中にメニューなどを押したときの確定、確認の表記の統一など）。 |
 | v2.4.0 | 2026-12-26 | 「再生終了位置での挙動」に「次を再生」（➾）を追加（同じバンクの同じカテゴリの次のパッドへ進む）。<br>パッド・バンクの D&D で「挿入」「入れ替え」「上書き」を選べるよう変更。<br>パッド・バンクのカット・コピー・ペースト・削除に対応（右クリック, `Ctrl+X`, `Ctrl+C`, `Ctrl+V`, `Del`）。<br>フォルダをパッド・バンクにドロップすると、空いているパッドへ自動で配置。<br>再生中でもバンクを切り替えられるよう変更（再生は止まらない）。<br>フェードアウトを独立した設定（＞ バッジ）に、再生中タップを「停止」「一時停止」（‖ バッジ）に変更。<br>再生中に次のパッドを出したとき、即座に切り替えるよう変更（BGM のフェードアウト ON → フェードイン ON はクロスフェード）。<br>静止画の「再生終了位置」を表示時間として使えるよう変更。<br>LOCK OFF なら再生中もバッジを切り替えられるよう変更（LOCK ON 中はパッドの音量も変更不可）。<br>パッドの小ボタンにマウスを乗せると、メニューバー右端に説明を表示。<br>メニューに Language を追加。<br>音声出力でブザーのような音が鳴り続けることがある不具合を修正。<br>その他軽微な修正（読み込みの高速化、アイコン・色・マウスオーバー表示の調整、ダイアログのチェックボックス化など）。 |
 | v2.1.0 | 2026-12-21 | パッドごとのフェードイン（＜ バッジ）を追加。<br>動画を PIC にすると音無しで映像だけを流せ、BGM と同時に使えるよう変更（静止画も PIC）。<br>MOV と BGM を同時に鳴らさないよう変更。<br>MOV, PIC の動画で再生開始位置と再生終了位置を同じにして、そのフレームを静止画として表示できるよう変更。<br>スタンバイ画像のフェードインを ON/OFF できるよう変更（時間は全体設定のフェードイン時間）。<br>TALK 機能を追加（BGM・動画の声の帯域を下げて、MC を聞き取りやすくする）。<br>ミキサーを TALK, MOV/BGM, SE, MASTER の 4 本に変更。<br>MIDI にキーボードモード, オクターブ補正, CC 1, 7, 64（ピックアップ方式）, MIDI モニターを追加し、パッドモードのノート割り当てを変更。<br>ファイルメニューに「最近使ったファイル」を追加。<br>アプリ終了の確認を Y/N で表示し、未保存のときは警告色で表示するよう変更。<br>音声出力の安定性を向上。<br>その他軽微な修正・不具合の修正。 |
 | v1.7.0 | 2026-07-24 | 動画ウィンドウのサイズを変えたとき、16:9 を自動で保つよう変更。<br>連打防止時間の初期値を 500 ms から 100 ms に変更。<br>MOV の「最終フレームで停止」中に、右クリックのフェードアウト・カットアウト・一時停止／再開と ALL CUT が効くよう改善。<br>その他軽微な修正・安定性の向上。 |
@@ -810,7 +831,7 @@ MIDI キーボードの鍵盤に ikePon の機能を割り当てます。白鍵�
 
 <!-- EN_START -->
 
-# ikePon v2.4 User Manual
+# ikePon v2.5 User Manual
 
 ---
 
@@ -853,6 +874,9 @@ The screen is divided into **5 areas**:
 | BANK | Upper right | Bank A–H selection buttons |
 | MIXER | Lower right | TALK, MOV/BGM, SE, MASTER faders |
 
+**Maximizing the window:** Maximizing (the □ button or double-clicking the title bar) or pressing `F11` shows the app on the whole monitor (the taskbar is hidden too). The aspect ratio stays the same, and the extra area is black.
+To go back, press `F11` or choose "Exit full screen (F11)" in the menu bar.
+
 <div style="page-break-before: always;"></div>
 
 ## 3. Menu Operations
@@ -874,6 +898,8 @@ Project files (`.ikp`) store all pad file assignments, bank settings, and mixer 
 **Recent Files:** Shows up to 10 recently opened or saved projects, newest first. Selecting a file that no longer exists removes it from the list.
 
 **Language:** Selects the display language (日本語, English). So that people who cannot read Japanese can find it, the menu heading is always "Language". After selecting, a restart confirmation appears; press `Y` to restart and switch.
+
+**Undo:** When undoing would go back past New Project or opening a project, a confirmation appears in the information area. Press `Y` to go back (the file name in the title also returns to the previous project) or `N` to cancel.
 
 **Exiting the app:** Clicking the window's × button, or File → Exit, shows an exit confirmation in the information area. Press `Y` to exit or `N` to cancel.
 If there are unsaved changes, "Exit without saving?" is shown in the warning color. Pressing `Ctrl+S` during the confirmation saves the project and switches to the normal confirmation.
@@ -1034,6 +1060,8 @@ On a pad, the shape of the mouse cursor shows what a click will do.
 | Left-right arrow | Progress bar at the bottom | Play from that position (see 5.3) |
 | Up-down arrow | Volume display, current time at the bottom left | Change by dragging up/down or with the wheel |
 | Arrow | Top badges, margins, key label | Badges toggle settings; elsewhere nothing happens |
+
+You can also point the mouse at a pad and press `↑` `↓` to change its volume, or `←` `→` to change the playback position (see 12).
 
 #### Pad Border States
 
@@ -1420,6 +1448,7 @@ Pads that could not be re-linked are shown with a **red blinking border** and a 
 | `0` | Toggle FULL SCR |
 | `-` | Toggle DISPLAY |
 | `L` | TALK (follows the talk button mode) |
+| `F11` | Toggle full screen for the main window (see 2) |
 | `Y` | Confirm (YES) |
 | `N` | Cancel (NO) |
 
@@ -1442,6 +1471,18 @@ Pads that could not be re-linked are shown with a **red blinking border** and a 
 | `Ctrl+C` | Copy |
 | `Ctrl+V` | Paste (Insert, Swap, Overwrite, Cancel menu) |
 | `Del` | Delete (banks ask for confirmation) |
+
+### Pad Under the Mouse
+
+| Key | Action |
+|:--|:----------|
+| `↑` / `↓` | Raise / lower the volume by 1% (10% while holding `Shift`) |
+| `←` / `→` | Move the playback position back / forward by 1 second (10 seconds while holding `Shift`; only while playing or paused) |
+| `O` | Change the background color (`Shift+O` for reverse order) |
+
+- Holding a key keeps changing the value (`↑` `↓` `←` `→`)
+- With LOCK ON, the volume and background color cannot be changed
+- If no pad is under the mouse, a warning appears in the information area
 
 <div style="page-break-before: always;"></div>
 
@@ -1604,6 +1645,7 @@ The right end of the menu bar shows the incoming MIDI message and the function a
 
 | Version | Date | Notes |
 |:---|:------|:--------------------|
+| v2.5.0 | 2026-12-27 | Point the mouse at a pad and use `↑` `↓` to change its volume (1%, 10% with `Shift`) or `←` `→` to change the playback position (1 second, 10 seconds with `Shift`).<br>Point the mouse at a pad and press `O` to change its background color.<br>Maximizing the main window (or `F11`) now shows it on the whole monitor, keeping the aspect ratio (the extra area is black).<br>Undoing back to the state of the previous project now asks for confirmation.<br>Removed the YES / NO buttons in the information area (answer with the `Y` / `N` keys).<br>Fixed: after typing a volume directly, Undo was not reflected on the display.<br>Other minor fixes (confirming input when clicking the menu etc. while typing, consistent wording of confirmations, etc.). |
 | v2.4.0 | 2026-12-26 | Added "Play Next" (➾) to "At End Position" (moves on to the next pad of the same category in the bank).<br>Pad and bank D&D now let you choose Insert, Swap or Overwrite.<br>Added Cut, Copy, Paste and Delete for pads and banks (right-click, `Ctrl+X`, `Ctrl+C`, `Ctrl+V`, `Del`).<br>Dropping a folder onto a pad or bank places its files into the empty pads automatically.<br>Banks can now be switched during playback (playback does not stop).<br>Fade Out is now a separate setting (> badge), and Tap While Playing is now "stop" or "pause" (‖ badge).<br>Starting the next pad during playback now switches immediately (BGM with Fade Out ON → BGM with Fade In ON crossfades).<br>The End Position of a still image can now be used as its display time.<br>With LOCK OFF, badges can be changed during playback (with LOCK ON, pad volume cannot be changed either).<br>Pointing the mouse at a small pad button shows its description at the right end of the menu bar.<br>Added the Language menu.<br>Fixed: a buzzing sound could continue in audio output.<br>Other minor fixes (faster loading, adjusted icons, colors and mouse-over display, check boxes in dialogs, etc.). |
 | v2.1.0 | 2026-12-21 | Added per-pad Fade In (< badge).<br>Video set to PIC now plays picture only, without sound, and can be used together with BGM (still images are PIC too).<br>MOV and BGM no longer play at the same time.<br>For MOV and PIC video, the Start Position and End Position can be the same, showing that frame as a still image.<br>The standby image fade-in can now be turned ON/OFF (duration is the Fade In Duration in Settings).<br>Added TALK (lowers the vocal range of BGM/video so MCs are easier to hear).<br>Mixer is now TALK, MOV/BGM, SE, MASTER.<br>Added MIDI Keyboard modes, Octave Offset, CC 1, 7, 64 (pickup mode) and the MIDI monitor, and changed the Pad mode note assignments.<br>Added "Recent Files" to the File menu.<br>Exiting the app now asks Y/N, shown in the warning color when there are unsaved changes.<br>Improved audio output stability.<br>Other minor fixes and bug fixes. |
 | v1.7.0 | 2026-07-24 | The video window now keeps 16:9 automatically when resized.<br>Changed the default rapid-fire prevention time from 500 ms to 100 ms.<br>While a MOV is frozen on the last frame, right-click Fade Out, Cut Out, Pause/Resume and ALL CUT now work.<br>Other minor fixes and stability improvements. |

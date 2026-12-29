@@ -51,7 +51,7 @@ def bank_b():
         [(64 + i, ["BANK", "ABCD"[i]], C_BANK, WHITE) for i in range(4)],
         [(60 + i, ["BANK", "EFGH"[i]], C_BANK, WHITE) for i in range(4)],
         [(56, ["\u2014"], C_NONE, (150, 150, 150)), (57, ["—"], C_NONE, (150, 150, 150)),
-         (58, ["FULL", "SCR"], C_SCREEN, WHITE), (59, ["DISPLAY"], C_SCREEN, WHITE)],
+         (58, ["\u2014"], C_NONE, (150, 150, 150)), (59, ["\u2014"], C_NONE, (150, 150, 150))],  # FULL SCR, DISPLAY は v2.6.0 で廃止
         [(52, ["ALL", "CUT"], C_CUT, WHITE), (53, ["ALL", "FADE"], C_FADE, WHITE),
          (54, ["PAUSE"], C_PAUSE, WHITE), (55, ["TALK"], C_TALK, WHITE)],
     ]

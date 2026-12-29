@@ -50,7 +50,7 @@ PAD_TEXT = {
                   ("再生終了位置での挙動", "クリックで切り替え（下の表を参照）"),
                   ("表示名", "空欄ならファイル名"),
                   ("時間表示", "現在位置と長さ。ドラッグ・ホイールでシーク"),
-                  ("キーバッジ", "対応する PC キー"),
+                  ("キーバッジ", "対応する PC キー。クリックで背景色を切り替え"),
                   ("プログレスバー", "クリックした位置へシーク")],
         "font_b": FONT_JP_B, "font_r": FONT_JP_R,
     },
@@ -64,7 +64,7 @@ PAD_TEXT = {
                   ("At End Position", "Click to change (see the table below)"),
                   ("Display name", "File name if left blank"),
                   ("Time display", "Position and length. Drag or use the wheel to seek"),
-                  ("Key badge", "Matching PC key"),
+                  ("Key badge", "Matching PC key. Click to change the background color"),
                   ("Progress bar", "Click to seek to that position")],
         "font_b": FONT_UI_B, "font_r": F + "segoeui.ttf",
     },
@@ -120,9 +120,9 @@ def render_pad(lang):
     draw_center(d, *name_c, T["name"], font(T["font_b"], 26), (255, 255, 255))
     time_c = (px + 70 * S, py + ph - 38 * S)
     draw_center(d, *time_c, "1:12 / 9:08", font(FONT_MONO, 15), (255, 255, 255))
-    key = (px + pw - 40 * S, py + ph - 54 * S, px + pw - 14 * S, py + ph - 24 * S)
-    d.rounded_rectangle(key, radius=3 * S, fill=(30, 30, 30), outline=(170, 170, 170), width=S)
-    draw_center(d, (key[0] + key[2]) / 2, (key[1] + key[3]) / 2, "1", font(FONT_MONO, 17), (230, 230, 230))
+    key = (px + pw - 40 * S, py + ph - 50 * S, px + pw - 14 * S, py + ph - 24 * S)  # 正方形（v2.6.0〜 アプリのキー表示と同じ）
+    d.rounded_rectangle(key, radius=3 * S, fill=(68, 68, 68), outline=(106, 106, 106), width=S)
+    draw_center(d, (key[0] + key[2]) / 2, (key[1] + key[3]) / 2, "1", font(FONT_UI_B, 17), (240, 240, 240))
     bar_y0, bar_y1 = py + ph - 14 * S, py + ph - 4 * S
     d.rectangle([px + 4 * S, bar_y0, px + pw - 4 * S, bar_y1], fill=(15, 35, 15))
     d.rectangle([px + 4 * S, bar_y0, px + 4 * S + (pw - 8 * S) * 0.13, bar_y1], fill=(255, 210, 0))
@@ -175,7 +175,7 @@ ROWS = [
     (1.25, list("ZXCVBNM,./\\")),
 ]
 PAD_KEYS = {k: i + 1 for i, k in enumerate("1234QWERASDFZXCV")}
-BANK_KEYS = {"7": "A", "U": "B", "J": "C", "M": "D", "8": "E", "I": "F", "K": "G", ",": "H"}
+BANK_KEYS = {"U": "A", "I": "B", "O": "C", "P": "D", "J": "E", "K": "F", "L": "G", ";": "H"}  # v2.6.0〜
 
 C_PAD, C_PADTXT = (255, 236, 160), (90, 70, 0)
 C_BANK = (225, 135, 25)
