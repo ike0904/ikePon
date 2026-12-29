@@ -149,6 +149,22 @@
     <sys:String x:Key="Str_Info_WaveStartAfterEnd">開始位置は終了位置より 0.1 秒以上前にしてください</sys:String>
     <sys:String x:Key="Str_Info_WaveLoopAfterEnd">ループ開始位置は終了位置より前にしてください</sys:String>
     <sys:String x:Key="Str_Wave_Remain">残り</sys:String>
+    <!-- マウスを乗せたときの説明（v2.5.6〜） -->
+    <sys:String x:Key="Str_Hint_WaveLeft">波形：左へ半画面スクロール（波形にマウスを乗せて ← でも）</sys:String>
+    <sys:String x:Key="Str_Hint_WaveRight">波形：右へ半画面スクロール（波形にマウスを乗せて → でも）</sys:String>
+    <sys:String x:Key="Str_Hint_WaveZoomOut">波形：縮小（波形にマウスを乗せて ↓ でも）</sys:String>
+    <sys:String x:Key="Str_Hint_WaveZoomIn">波形：拡大（波形にマウスを乗せて ↑ でも）</sys:String>
+    <sys:String x:Key="Str_Hint_Fader">{0}の音量 {1}：ドラッグ・ホイール（Shift で 10 ずつ）・右クリックで M1〜M3 に登録</sys:String>
+    <sys:String x:Key="Str_Hint_FaderTalk">TALK の効き {0}（TALK 中に MOV/BGM の声の帯域を削る量）：ドラッグ・ホイール（Shift で 10 ずつ）</sys:String>
+    <sys:String x:Key="Str_Hint_MemEmpty">{0} M{1}：クリックで今の音量を登録</sys:String>
+    <sys:String x:Key="Str_Hint_MemSet">{0} M{1}（{2}）：クリックでフェード移動・右クリックでメニュー（即座に移動・再登録・削除）</sys:String>
+    <sys:String x:Key="Str_Hint_Mute">{0} MU：クリックでミュートの ON / OFF</sys:String>
+    <sys:String x:Key="Str_Hint_TalkToggle">TALK：クリックか M キーで ON / OFF・右クリックでモード</sys:String>
+    <sys:String x:Key="Str_Hint_TalkMomentary">TALK：押している間だけ ON（M キーも）・右クリックでモード</sys:String>
+    <sys:String x:Key="Str_Hint_OutMeter">出力メーター（-48〜0 dB）：クリックで音割れの赤い印を消す</sys:String>
+    <sys:String x:Key="Str_Hint_ConfirmYes">Y：はい（Y キーでも）</sys:String>
+    <sys:String x:Key="Str_Hint_ConfirmNo">N：いいえ（N キーでも）</sys:String>
+    <sys:String x:Key="Str_Hint_ConfirmIdle">Y / N：確認があるときだけ押せる</sys:String>
     <sys:String x:Key="Str_Hint_BgColor">背景色：{0}（{1}/{2}）</sys:String>
     <sys:String x:Key="Str_Hint_BgColorOther">背景色：{0}</sys:String>
     <sys:String x:Key="Str_Color_0">既定</sys:String>

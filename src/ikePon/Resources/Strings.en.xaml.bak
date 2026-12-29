@@ -149,6 +149,22 @@
     <sys:String x:Key="Str_Info_WaveStartAfterEnd">The start must be at least 0.1 s before the end</sys:String>
     <sys:String x:Key="Str_Info_WaveLoopAfterEnd">The loop start must be before the end</sys:String>
     <sys:String x:Key="Str_Wave_Remain">Left</sys:String>
+    <!-- マウスを乗せたときの説明（v2.5.6〜） -->
+    <sys:String x:Key="Str_Hint_WaveLeft">Waveform: scroll left half a screen (or ← over the waveform)</sys:String>
+    <sys:String x:Key="Str_Hint_WaveRight">Waveform: scroll right half a screen (or → over the waveform)</sys:String>
+    <sys:String x:Key="Str_Hint_WaveZoomOut">Waveform: zoom out (or ↓ over the waveform)</sys:String>
+    <sys:String x:Key="Str_Hint_WaveZoomIn">Waveform: zoom in (or ↑ over the waveform)</sys:String>
+    <sys:String x:Key="Str_Hint_Fader">{0} volume {1}: drag, wheel (Shift for 10), right-click to store to M1–M3</sys:String>
+    <sys:String x:Key="Str_Hint_FaderTalk">TALK depth {0} (how much the voice band of MOV/BGM is cut during TALK): drag, wheel (Shift for 10)</sys:String>
+    <sys:String x:Key="Str_Hint_MemEmpty">{0} M{1}: click to store the current volume</sys:String>
+    <sys:String x:Key="Str_Hint_MemSet">{0} M{1} ({2}): click to fade, right-click for menu (jump / re-store / delete)</sys:String>
+    <sys:String x:Key="Str_Hint_Mute">{0} MU: click to toggle mute</sys:String>
+    <sys:String x:Key="Str_Hint_TalkToggle">TALK: click or M key to toggle, right-click for mode</sys:String>
+    <sys:String x:Key="Str_Hint_TalkMomentary">TALK: on while held (M key too), right-click for mode</sys:String>
+    <sys:String x:Key="Str_Hint_OutMeter">Output meter (-48 to 0 dB): click to clear the red clip mark</sys:String>
+    <sys:String x:Key="Str_Hint_ConfirmYes">Y: Yes (Y key too)</sys:String>
+    <sys:String x:Key="Str_Hint_ConfirmNo">N: No (N key too)</sys:String>
+    <sys:String x:Key="Str_Hint_ConfirmIdle">Y / N: available only when asked</sys:String>
     <sys:String x:Key="Str_Hint_BgColor">Background color: {0} ({1}/{2})</sys:String>
     <sys:String x:Key="Str_Hint_BgColorOther">Background color: {0}</sys:String>
     <sys:String x:Key="Str_Color_0">Default</sys:String>

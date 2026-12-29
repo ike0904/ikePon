@@ -161,6 +161,9 @@
     <sys:String x:Key="Str_Hint_Mute">{0} MU: click to toggle mute</sys:String>
     <sys:String x:Key="Str_Hint_TalkToggle">TALK: click or M key to toggle, right-click for mode</sys:String>
     <sys:String x:Key="Str_Hint_TalkMomentary">TALK: on while held (M key too), right-click for mode</sys:String>
+    <sys:String x:Key="Str_Talk_ModeToggleShort">Toggle</sys:String>
+    <sys:String x:Key="Str_Talk_ModeHoldShort">Hold</sys:String>
+    <sys:String x:Key="Str_Hint_TalkMode">TALK mode: {0} (click to select)</sys:String>
     <sys:String x:Key="Str_Hint_OutMeter">Output meter (-48 to 0 dB): click to clear the red clip mark</sys:String>
     <sys:String x:Key="Str_Hint_ConfirmYes">Y: Yes (Y key too)</sys:String>
     <sys:String x:Key="Str_Hint_ConfirmNo">N: No (N key too)</sys:String>

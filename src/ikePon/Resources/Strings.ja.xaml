@@ -161,6 +161,9 @@
     <sys:String x:Key="Str_Hint_Mute">{0} MU：クリックでミュートの ON / OFF</sys:String>
     <sys:String x:Key="Str_Hint_TalkToggle">TALK：クリックか M キーで ON / OFF・右クリックでモード</sys:String>
     <sys:String x:Key="Str_Hint_TalkMomentary">TALK：押している間だけ ON（M キーも）・右クリックでモード</sys:String>
+    <sys:String x:Key="Str_Talk_ModeToggleShort">切替</sys:String>
+    <sys:String x:Key="Str_Talk_ModeHoldShort">押す間</sys:String>
+    <sys:String x:Key="Str_Hint_TalkMode">TALK のモード：{0}（クリックで選ぶ）</sys:String>
     <sys:String x:Key="Str_Hint_OutMeter">出力メーター（-48〜0 dB）：クリックで音割れの赤い印を消す</sys:String>
     <sys:String x:Key="Str_Hint_ConfirmYes">Y：はい（Y キーでも）</sys:String>
     <sys:String x:Key="Str_Hint_ConfirmNo">N：いいえ（N キーでも）</sys:String>
