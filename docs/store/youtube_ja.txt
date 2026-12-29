@@ -1,8 +1,11 @@
+■ 動画の URL
+https://youtu.be/_pyazXn3Kto（Studio: https://studio.youtube.com/video/_pyazXn3Kto/edit）
+
 ■ アップロードするファイル
 E:\Users\takashi\Desktop\ClaudeCode\ikePon\tmp\promo_video\ikepon_promo_ja.mp4（1:58・1920×1080。完成版）
 
 ■ タイトル（100 文字まで）
-ikePon（いけぽん）｜BGM・効果音・動画をキーひとつで出せる、イベント用ポン出しアプリ【Windows・無料】
+【無料】イベントのポン出しがキーひとつで！BGM・効果音・動画を出せるアプリ「ikePon」
 
 ■ 説明（概要欄）
 ------------------------------------------------------------
