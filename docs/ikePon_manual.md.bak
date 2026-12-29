@@ -1,12 +1,12 @@
 <div style="page-break-after: always; text-align: center; padding-top: 55mm;">
 <p style="font-size: 26pt; font-weight: bold; color: #1a1a2e; margin: 0 0 24px;">ikePon</p>
 <p style="font-size: 13pt; color: #333; margin: 0 0 16px;">ユーザーマニュアル / User Manual</p>
-<p style="font-size: 11pt; color: #888; margin: 0 0 32px;">v2.5.0</p>
+<p style="font-size: 11pt; color: #888; margin: 0 0 32px;">v2.6.0</p>
 <p style="font-size: 10pt; color: #555; margin: 0;">日本語マニュアルは次のページから始まります。</p>
 <p style="font-size: 10pt; color: #555; margin: 0;">English manual starts on the second half of this document.</p>
 </div>
 
-# ikePon v2.5 ユーザーマニュアル
+# ikePon v2.6 ユーザーマニュアル
 
 ---
 
@@ -37,17 +37,22 @@
 
 ## 2. 画面構成
 
-![メイン画面](pic/メイン画面.png)
+![メイン画面](pic/メイン画面.png){width=80%}
 
-画面は大きく **5 つのエリア** に分かれています。
+画面は大きく **6 つのエリア** に分かれています。画面の縦横比は 16:9 です。
 
 | エリア | 場所 | 内容 |
 |:---|:---|:---------|
-| メニューバー | 最上部 | ファイル操作・編集・設定・Language。右端に MIDI モニターとパッドの小ボタンの説明（4.5, 13.8 参照） |
-| グローバルエリア | メニュー直下 | ALL CUT, ALL FADE, PAUSE, LOCK, FULL SCR, DISPLAY の 6 ボタンとインフォメーション表示 |
-| KEYPAD | 左側 | 4×4 パッドボタン（1 バンクあたり 16 個） |
-| BANK | 右上 | バンク A〜H の切り替えボタン |
-| MIXER | 右下 | TALK, MOV/BGM, SE, MASTER の 4 本フェーダー |
+| メニューバー | 最上部 | ファイル操作・編集・Language と、LOCK, FULL SCR, DISPLAY の 3 ボタン（6.4〜6.6 参照）。右端に MIDI モニターとマウスを乗せた場所の説明（13.8 参照） |
+| グローバルエリア | 左上 | インフォメーション表示（右下に Y, N ボタン）と ALL CUT, ALL FADE, PAUSE の 3 ボタン |
+| BANK | 右上 | バンク A〜H の切り替えボタン（横 4 × 縦 2） |
+| KEYPAD | 左下 | 4×4 パッドボタン（1 バンクあたり 16 個） |
+| WAVE | 右中 | 最後に再生・右クリック・設定変更した BGM, MOV の波形（5.5 参照） |
+| MIXER | 右下 | TALK, MOV/BGM, SE, MASTER の 4 本フェーダーと出力メーター（OUT）（8 参照） |
+
+**インフォメーションの Y, N ボタン：** Y/N の確認が表示されているときだけ押せます（Y は赤、N は青）。`Y` `N` キーと同じ動作です。押した方の枠が一瞬黄色く光ります。
+
+**説明の表示：** ボタン・バッジ・フェーダーなどにマウスを乗せると、メニューバーの右端に説明が白で表示されます。パッドとバンクの上では「KEYPAD 1」「BANK B」のように番号が表示されます（MIDI モニターと同じ書き方なので、MIDI で押したのがどれか確かめられます）。MIDI を受信したときは、5 秒間 MIDI の表示（青）が優先されます。
 
 **ウィンドウの最大化：** 最大化（□ ボタン、タイトルバーのダブルクリック）または `F11` で、モニター全体（タスクバーも隠れます）に表示します。画面の縦横比はそのままで、余った部分は黒になります。
 元に戻すには `F11` を押すか、メニューバーの「全画面を解除 (F11)」を選びます。
@@ -67,8 +72,9 @@
 | 名前を付けて保存 | ファイル → 名前を付けて保存... | — |
 | 元に戻す | 編集 → 元に戻す | `Ctrl+Z` |
 | やり直し | 編集 → やり直し | `Ctrl+Y` |
-| 全体設定を開く | 設定 → 全体設定... | `Ctrl+E` |
+| 全体設定を開く | 編集 → 全体設定... | `Ctrl+E` |
 | 表示言語の切り替え | Language → 日本語, English | — |
+| 終了 | ファイル → 終了 | `Ctrl+Q` |
 
 **最近使ったファイル：** 最近開いた・保存したプロジェクトを最大 10 件、新しい順に表示します。存在しないファイルを選ぶと、一覧から削除されます。
 
@@ -76,8 +82,8 @@
 
 **元に戻す：** 新規プロジェクト・プロジェクトを開く より前の状態まで戻るときは、インフォメーション欄に確認が表示されます。`Y` で戻す（タイトルのファイル名も前のプロジェクトのものに戻ります）、`N` でキャンセルです。
 
-**アプリの終了：** ウィンドウの × ボタン、または ファイル → 終了 で、インフォメーション欄に終了の確認が表示されます。`Y` で終了、`N` でキャンセルです。
-未保存の変更があるときは警告色で「保存せずに終了しますか？」と表示されます。確認中に `Ctrl+S` で保存すると、通常の確認に切り替わります。
+**アプリの終了：** ウィンドウの × ボタン、ファイル → 終了、または `Ctrl+Q` で、インフォメーション欄に終了の確認が警告色で表示されます。`Y` で終了、`N` でキャンセルです。
+未保存の変更があるときは「保存せずに終了しますか？」と表示されます。確認中に `Ctrl+S` で保存すると、通常の確認に切り替わります。
 
 **ヒント：** `.ikp` ファイルをメインウィンドウにドラッグ＆ドロップして開くことができます。また、拡張子ikpを関連付けすることにより、`.ikp` ファイルのダブルクリックで ikePon が起動してプロジェクトを直接読み込めます。
 
@@ -181,6 +187,8 @@ MOV, PIC の動画で再生開始位置と再生終了位置を同じにする�
 
 どれも `Ctrl+Z` で元に戻せます。LOCK ON 時は無効です。
 
+**名前の変更：** パッドの右クリックメニューの「名前を変更」、またはマウスを乗せて `Ctrl+R` で、表示名の上に入力欄が出ます。`Enter` かほかの場所のクリックで確定、`Esc` で取り消しです。空欄にするとファイル名の表示に戻ります。ファイルが入っていないパッドは変更できません。バンクボタンも同じ操作で名前を変えられます。`Ctrl+Z` で元に戻せます。LOCK ON 時は無効です。
+
 ### 4.5 パッドボタンの見方
 
 ![パッドボタンの見方](pic/pad_anatomy.png){width=100%}
@@ -220,10 +228,12 @@ ON なら再生中のタップで一時停止・再開、OFF なら停止しま�
 - ‖, ＞, 再生終了位置での挙動は今の再生にも効きます。終わりの間際に ＞ を ON にした場合は、残りの時間でフェードアウトして再生終了位置でちょうど消えます
 - 再生中に ➾ にすると、今の再生が終わったら次のパッドへ進みます。➾ からほかにすると、次へは進みません
 
+右下の **キーバッジ** は対応する PC キーです。クリックすると背景色が次の色に、`Shift`+クリックで前の色に切り替わります（8 色。`Ctrl+Z` で元に戻せます。LOCK ON 時は無効）。
+
 #### マウスオーバーの表示
 
-押せる場所にマウスを乗せると、うっすら白い枠が付きます（カテゴリ, ‖, ＜, ＞, 再生終了位置での挙動のバッジ, 音量, 時間表示）。押せないとき（LOCK ON 中など）は付きません。
-マウスを乗せている間、メニューバーの右端に「フェードイン：OFF」のように今の設定が白で表示されます。MIDI を受信したときは、5 秒間 MIDI の表示（青）が優先されます。
+押せる場所にマウスを乗せると、うっすら白い枠が付きます（カテゴリ, ‖, ＜, ＞, 再生終了位置での挙動, キーのバッジ, 音量, 時間表示）。押せないとき（LOCK ON 中など）は付きません。
+マウスを乗せている間、メニューバーの右端に「フェードイン：OFF」「背景色：緑（3/8）」のように今の設定が白で表示されます。それ以外の場所では「KEYPAD 1」のようにパッドの番号が表示されます。
 
 #### マウスカーソルの形
 
@@ -255,10 +265,12 @@ ON なら再生中のタップで一時停止・再開、OFF なら停止しま�
 | メニュー項目 | 動作 |
 |:---|:---------|
 | 詳細設定... | パッド詳細設定ダイアログを開く |
+| 名前を変更（`Ctrl+R`） | 表示名をその場で変更（4.4 参照） |
 | カット（`Ctrl+X`） | パッドをカット（ペーストすると移動。4.4 参照） |
 | コピー（`Ctrl+C`） | パッドの全設定をコピー |
 | ペースト（`Ctrl+V`） | 右に出る「挿入」「入れ替え」「上書き」から選んで貼り付け（4.4 参照） |
 | 削除（`Del`） | パッドの設定を初期化 |
+| キャンセル | 何もせずに閉じる |
 
 **再生中のパッド、および MOV の「最終フレームで停止」中のパッド：**
 
@@ -267,6 +279,9 @@ ON なら再生中のタップで一時停止・再開、OFF なら停止しま�
 | フェードアウト | フェードアウトして停止（MOV 一時停止中・最終フレーム停止中は映像のみフェード） |
 | カットアウト | 即座に停止 |
 | 一時停止／再開 | 一時停止・再開（SE カテゴリは無効）。最終フレーム停止中に選択するとフリーズを解除してアイドルに戻します（再生はパッドをタップ） |
+| キャンセル | 何もせずに閉じる |
+
+右クリックメニューを開いている間に `ESC` を押すと、メニューを閉じるだけです（ALL CUT にはなりません。もう一度押すと ALL CUT）。
 
 <div style="page-break-before: always;"></div>
 
@@ -321,11 +336,45 @@ ON なら再生中のタップで一時停止・再開、OFF なら停止しま�
 
 <div style="page-break-before: always;"></div>
 
+### 5.5 波形（WAVE）
+
+最後に再生した・右クリックした・設定を変えた **BGM, MOV のパッド** の波形を表示します（PIC, SE のパッドでは切り替わりません。起動直後・プロジェクトを開いた直後は空です）。見出しにはカテゴリと表示名、表示していないバンクのパッドなら「[A]」などのバンク名が付きます。
+
+- **再生中：** 再生位置に白い線、右上に「残り」の時間が表示されます。線が右端まで来ると、次の画面へ送ります
+- **シーク：** 再生中に波形をクリックすると、その位置へ移動します
+
+| 操作 | 動作 |
+|:---|:---------|
+| ホイール | 拡大・縮小（マウスの位置を中心に） |
+| 上下ドラッグ | 拡大・縮小 |
+| 左右ドラッグ | スクロール |
+| マウスを乗せて `↑` `↓` | 拡大・縮小（`Shift` で大きく） |
+| マウスを乗せて `←` `→` | スクロール（`Shift` で大きく） |
+| ◀ ▶ ボタン | 半画面ずつスクロール |
+| −, ＋ ボタン | 縮小・拡大 |
+
+**開始位置・終了位置・ループ再生開始位置：** 波形の上に線で表示されます。
+
+| 線 | 意味 |
+|:---|:---------|
+| 黄色の線（上に ◤） | 再生開始位置 |
+| 黄色の線（上に ◥） | 再生終了位置 |
+| 赤い線（下に ↪） | ループ再生開始位置（「再生終了位置での挙動」がループのときだけ） |
+
+- 一度も再生されない部分は暗く表示されます（ループ再生開始位置が開始位置より前のときは、その間を半分の暗さで表示）
+- **右クリック** で、その位置を開始位置・終了位置・ループ再生開始位置にできます
+- **線をドラッグ** して動かすこともできます
+- 変更は次に再生するときから効きます（パッド詳細設定と同じ）。`Ctrl+Z` で元に戻せます。LOCK ON 時は変更できません
+
+<div style="page-break-before: always;"></div>
+
 ## 6. グローバル操作
 
 ### 6.1 ALL CUT（赤ボタン / `ESC`）
 
 全パッドを即座に一括停止します。ボーダーが黄色にフラッシュし、動画も同時に停止します。MOV の「最終フレームで停止」状態も解除されます。
+
+右クリックメニュー・メニューバーを開いている間の `ESC` は、メニューを閉じるだけです。もう一度押すと ALL CUT になります。
 
 ### 6.2 ALL FADE（青ボタン / `Space`）
 
@@ -339,14 +388,18 @@ ON なら再生中のタップで一時停止・再開、OFF なら停止しま�
 - もう一度押すと全パッドを再開（PAUSEボタンのボーダーが緑に戻る）
 - 一時停止中に該当パッドの再生が終了した場合、PAUSE 状態は自動解除されます
 
-### 6.4 LOCK（暗赤ボタン / `9` キー）
+LOCK, FULL SCR, DISPLAY は、メニューバーの行（Language の右）にあります。
 
-操作ロックをトグルします。ON 時はボーダーが黄色に変わります。
+### 6.4 LOCK（暗赤ボタン / `8` キー）
+
+操作ロックをトグルします。ON 時はボーダーが黄色、背景が明るい赤に変わります。
 
 **LOCK ON 時に制限される操作：**
 
 - パッドのカテゴリ変更・D&D・ファイルやフォルダの D&D 割り当て
 - パッドの ‖, ＜, ＞, 再生終了位置での挙動のバッジの切り替え・パッドの音量（時間表示は操作できます）
+- パッド・バンクの背景色（キーバッジのクリック）・名前の変更
+- 波形の開始位置・終了位置・ループ再生開始位置の変更
 - アイドル状態のパッドの右クリックメニュー（再生中・最終フレーム停止中は右クリック可）
 - カット・コピー・ペースト・削除（`Ctrl+X`, `Ctrl+C`, `Ctrl+V`, `Del`）
 - バンクの D&D・右クリックメニュー
@@ -354,11 +407,11 @@ ON なら再生中のタップで一時停止・再開、OFF なら停止しま�
 
 ミキサー部（フェーダー・MU・メモリ）は LOCK ON 中も操作できます。
 
-### 6.5 FULL SCR（暗緑ボタン / `0` キー）
+### 6.5 FULL SCR（暗緑ボタン / `9` キー）
 
 動画ウィンドウの全画面/ウィンドウモードをトグルします。操作後 1 秒間グレーアウトし、連打を防止します。LOCK ON 時は無効です。
 
-### 6.6 DISPLAY（暗緑ボタン / `-` キー）
+### 6.6 DISPLAY（暗緑ボタン / `0` キー）
 
 動画ウィンドウを表示・非表示でトグルします。操作後 1 秒間グレーアウトし、連打を防止します。LOCK ON 時は無効です。
 
@@ -370,7 +423,7 @@ ON なら再生中のタップで一時停止・再開、OFF なら停止しま�
 
 ### 7.1 バンクの構成
 
-8 つのバンク（A〜H）がそれぞれ 16 個のパッドを持ちます。バンクキーのレイアウトは以下のとおりです（画面のバンクボタンと同じ 2 列 × 4 段の並び。H はカンマキー）。
+8 つのバンク（A〜H）がそれぞれ 16 個のパッドを持ちます。バンクキーのレイアウトは以下のとおりです（画面のバンクボタンと同じ 横 4 × 縦 2 の並び。H は `;` キー）。
 
 ![バンクキー](pic/pc_keys_bank.png){width=80%}
 
@@ -380,6 +433,8 @@ ON なら再生中のタップで一時停止・再開、OFF なら停止しま�
 |:---|:---------|
 | 黄色の太枠 | 表示中のバンク |
 | 薄い黄色 | 表示していないバンクで再生中（一時停止中・フェードアウト中・静止画表示中・最終フレーム停止中も含む） |
+
+バンクボタンの右のキーバッジをクリックすると、パッドと同じく背景色が切り替わります（`Shift`+クリックで逆順）。名前は右クリックの「名前を変更」か `Ctrl+R` で、その場で変えられます（4.4 参照）。
 
 ### 7.2 バンクの切り替え
 
@@ -415,10 +470,12 @@ ON なら再生中のタップで一時停止・再開、OFF なら停止しま�
 | メニュー項目 | 動作 |
 |:---|:---------|
 | 詳細設定... | バンク詳細設定ダイアログを開く |
+| 名前を変更（`Ctrl+R`） | バンク名をその場で変更 |
 | カット（`Ctrl+X`） | バンクをカット（ペーストすると移動） |
 | コピー（`Ctrl+C`） | バンク詳細設定およびバンク内 16 パッドの全設定をコピー |
 | ペースト（`Ctrl+V`） | 右に出る「挿入」「入れ替え」「上書き」から選んで貼り付け |
 | 削除（`Del`） | バンク詳細設定およびバンク内の全パッドを初期化（確認あり） |
+| キャンセル | 何もせずに閉じる |
 
 <div style="page-break-before: always;"></div>
 
@@ -455,7 +512,7 @@ ON なら再生中のタップで一時停止・再開、OFF なら停止しま�
 
 ## 8. ミキサー（MIXER）の使い方
 
-4 本の縦フェーダーで各カテゴリの音量などを調整します。
+4 本の縦フェーダーで各カテゴリの音量などを調整します。右端は出力メーター（OUT）です（8.5 参照）。フェーダー・ボタンにマウスを乗せると、メニューバーの右端に説明が表示されます。
 
 | フェーダー | カテゴリ | ラベル色 |
 |:---|:---------|:------|
@@ -496,19 +553,27 @@ MC やアナウンスの最中に、BGM・動画の音から **声の帯域（�
 
 | 操作 | 動作 |
 |:---|:---------|
-| TALK ボタン<br>（クリック、`L` キー） | TALK の ON / OFF（ON 中はボタンの枠が黄色） |
+| ON/OFF ボタン<br>（クリック、`M` キー） | TALK の ON / OFF（ON 中はボタンの枠が黄色） |
 | TALK フェーダー | ON 中にどれだけ下げるかを設定（0〜127。127 で約 -15 dB） |
-| TALK ボタンを右クリック | トークボタンモードを選択（下表） |
+| 切替, 押す間 ボタン | トークボタンモードを選択（下表。選んでいる方の枠が黄色） |
 
 | トークボタンモード | 動作 |
 |:---|:---------|
-| 押すたびにON/OFF切り替え（初期値） | ボタン・`L` キー・フットスイッチを押すたびに ON / OFF が切り替わる |
-| 押している間だけON | ボタン（マウス）・`L` キー・フットスイッチのどれかを押している間だけ ON。離すと元の状態に戻る |
+| 切替（初期値） | ボタン・`M` キー・フットスイッチを押すたびに ON / OFF が切り替わる |
+| 押す間 | ボタン（マウス）・`M` キー・フットスイッチのどれかを押している間だけ ON。離すと元の状態に戻る |
 
 - SE には効きません（MOV/BGM のみ）
 - ON / OFF やフェーダー操作による変化はなめらかに行われるため、ノイズは出ません
 - プロジェクトにはフェーダー位置のみ保存されます（ON / OFF 状態は保存されません）
 - v1.7 以前のプロジェクトを開くと、旧 BGM フェーダーの値が MOV/BGM に使われ、TALK は 0 になります
+
+### 8.5 OUT（出力メーター）
+
+最終出力（MASTER・ミュート・TALK を通したあと）の L, R の音量を表示します（-48〜0 dB）。
+
+- 一番大きかった所に細い線が 1.5 秒残ります
+- 0 dB に届くと上端に赤い印が点きます（音割れの目安）。メーターをクリックすると消えます
+- PA セパレートモードのときは、下の表示が「BGM」「SE」になります（L = BGM, MOV、R = SE）
 
 <div style="page-break-before: always;"></div>
 
@@ -607,22 +672,20 @@ DISPLAY ON 中に、何らかのトラブルで映像もスタンバイ画像も
 
 | キー | バンク |
 |:---|:---------|
-| `7` / `8` | A / E |
-| `U` / `I` | B / F |
-| `J` / `K` | C / G |
-| `M` / `,` | D / H |
+| `U` `I` `O` `P` | A〜D |
+| `J` `K` `L` `;` | E〜H |
 
 ### アクションキー
 
 | キー | 動作 |
 |:---|:---|
-| `ESC` | ALL CUT（全パッドを即座に停止） |
+| `ESC` | ALL CUT（全パッドを即座に停止）。メニュー表示中はメニューを閉じるだけ |
 | `Space` | ALL FADE（全パッドをフェードアウト） |
 | `Enter` | PAUSE ALL（MOV, PIC（動画）, BGM を一時停止・再開） |
-| `9` | LOCK トグル |
-| `0` | FULL SCR トグル |
-| `-` | DISPLAY トグル |
-| `L` | TALK（トークボタンモードに従う） |
+| `8` | LOCK トグル |
+| `9` | FULL SCR トグル |
+| `0` | DISPLAY トグル |
+| `M` | TALK（トークボタンモードに従う） |
 | `F11` | メイン画面の全画面トグル（2 章参照） |
 | `Y` | 各種確認で YES |
 | `N` | 各種確認で NO |
@@ -637,6 +700,7 @@ DISPLAY ON 中に、何らかのトラブルで映像もスタンバイ画像も
 | `Ctrl+Z` | 元に戻す |
 | `Ctrl+Y` | やり直し |
 | `Ctrl+E` | 全体設定ダイアログを開く |
+| `Ctrl+Q` | 終了 |
 
 ### 編集ショートカット（マウスを乗せたパッド・バンク）
 
@@ -646,6 +710,7 @@ DISPLAY ON 中に、何らかのトラブルで映像もスタンバイ画像も
 | `Ctrl+C` | コピー |
 | `Ctrl+V` | ペースト（「挿入」「入れ替え」「上書き」「キャンセル」のメニュー） |
 | `Del` | 削除（バンクは確認あり） |
+| `Ctrl+R` | 名前を変更 |
 
 ### マウスを乗せたパッドの操作
 
@@ -653,10 +718,10 @@ DISPLAY ON 中に、何らかのトラブルで映像もスタンバイ画像も
 |:--|:----------|
 | `↑` / `↓` | 音量を 1% 上げる・下げる（`Shift` を押しながらで 10%） |
 | `←` / `→` | 再生位置を 1 秒戻す・進める（`Shift` を押しながらで 10 秒。再生中・一時停止中のみ） |
-| `O` | 背景色を切り替える（`Shift+O` で逆順） |
 
-- 押し続けると続けて変わります（`↑` `↓` `←` `→`）
-- LOCK ON 中は音量と背景色は変えられません
+- 押し続けると続けて変わります
+- 波形にマウスを乗せているときは、波形の拡大・縮小（`↑` `↓`）とスクロール（`←` `→`）になります（5.5 参照）
+- LOCK ON 中は音量は変えられません
 - パッドにマウスが乗っていないときに押すと、インフォメーション欄に警告が表示されます
 
 <div style="page-break-before: always;"></div>
@@ -720,11 +785,9 @@ MIDIコントローラーの 4×4 グリッドが、ikePon の 16 パッドに 1
 | ALL FADE（53） | 全パッドをフェードアウトで停止 |
 | PAUSE（54） | MOV, PIC（動画）, BGM を一時停止・再開 |
 | TALK（55） | TALK の ON / OFF |
-| FULL SCR（58） | 動画ウィンドウの全画面トグル |
-| DISPLAY（59） | 動画ウィンドウの表示／非表示トグル |
 | BANK A〜H（64〜67, 60〜63） | バンクを切り替え |
 
-LOCK は MIDI からは操作できません（本番前に PC で設定するボタンのため。押し間違いでロックが切り替わる事故を防ぎます）。
+56〜59 は割り当てなしです。LOCK, FULL SCR, DISPLAY は MIDI からは操作できません（本番前に PC で設定するボタンのため。押し間違いで切り替わる事故を防ぎます）。
 
 #### PAD BANK C：ミキサー操作（ノート 68〜83）
 
@@ -768,7 +831,7 @@ MIDI キーボードの鍵盤に ikePon の機能を割り当てます。白鍵�
 ![MIDIキーボード 25鍵](pic/midi_kb25.png)
 
 - 白鍵 = パッド 1〜15。パッド 16 は A#4（黒鍵）
-- 黒鍵 = バンク前・次（PREV BANK, NEXT BANK）、ALL CUT, ALL FADE, PAUSE、FULL SCR, DISPLAY、TALK
+- 黒鍵 = バンク前・次（PREV BANK, NEXT BANK）、ALL CUT, ALL FADE, PAUSE、TALK
 - バンクの直接指定、ミキサーのメモリ・MU は 25 鍵の範囲外です。バンクは前・次で切り替え可能です（8 の次は 1、1 の前は 8）
 
 #### 49 鍵（C3〜C7）
@@ -781,7 +844,7 @@ MIDI キーボードの鍵盤に ikePon の機能を割り当てます。白鍵�
 
 #### オクターブ補正
 
-鍵盤によって、同じ位置の鍵でも送られる音の高さ（オクターブ）が違います。**下の表の「パッド 1 にする鍵」を押して、メニューバー右端の MIDI モニターに `→ パッド1` と表示されるように**、設定ダイアログの「オクターブ補正」を合わせてください。
+鍵盤によって、同じ位置の鍵でも送られる音の高さ（オクターブ）が違います。**下の表の「パッド 1 にする鍵」を押して、メニューバー右端の MIDI モニターに `→ KEYPAD 1` と表示されるように**、設定ダイアログの「オクターブ補正」を合わせてください。
 
 | 鍵盤の例 | パッド 1 にする鍵 | オクターブ補正 |
 |:---|:-------|:---|
@@ -801,18 +864,18 @@ MIDI キーボードの鍵盤に ikePon の機能を割り当てます。白鍵�
 
 49 鍵の場合も、反応するのは上の図と同じ鍵（と D5 = パッド 16）だけです。
 
-不慣れなオペレーターが操作する場合など、思わぬ操作（バンクが変わる、ミュートされる、映像が全画面になる など）を避けたいときに使ってください。
+不慣れなオペレーターが操作する場合など、思わぬ操作（バンクが変わる、ミュートされる など）を避けたいときに使ってください。
 
 ---
 
 ### 13.8 MIDI モニター
 
-メニューバーの右端に、受信した MIDI 信号と、それに割り当てられた機能を表示します（例：`MIDI C3 (48) → パッド1`、`MIDI CC7 = 100 → MASTER`）。
+メニューバーの右端に、受信した MIDI 信号と、それに割り当てられた機能を表示します（例：`MIDI C3 (48) → KEYPAD 1`、`MIDI CC7 = 100 → MASTER`）。
 
 - 割り当てのない鍵盤・CC は `→ 割り当てなし` と表示されます
-- オクターブ補正中は `MIDI C2 (36) +1oct → パッド1` のように補正値も表示されます
+- オクターブ補正中は `MIDI C2 (36) +1oct → KEYPAD 1` のように補正値も表示されます
 - 最後の受信から 5 秒で消えます
-- MIDI の表示は青、パッドの小ボタンの説明（4.5 参照）は白で表示されます。MIDI を受信してから 5 秒間は MIDI の表示が優先されます
+- MIDI の表示は青、マウスを乗せた場所の説明（2 参照）は白で表示されます。MIDI を受信してから 5 秒間は MIDI の表示が優先されます
 
 <div style="page-break-before: always;"></div>
 
@@ -820,7 +883,7 @@ MIDI キーボードの鍵盤に ikePon の機能を割り当てます。白鍵�
 
 | バージョン | 日付 | 内容 |
 |:---|:------|:--------------------|
-| v2.5.0 | 2026-12-27 | マウスを乗せたパッドの音量を `↑` `↓`（1%、`Shift` で 10%）、再生位置を `←` `→`（1 秒、`Shift` で 10 秒）で変えられるよう変更。<br>マウスを乗せたパッドの背景色を `O` キーで切り替えられるよう変更。<br>メイン画面の最大化（`F11` でも可）で、モニター全体に縦横比を保って表示するよう変更（余りは黒）。<br>前のプロジェクトの状態まで元に戻すときは、確認を表示するよう変更。<br>インフォメーション欄の YES / NO ボタンを廃止（`Y` / `N` キーで答える）。<br>音量を直接入力したあと、元に戻すが表示に反映されない不具合を修正。<br>その他軽微な修正（入力中にメニューなどを押したときの確定、確認の表記の統一など）。 |
+| v2.6.0 | 2026-12-29 | 画面を 16:9 にして配置を変更（LOCK, FULL SCR, DISPLAY はメニューバーの行へ、バンクは横 4 × 縦 2）。<br>波形（WAVE）を追加（再生位置・残り時間の表示、クリックでシーク、拡大・縮小・スクロール）。<br>波形の上で再生開始位置・再生終了位置・ループ再生開始位置を表示し、右クリック・ドラッグで変えられるよう変更。<br>出力メーター（OUT）を追加。<br>キーの割り当てを変更（バンク `U` `I` `O` `P` / `J` `K` `L` `;`、LOCK `8`、FULL SCR `9`、DISPLAY `0`、TALK `M`）。<br>マウスを乗せたパッドの音量を `↑` `↓`、再生位置を `←` `→` で変えられるよう変更。<br>パッド・バンクの名前をその場で変えられるよう変更（`Ctrl+R`、右クリックの「名前を変更」）。<br>キーバッジのクリックで背景色を切り替えられるよう変更（`Shift`+クリックで逆順）。<br>TALK にトークボタンモードの「切替」「押す間」ボタンを追加。<br>インフォメーション欄に Y, N ボタンを追加（確認があるときだけ押せる）。<br>右クリックメニューに「キャンセル」を追加し、メニュー表示中の `ESC` はメニューを閉じるだけに変更。<br>MIDI の FULL SCR, DISPLAY（ノート 58, 59、キーボードモードの C#4, D#4）を廃止。<br>その他軽微な修正（メイン画面の最大化でモニター全体に表示、マウスを乗せた場所の説明、前のプロジェクトへ戻すときの確認、`Ctrl+Q` で終了、音量を直接入力したあとの元に戻すの不具合修正など）。 |
 | v2.4.0 | 2026-12-26 | 「再生終了位置での挙動」に「次を再生」（➾）を追加（同じバンクの同じカテゴリの次のパッドへ進む）。<br>パッド・バンクの D&D で「挿入」「入れ替え」「上書き」を選べるよう変更。<br>パッド・バンクのカット・コピー・ペースト・削除に対応（右クリック, `Ctrl+X`, `Ctrl+C`, `Ctrl+V`, `Del`）。<br>フォルダをパッド・バンクにドロップすると、空いているパッドへ自動で配置。<br>再生中でもバンクを切り替えられるよう変更（再生は止まらない）。<br>フェードアウトを独立した設定（＞ バッジ）に、再生中タップを「停止」「一時停止」（‖ バッジ）に変更。<br>再生中に次のパッドを出したとき、即座に切り替えるよう変更（BGM のフェードアウト ON → フェードイン ON はクロスフェード）。<br>静止画の「再生終了位置」を表示時間として使えるよう変更。<br>LOCK OFF なら再生中もバッジを切り替えられるよう変更（LOCK ON 中はパッドの音量も変更不可）。<br>パッドの小ボタンにマウスを乗せると、メニューバー右端に説明を表示。<br>メニューに Language を追加。<br>音声出力でブザーのような音が鳴り続けることがある不具合を修正。<br>その他軽微な修正（読み込みの高速化、アイコン・色・マウスオーバー表示の調整、ダイアログのチェックボックス化など）。 |
 | v2.1.0 | 2026-12-21 | パッドごとのフェードイン（＜ バッジ）を追加。<br>動画を PIC にすると音無しで映像だけを流せ、BGM と同時に使えるよう変更（静止画も PIC）。<br>MOV と BGM を同時に鳴らさないよう変更。<br>MOV, PIC の動画で再生開始位置と再生終了位置を同じにして、そのフレームを静止画として表示できるよう変更。<br>スタンバイ画像のフェードインを ON/OFF できるよう変更（時間は全体設定のフェードイン時間）。<br>TALK 機能を追加（BGM・動画の声の帯域を下げて、MC を聞き取りやすくする）。<br>ミキサーを TALK, MOV/BGM, SE, MASTER の 4 本に変更。<br>MIDI にキーボードモード, オクターブ補正, CC 1, 7, 64（ピックアップ方式）, MIDI モニターを追加し、パッドモードのノート割り当てを変更。<br>ファイルメニューに「最近使ったファイル」を追加。<br>アプリ終了の確認を Y/N で表示し、未保存のときは警告色で表示するよう変更。<br>音声出力の安定性を向上。<br>その他軽微な修正・不具合の修正。 |
 | v1.7.0 | 2026-07-24 | 動画ウィンドウのサイズを変えたとき、16:9 を自動で保つよう変更。<br>連打防止時間の初期値を 500 ms から 100 ms に変更。<br>MOV の「最終フレームで停止」中に、右クリックのフェードアウト・カットアウト・一時停止／再開と ALL CUT が効くよう改善。<br>その他軽微な修正・安定性の向上。 |
@@ -831,7 +894,7 @@ MIDI キーボードの鍵盤に ikePon の機能を割り当てます。白鍵�
 
 <!-- EN_START -->
 
-# ikePon v2.5 User Manual
+# ikePon v2.6 User Manual
 
 ---
 
@@ -862,17 +925,22 @@ MIDI キーボードの鍵盤に ikePon の機能を割り当てます。白鍵�
 
 ## 2. Screen Layout
 
-![Main Screen](pic/メイン画面.png)
+![Main Screen](pic/メイン画面.png){width=64%}
 
-The screen is divided into **5 areas**:
+The screen is divided into **6 areas**. The aspect ratio is 16:9.
 
 | Area | Location | Content |
 |:---|:---|:---------|
-| Menu Bar | Top | File, Edit, Settings, Language menus. MIDI monitor and pad button descriptions at the right end (see 4.5, 13.8) |
-| Global Area | Below menu | ALL CUT, ALL FADE, PAUSE, LOCK, FULL SCR, DISPLAY buttons + information display |
-| KEYPAD | Left | 4×4 pad buttons (16 pads per bank) |
-| BANK | Upper right | Bank A–H selection buttons |
-| MIXER | Lower right | TALK, MOV/BGM, SE, MASTER faders |
+| Menu Bar | Top | File, Edit, Language menus and the LOCK, FULL SCR, DISPLAY buttons (see 6.4–6.6). MIDI monitor and descriptions of what the mouse is over at the right end (see 13.8) |
+| Global Area | Upper left | Information display (Y, N buttons at the bottom right) + ALL CUT, ALL FADE, PAUSE buttons |
+| BANK | Upper right | Bank A–H selection buttons (4 across × 2 rows) |
+| KEYPAD | Lower left | 4×4 pad buttons (16 pads per bank) |
+| WAVE | Middle right | Waveform of the BGM or MOV pad last played, right-clicked or changed (see 5.5) |
+| MIXER | Lower right | TALK, MOV/BGM, SE, MASTER faders and the output meter (OUT) (see 8) |
+
+**Y, N buttons in the information area:** Available only while a Y/N confirmation is shown (Y is red, N is blue). They work the same as the `Y` `N` keys. The border of the button you pressed flashes yellow.
+
+**Descriptions:** When the mouse is over a button, badge, fader, etc., a description is shown in white at the right end of the menu bar. Over pads and banks, the number is shown, e.g. "KEYPAD 1", "BANK B" (written the same way as the MIDI monitor, so you can check which one a MIDI message triggered). When a MIDI message arrives, the MIDI display (blue) takes priority for 5 seconds.
 
 **Maximizing the window:** Maximizing (the □ button or double-clicking the title bar) or pressing `F11` shows the app on the whole monitor (the taskbar is hidden too). The aspect ratio stays the same, and the extra area is black.
 To go back, press `F11` or choose "Exit full screen (F11)" in the menu bar.
@@ -892,8 +960,9 @@ Project files (`.ikp`) store all pad file assignments, bank settings, and mixer 
 | Save As | File → Save As... | — |
 | Undo | Edit → Undo | `Ctrl+Z` |
 | Redo | Edit → Redo | `Ctrl+Y` |
-| Open Settings | Settings → Settings... | `Ctrl+E` |
+| Open Settings | Edit → Settings... | `Ctrl+E` |
 | Display language | Language → 日本語, English | — |
+| Exit | File → Exit | `Ctrl+Q` |
 
 **Recent Files:** Shows up to 10 recently opened or saved projects, newest first. Selecting a file that no longer exists removes it from the list.
 
@@ -901,8 +970,8 @@ Project files (`.ikp`) store all pad file assignments, bank settings, and mixer 
 
 **Undo:** When undoing would go back past New Project or opening a project, a confirmation appears in the information area. Press `Y` to go back (the file name in the title also returns to the previous project) or `N` to cancel.
 
-**Exiting the app:** Clicking the window's × button, or File → Exit, shows an exit confirmation in the information area. Press `Y` to exit or `N` to cancel.
-If there are unsaved changes, "Exit without saving?" is shown in the warning color. Pressing `Ctrl+S` during the confirmation saves the project and switches to the normal confirmation.
+**Exiting the app:** Clicking the window's × button, File → Exit, or `Ctrl+Q` shows an exit confirmation in the warning color in the information area. Press `Y` to exit or `N` to cancel.
+If there are unsaved changes, "Exit without saving?" is shown. Pressing `Ctrl+S` during the confirmation saves the project and switches to the normal confirmation.
 
 **Tip:** You can open `.ikp` files by dragging them onto the main window. You can also associate the `.ikp` extension with ikePon so that double-clicking an `.ikp` file launches the app and loads the project directly.
 
@@ -1006,6 +1075,8 @@ Moved pads slide from their old position. Playing pads cannot be moved by Insert
 
 All of these can be undone with `Ctrl+Z`. Disabled when LOCK is ON.
 
+**Renaming:** Choose "Rename" in the pad right-click menu, or point the mouse at a pad and press `Ctrl+R`, to show an input box over the display name. Press `Enter` or click elsewhere to confirm, or `Esc` to cancel. Leaving it blank shows the file name again. Pads without a file cannot be renamed. Bank buttons can be renamed the same way. Can be undone with `Ctrl+Z`. Disabled when LOCK is ON.
+
 ### 4.5 Understanding the Pad Button
 
 ![Pad button](pic/pad_anatomy.png){width=100%}
@@ -1045,10 +1116,12 @@ Click the ‖, <, > and At End Position badges to toggle them. With LOCK OFF, th
 - ‖, > and At End Position also affect the current playback. If you turn > ON just before the end, the pad fades out over the remaining time and is gone exactly at the End Position
 - Setting ➾ during playback moves on to the next pad when the current playback ends. Changing ➾ to something else stops it from moving on
 
+The **key badge** (bottom-right) is the matching PC key. Click it to change the background color to the next color, or `Shift`+click for the previous color (8 colors; can be undone with `Ctrl+Z`; disabled when LOCK is ON).
+
 #### Mouse-Over Display
 
-When the mouse is over something you can click, a faint white frame appears (category, ‖, <, > and At End Position badges, volume, time display). It does not appear when it cannot be used (e.g. while LOCK is ON).
-While the mouse is over it, the current setting is shown in white at the right end of the menu bar, e.g. "Fade in: OFF". When a MIDI message arrives, the MIDI display (blue) takes priority for 5 seconds.
+When the mouse is over something you can click, a faint white frame appears (category, ‖, <, >, At End Position and key badges, volume, time display). It does not appear when it cannot be used (e.g. while LOCK is ON).
+While the mouse is over it, the current setting is shown in white at the right end of the menu bar, e.g. "Fade in: OFF", "Background color: Green (3/8)". Elsewhere on the pad, the pad number is shown, e.g. "KEYPAD 1".
 
 #### Mouse Cursor Shapes
 
@@ -1080,10 +1153,12 @@ You can also point the mouse at a pad and press `↑` `↓` to change its volume
 | Item | Action |
 |:---|:---------|
 | Details... | Open pad details dialog |
+| Rename (`Ctrl+R`) | Change the display name in place (see 4.4) |
 | Cut (`Ctrl+X`) | Cut the pad (it moves when you paste; see 4.4) |
 | Copy (`Ctrl+C`) | Copy all pad settings |
 | Paste (`Ctrl+V`) | Choose Insert, Swap or Overwrite from the submenu (see 4.4) |
 | Delete (`Del`) | Reset pad settings |
+| Cancel | Close without doing anything |
 
 **Playing pad, or MOV pad frozen on last frame:**
 
@@ -1092,6 +1167,9 @@ You can also point the mouse at a pad and press `↑` `↓` to change its volume
 | Fade Out | Fade out and stop (for paused/frozen MOV: fades video only, audio stays silent) |
 | Cut Out | Stop immediately |
 | Pause/Resume | Pause or resume (SE not available). When selected on a frozen pad, clears the freeze and returns to idle (tap the pad to replay) |
+| Cancel | Close without doing anything |
+
+Pressing `ESC` while a right-click menu is open only closes the menu (it does not ALL CUT; press it again to ALL CUT).
 
 <div style="page-break-before: always;"></div>
 
@@ -1146,11 +1224,45 @@ Rapid re-triggering of the same pad (within 100 ms by default) is ignored. This 
 
 <div style="page-break-before: always;"></div>
 
+### 5.5 Waveform (WAVE)
+
+Shows the waveform of the **BGM or MOV pad** you last played, right-clicked or changed the settings of (PIC and SE pads do not change it; it is empty right after launch and after opening a project). The heading shows the category and display name, plus the bank such as "[A]" if the pad is in a bank that is not shown.
+
+- **While playing:** A white line shows the playback position, and the time "Left" is shown at the top right. When the line reaches the right edge, the view moves on to the next screen
+- **Seeking:** Click the waveform during playback to move to that position
+
+| Action | Result |
+|:---|:---------|
+| Wheel | Zoom in / out (centered on the mouse) |
+| Drag up / down | Zoom in / out |
+| Drag left / right | Scroll |
+| `↑` `↓` with the mouse over it | Zoom in / out (more with `Shift`) |
+| `←` `→` with the mouse over it | Scroll (more with `Shift`) |
+| ◀ ▶ buttons | Scroll by half a screen |
+| −, + buttons | Zoom out / in |
+
+**Start, End and Loop Start positions:** Shown as lines on the waveform.
+
+| Line | Meaning |
+|:---|:---------|
+| Yellow line (◤ at the top) | Start Position |
+| Yellow line (◥ at the top) | End Position |
+| Red line (↪ at the bottom) | Loop Start Position (only when "At End Position" is Loop) |
+
+- Parts that are never played are shown dark (when the Loop Start Position is before the Start Position, the part between them is half dark)
+- **Right-click** to set that position as the Start, End or Loop Start Position
+- You can also **drag a line** to move it
+- Changes take effect from the next playback (same as the pad details). Can be undone with `Ctrl+Z`. Cannot be changed when LOCK is ON
+
+<div style="page-break-before: always;"></div>
+
 ## 6. Global Operations
 
 ### 6.1 ALL CUT (Red button / `ESC`)
 
 Stops all pads instantly. The border flashes yellow and video is also stopped. MOV "Freeze Last Frame" state is also cleared.
+
+While a right-click menu or the menu bar is open, `ESC` only closes the menu. Press it again to ALL CUT.
 
 ### 6.2 ALL FADE (Blue button / `Space`)
 
@@ -1164,14 +1276,18 @@ Pauses the playing MOV, PIC (video), and BGM pads (SE is not affected). Since MO
 - Press again to resume all pads (button border returns to green)
 - If all paused pads stop playing naturally, PAUSE state is automatically cleared
 
-### 6.4 LOCK (Dark-red button / `9`)
+LOCK, FULL SCR and DISPLAY are in the menu bar row (to the right of Language).
 
-Toggles the operation lock. Border turns yellow when ON.
+### 6.4 LOCK (Dark-red button / `8`)
+
+Toggles the operation lock. When ON, the border turns yellow and the background bright red.
 
 **Actions restricted when LOCK is ON:**
 
 - Category change, pad D&D, D&D assignment of files and folders
 - Toggling the ‖, <, > and At End Position badges, and pad volume (the time display can still be used)
+- Pad and bank background color (key badge click) and renaming
+- Changing the Start, End and Loop Start positions on the waveform
 - Right-click menu on idle pads (right-click is available on playing or frozen pads)
 - Cut, Copy, Paste and Delete (`Ctrl+X`, `Ctrl+C`, `Ctrl+V`, `Del`)
 - Bank D&D and right-click menu
@@ -1179,11 +1295,11 @@ Toggles the operation lock. Border turns yellow when ON.
 
 The Mixer (faders, MU, memory buttons) remains fully operational when LOCK is ON.
 
-### 6.5 FULL SCR (Dark-green button / `0`)
+### 6.5 FULL SCR (Dark-green button / `9`)
 
 Toggles the video window between full-screen and windowed mode. Grays out for 1 second after use to prevent rapid toggling. Disabled when LOCK is ON.
 
-### 6.6 DISPLAY (Dark-green button / `-`)
+### 6.6 DISPLAY (Dark-green button / `0`)
 
 Shows or hides the video window. Grays out for 1 second after use. Disabled when LOCK is ON.
 
@@ -1195,7 +1311,7 @@ Shows or hides the video window. Grays out for 1 second after use. Disabled when
 
 ### 7.1 Bank Layout
 
-8 banks (A–H), each with 16 pads. Bank key layout (same 2 columns × 4 rows as the bank buttons on screen; H is the comma key):
+8 banks (A–H), each with 16 pads. Bank key layout (same 4 across × 2 rows as the bank buttons on screen; H is the `;` key):
 
 ![Bank keys](pic/pc_keys_bank.png){width=80%}
 
@@ -1205,6 +1321,8 @@ The currently selected bank is highlighted with a **yellow border**.
 |:---|:---------|
 | Thick yellow | Bank being shown |
 | Pale yellow | Something is playing in a bank that is not shown (including paused, fading out, still image shown, frozen on last frame) |
+
+Click the key badge at the right of a bank button to change its background color, as for pads (`Shift`+click for reverse order). Rename it in place with "Rename" in the right-click menu or `Ctrl+R` (see 4.4).
 
 ### 7.2 Switching Banks
 
@@ -1240,10 +1358,12 @@ Right-click a bank button and select **Details...**
 | Item | Action |
 |:---|:---------|
 | Details... | Open bank details dialog |
+| Rename (`Ctrl+R`) | Change the bank name in place |
 | Cut (`Ctrl+X`) | Cut the bank (it moves when you paste) |
 | Copy (`Ctrl+C`) | Copy bank settings and all 16 pad settings |
 | Paste (`Ctrl+V`) | Choose Insert, Swap or Overwrite from the submenu |
 | Delete (`Del`) | Reset bank settings and all pads (with confirmation) |
+| Cancel | Close without doing anything |
 
 <div style="page-break-before: always;"></div>
 
@@ -1280,7 +1400,7 @@ It continues even if you switch banks.
 
 ## 8. Mixer
 
-4 vertical faders for per-category control.
+4 vertical faders for per-category control. The right end is the output meter (OUT; see 8.5). Point the mouse at a fader or button to see its description at the right end of the menu bar.
 
 | Fader | Category | Label Color |
 |:---|:---------|:------|
@@ -1321,19 +1441,27 @@ During MCs or announcements, TALK **reduces only the vocal range (approx. 600 Hz
 
 | Action | Result |
 |:---|:---------|
-| TALK button<br>(click, `L` key) | Turn TALK ON / OFF (yellow border while ON) |
+| ON/OFF button<br>(click, `M` key) | Turn TALK ON / OFF (yellow border while ON) |
 | TALK fader | Sets how much to cut while ON (0–127; 127 ≈ -15 dB) |
-| Right-click the TALK button | Select the talk button mode (below) |
+| Tgl, Hold buttons | Select the talk button mode (below; the selected one has a yellow border) |
 
 | Talk Button Mode | Behavior |
 |:---|:---------|
-| Toggle on each press (default) | Each press of the button, `L` key, or foot switch toggles ON / OFF |
-| ON while held | ON only while the button (mouse), `L` key, or foot switch is held. Returns to the previous state on release |
+| Tgl (default) | Each press of the button, `M` key, or foot switch toggles ON / OFF |
+| Hold | ON only while the button (mouse), `M` key, or foot switch is held. Returns to the previous state on release |
 
 - Does not affect SE (MOV/BGM only)
 - Changes from ON / OFF or fader moves are smoothed, so no clicks or noise
 - Only the fader position is saved in the project (the ON / OFF state is not saved)
 - When opening a v1.7 or earlier project, the old BGM fader value is used for MOV/BGM and TALK is set to 0
+
+### 8.5 OUT (Output Meter)
+
+Shows the L and R level of the final output (after MASTER, mute and TALK), from -48 to 0 dB.
+
+- A thin line stays at the highest point for 1.5 seconds
+- When the level reaches 0 dB, a red mark lights at the top (a sign of clipping). Click the meter to clear it
+- In PA Separate mode, the labels at the bottom are "BGM" and "SE" (L = BGM, MOV; R = SE)
 
 <div style="page-break-before: always;"></div>
 
@@ -1432,22 +1560,20 @@ Pads that could not be re-linked are shown with a **red blinking border** and a 
 
 | Key | Bank |
 |:---|:---------|
-| `7` / `8` | A / E |
-| `U` / `I` | B / F |
-| `J` / `K` | C / G |
-| `M` / `,` | D / H |
+| `U` `I` `O` `P` | A–D |
+| `J` `K` `L` `;` | E–H |
 
 ### Action Keys
 
 | Key | Action |
 |:---|:---|
-| `ESC` | ALL CUT (stop all pads instantly) |
+| `ESC` | ALL CUT (stop all pads instantly). While a menu is open, only closes the menu |
 | `Space` | ALL FADE (fade out all pads) |
 | `Enter` | PAUSE ALL (pause/resume MOV, PIC (video), BGM) |
-| `9` | Toggle LOCK |
-| `0` | Toggle FULL SCR |
-| `-` | Toggle DISPLAY |
-| `L` | TALK (follows the talk button mode) |
+| `8` | Toggle LOCK |
+| `9` | Toggle FULL SCR |
+| `0` | Toggle DISPLAY |
+| `M` | TALK (follows the talk button mode) |
 | `F11` | Toggle full screen for the main window (see 2) |
 | `Y` | Confirm (YES) |
 | `N` | Cancel (NO) |
@@ -1462,6 +1588,7 @@ Pads that could not be re-linked are shown with a **red blinking border** and a 
 | `Ctrl+Z` | Undo |
 | `Ctrl+Y` | Redo |
 | `Ctrl+E` | Open Settings dialog |
+| `Ctrl+Q` | Exit |
 
 ### Edit Shortcuts (pad or bank under the mouse)
 
@@ -1471,6 +1598,7 @@ Pads that could not be re-linked are shown with a **red blinking border** and a 
 | `Ctrl+C` | Copy |
 | `Ctrl+V` | Paste (Insert, Swap, Overwrite, Cancel menu) |
 | `Del` | Delete (banks ask for confirmation) |
+| `Ctrl+R` | Rename |
 
 ### Pad Under the Mouse
 
@@ -1478,10 +1606,10 @@ Pads that could not be re-linked are shown with a **red blinking border** and a 
 |:--|:----------|
 | `↑` / `↓` | Raise / lower the volume by 1% (10% while holding `Shift`) |
 | `←` / `→` | Move the playback position back / forward by 1 second (10 seconds while holding `Shift`; only while playing or paused) |
-| `O` | Change the background color (`Shift+O` for reverse order) |
 
-- Holding a key keeps changing the value (`↑` `↓` `←` `→`)
-- With LOCK ON, the volume and background color cannot be changed
+- Holding a key keeps changing the value
+- With the mouse over the waveform, these keys zoom (`↑` `↓`) and scroll (`←` `→`) the waveform instead (see 5.5)
+- With LOCK ON, the volume cannot be changed
 - If no pad is under the mouse, a warning appears in the information area
 
 <div style="page-break-before: always;"></div>
@@ -1545,11 +1673,9 @@ Hitting a pad behaves the same as pressing the corresponding keyboard key. Veloc
 | ALL FADE (53) | Fade out all pads |
 | PAUSE (54) | Pause/resume MOV, PIC (video), BGM |
 | TALK (55) | Turn TALK ON / OFF |
-| FULL SCR (58) | Toggle video window full-screen |
-| DISPLAY (59) | Toggle video window visibility |
 | BANK A–H (64–67, 60–63) | Switch bank |
 
-LOCK cannot be operated via MIDI (it is a button you set on the PC before the show; this prevents the lock from being toggled by a mis-hit).
+56–59 are unassigned. LOCK, FULL SCR and DISPLAY cannot be operated via MIDI (they are buttons you set on the PC before the show; this prevents them from being toggled by a mis-hit).
 
 #### PAD BANK C: Mixer Operations (Notes 68–83)
 
@@ -1593,7 +1719,7 @@ ikePon functions are assigned to the keys of a MIDI keyboard. White keys trigger
 ![MIDI keyboard 25 keys](pic/midi_kb25.png)
 
 - White keys = pads 1–15. Pad 16 is A#4 (black key)
-- Black keys = previous and next bank (PREV BANK, NEXT BANK), ALL CUT, ALL FADE, PAUSE, FULL SCR, DISPLAY, TALK
+- Black keys = previous and next bank (PREV BANK, NEXT BANK), ALL CUT, ALL FADE, PAUSE, TALK
 - Direct bank selection and mixer memory and MU are outside the 25-key range. Banks can be switched with previous and next (wraps from 8 to 1 and from 1 to 8)
 
 #### 49 keys (C3–C7)
@@ -1606,7 +1732,7 @@ ikePon functions are assigned to the keys of a MIDI keyboard. White keys trigger
 
 #### Octave Offset
 
-Depending on the keyboard, the same key position may send a different octave. **Press the "Key for Pad 1" in the table below and adjust "Octave Offset" in the Settings dialog until the MIDI monitor at the right end of the menu bar shows `→ Pad 1`.**
+Depending on the keyboard, the same key position may send a different octave. **Press the "Key for Pad 1" in the table below and adjust "Octave Offset" in the Settings dialog until the MIDI monitor at the right end of the menu bar shows `→ KEYPAD 1`.**
 
 | Keyboard Example | Key for Pad 1 | Octave Offset |
 |:---|:-------|:---|
@@ -1626,18 +1752,18 @@ The key layout is the same as Keyboard mode, but **only pads 1–16 (including A
 
 On a 49-key keyboard, only the same keys as above (plus D5 = pad 16) respond.
 
-Use this mode when an inexperienced operator is at the controls and you want to prevent unexpected results (bank changes, muting, full-screen video, etc.).
+Use this mode when an inexperienced operator is at the controls and you want to prevent unexpected results (bank changes, muting, etc.).
 
 ---
 
 ### 13.8 MIDI Monitor
 
-The right end of the menu bar shows the incoming MIDI message and the function assigned to it (e.g. `MIDI C3 (48) → Pad 1`, `MIDI CC7 = 100 → MASTER`).
+The right end of the menu bar shows the incoming MIDI message and the function assigned to it (e.g. `MIDI C3 (48) → KEYPAD 1`, `MIDI CC7 = 100 → MASTER`).
 
 - Unassigned keys / CCs are shown as `→ Unassigned`
-- When an octave offset is active, it is also shown, e.g. `MIDI C2 (36) +1oct → Pad 1`
+- When an octave offset is active, it is also shown, e.g. `MIDI C2 (36) +1oct → KEYPAD 1`
 - The display clears 5 seconds after the last message
-- MIDI messages are shown in blue and pad button descriptions (see 4.5) in white. MIDI takes priority for 5 seconds after a message arrives
+- MIDI messages are shown in blue and descriptions of what the mouse is over (see 2) in white. MIDI takes priority for 5 seconds after a message arrives
 
 <div style="page-break-before: always;"></div>
 
@@ -1645,7 +1771,7 @@ The right end of the menu bar shows the incoming MIDI message and the function a
 
 | Version | Date | Notes |
 |:---|:------|:--------------------|
-| v2.5.0 | 2026-12-27 | Point the mouse at a pad and use `↑` `↓` to change its volume (1%, 10% with `Shift`) or `←` `→` to change the playback position (1 second, 10 seconds with `Shift`).<br>Point the mouse at a pad and press `O` to change its background color.<br>Maximizing the main window (or `F11`) now shows it on the whole monitor, keeping the aspect ratio (the extra area is black).<br>Undoing back to the state of the previous project now asks for confirmation.<br>Removed the YES / NO buttons in the information area (answer with the `Y` / `N` keys).<br>Fixed: after typing a volume directly, Undo was not reflected on the display.<br>Other minor fixes (confirming input when clicking the menu etc. while typing, consistent wording of confirmations, etc.). |
+| v2.6.0 | 2026-12-29 | The screen is now 16:9 with a new layout (LOCK, FULL SCR, DISPLAY moved to the menu bar row; banks are 4 across × 2 rows).<br>Added the waveform (WAVE): playback position, time left, click to seek, zoom and scroll.<br>The Start, End and Loop Start positions are shown on the waveform and can be changed by right-clicking or dragging.<br>Added the output meter (OUT).<br>Changed the key assignments (banks `U` `I` `O` `P` / `J` `K` `L` `;`, LOCK `8`, FULL SCR `9`, DISPLAY `0`, TALK `M`).<br>Point the mouse at a pad and use `↑` `↓` to change its volume or `←` `→` to change the playback position.<br>Pads and banks can be renamed in place (`Ctrl+R`, "Rename" in the right-click menu).<br>Clicking a key badge changes the background color (`Shift`+click for reverse order).<br>Added the "Tgl" and "Hold" talk button mode buttons to TALK.<br>Added Y, N buttons to the information area (available only when asked).<br>Added "Cancel" to the right-click menus; `ESC` while a menu is open only closes the menu.<br>Removed MIDI FULL SCR and DISPLAY (notes 58, 59; C#4, D#4 in Keyboard mode).<br>Other minor fixes (maximizing the main window shows it on the whole monitor, descriptions of what the mouse is over, confirmation when undoing back to the previous project, `Ctrl+Q` to exit, fixed Undo after typing a volume directly, etc.). |
 | v2.4.0 | 2026-12-26 | Added "Play Next" (➾) to "At End Position" (moves on to the next pad of the same category in the bank).<br>Pad and bank D&D now let you choose Insert, Swap or Overwrite.<br>Added Cut, Copy, Paste and Delete for pads and banks (right-click, `Ctrl+X`, `Ctrl+C`, `Ctrl+V`, `Del`).<br>Dropping a folder onto a pad or bank places its files into the empty pads automatically.<br>Banks can now be switched during playback (playback does not stop).<br>Fade Out is now a separate setting (> badge), and Tap While Playing is now "stop" or "pause" (‖ badge).<br>Starting the next pad during playback now switches immediately (BGM with Fade Out ON → BGM with Fade In ON crossfades).<br>The End Position of a still image can now be used as its display time.<br>With LOCK OFF, badges can be changed during playback (with LOCK ON, pad volume cannot be changed either).<br>Pointing the mouse at a small pad button shows its description at the right end of the menu bar.<br>Added the Language menu.<br>Fixed: a buzzing sound could continue in audio output.<br>Other minor fixes (faster loading, adjusted icons, colors and mouse-over display, check boxes in dialogs, etc.). |
 | v2.1.0 | 2026-12-21 | Added per-pad Fade In (< badge).<br>Video set to PIC now plays picture only, without sound, and can be used together with BGM (still images are PIC too).<br>MOV and BGM no longer play at the same time.<br>For MOV and PIC video, the Start Position and End Position can be the same, showing that frame as a still image.<br>The standby image fade-in can now be turned ON/OFF (duration is the Fade In Duration in Settings).<br>Added TALK (lowers the vocal range of BGM/video so MCs are easier to hear).<br>Mixer is now TALK, MOV/BGM, SE, MASTER.<br>Added MIDI Keyboard modes, Octave Offset, CC 1, 7, 64 (pickup mode) and the MIDI monitor, and changed the Pad mode note assignments.<br>Added "Recent Files" to the File menu.<br>Exiting the app now asks Y/N, shown in the warning color when there are unsaved changes.<br>Improved audio output stability.<br>Other minor fixes and bug fixes. |
 | v1.7.0 | 2026-07-24 | The video window now keeps 16:9 automatically when resized.<br>Changed the default rapid-fire prevention time from 500 ms to 100 ms.<br>While a MOV is frozen on the last frame, right-click Fade Out, Cut Out, Pause/Resume and ALL CUT now work.<br>Other minor fixes and stability improvements. |

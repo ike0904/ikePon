@@ -659,6 +659,20 @@ DISPLAY ON 中に、何らかのトラブルで映像もスタンバイ画像も
 
 ## 12. キーボードショートカット一覧
 
+### キーボード全体の配置
+
+![キーボード全体](pic/pc_keys_all.png){width=100%}
+
+`Ctrl` を押しながら：
+
+![キーボード全体（Ctrl を押しながら）](pic/pc_keys_ctrl.png){width=100%}
+
+- `↑` `↓` `←` `→` は `Shift` を押しながらで 10 倍です
+- `Y` `N` は確認が表示されているときだけ効きます
+- 図は日本語配列です。英語配列でも同じ位置のキー（`;` を含む）で操作できます
+
+<div style="page-break-before: always;"></div>
+
 ### パッドキー
 
 | キー | パッド番号 |
@@ -1546,6 +1560,20 @@ Pads that could not be re-linked are shown with a **red blinking border** and a 
 <div style="page-break-before: always;"></div>
 
 ## 12. Keyboard Shortcuts
+
+### Whole Keyboard
+
+![Whole keyboard](pic/pc_keys_all.png){width=100%}
+
+While holding `Ctrl`:
+
+![Whole keyboard (holding Ctrl)](pic/pc_keys_ctrl.png){width=100%}
+
+- `↑` `↓` `←` `→` change 10 times as much while holding `Shift`
+- `Y` `N` work only while a confirmation is shown
+- The figure shows a Japanese layout. On an English (US) layout, use the keys in the same positions (including `;`)
+
+<div style="page-break-before: always;"></div>
 
 ### Pad Keys
 

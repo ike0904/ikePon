@@ -24,3 +24,9 @@
   - dist 直下の残り（ikePon.exe・ikePon.dll・runtimeconfig・libvlc）は `tmp/dist_debug_leftovers/` へ移動（前回の残りは消して入れ替え）。
 
 **バージョン**: v2.5.13 → v2.6.0（Release publish 済み・git tag v2.6.0）
+
+### マニュアルにキーボード全体の図を追加 ※プロンプト直接指示（リリース後の追補）
+
+- 12 章の先頭に「キーボード全体の配置」を追加。`gen_manual_figs.py` の `render_full_keys` で、通常のキーと Ctrl を押しながらの 2 枚（日英、`pic/pc_keys_all(_en).png`・`pic/pc_keys_ctrl(_en).png`）。
+  - JIS 配列（ファンクション・矢印・Del の列も）。色分けと凡例（パッド・バンク・ALL CUT など・LOCK など・TALK・Y / N・F11・削除・矢印、Ctrl はファイル・元に戻す・編集）。英語配列でも同じ位置のキーで使える旨を注記。
+- PDF を作り直して、配布フォルダの PDF と zip を差し替え。exe は変えていないので git tag v2.6.0 を付け直した。
