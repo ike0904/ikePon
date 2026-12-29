@@ -112,7 +112,7 @@
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
-                <Menu Grid.Column="0" Background="Transparent" VerticalAlignment="Center" Foreground="#CCCCCC" FontSize="12">
+                <Menu x:Name="MainMenu" Grid.Column="0" Background="Transparent" VerticalAlignment="Center" Foreground="#CCCCCC" FontSize="12">
                     <Menu.Resources>
                         <!-- ControlTemplate でポップアップ背景を直接指定（SystemColors 上書きは Windows 11 では効かない） -->
                         <Style TargetType="MenuItem">
