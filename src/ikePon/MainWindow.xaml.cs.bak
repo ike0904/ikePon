@@ -1420,6 +1420,7 @@ public partial class MainWindow : Window
             if (key == Key.R) { RenameHovered(); return true; } // マウスが乗っているパッド・バンクの名前を変更（v2.5.1〜）
             if (key == Key.Z) { ExecuteUndo(); return true; }
             if (key == Key.Y) { ExecuteRedo(); return true; }
+            if (key == Key.Q) { Menu_Exit(null!, null!); return true; } // 終了（v2.5.10〜。× と同じく確認してから）
         }
 
         // メイン画面の全画面トグル（F11。最大化でも全画面になる。v2.4.3〜）
@@ -4458,7 +4459,8 @@ public partial class MainWindow : Window
         _settings.Save();
         // 言語は再起動で反映。どちらの言語の人にも読めるよう日英両方で確認する
         _pendingRestartConfirm = true;
-        SetInfo2WarnConfirm("言語を切り替えるため、再起動しますか？\nRestart to change the language?  [Y] 再起動 / Restart  /  [N] キャンセル / Cancel");
+        // 2 行に収める（v2.5.10〜。インフォメーションの幅は最小ウィンドウでも全画面でも同じ）
+        SetInfo2WarnConfirm("言語を切り替えるため再起動しますか？ [Y] 再起動 / [N] キャンセル\nRestart to change the language?  [Y] Restart  /  [N] Cancel");
     }
 
     private void Menu_Settings(object sender, RoutedEventArgs e)

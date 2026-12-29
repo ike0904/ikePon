@@ -209,6 +209,7 @@ public partial class MainWindow
         cm.Closed += (_, _) => WaveView.SetMenuLine(double.NaN);
         cm.Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint;
         WaveView.SetMenuLine(sec);
+        ikePon.UI.MenuCancel.Add(cm); // 一番下に「キャンセル」（v2.5.11〜）
         cm.IsOpen = true;
     }
 

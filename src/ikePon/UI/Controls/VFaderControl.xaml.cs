@@ -441,6 +441,7 @@ public partial class VFaderControl : UserControl
         cm.Items.Add(quick);
         cm.Items.Add(reReg);
         cm.Items.Add(del);
+        MenuCancel.Add(cm); // 一番下に「キャンセル」（v2.5.11〜）
         cm.IsOpen = true;
         e.Handled = true;
     }
@@ -456,6 +457,7 @@ public partial class VFaderControl : UserControl
             item.Click += (_, _) => RequestStoreMemory(captured);
             cm.Items.Add(item);
         }
+        MenuCancel.Add(cm); // 一番下に「キャンセル」（v2.5.11〜）
         cm.IsOpen = true;
         e.Handled = true;
     }
