@@ -4,8 +4,22 @@ ikePon - Cue Player for Events
 ■ Short description (tagline)
 Fire BGM, sound effects and videos with a single key. A free cue player for events and stages on Windows.
 
-■ Classification
-Tools
+■ Project settings（itch.io の各欄）
+Kind of project : Downloadable
+Classification  : Tools
+Release status  : Released
+Pricing         : No payments（寄付を受けるなら $0 or donate）
+Uploads         : ikePon280.zip（Windows にチェック）
+Custom noun     : app
+Genre           : （出なければ空欄でよい）
+Community       : Comments
+Visibility      : まず Draft → 確認してから Public
+AI disclosure   : Yes → Code（ロゴ・アイコンなどは作者が判断）
+
+■ Images / Video
+Cover image     : ロゴ、またはロゴ＋メイン画面（630×500 推奨）
+Screenshots     : docs/pic/メイン画面_en.png
+Trailer         : 紹介動画の YouTube URL（公開後）
 
 ■ Tags
 audio, sound-effects, music, video, soundboard, cue, events, live, midi, windows
