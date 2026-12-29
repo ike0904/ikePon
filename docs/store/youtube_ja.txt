@@ -64,7 +64,7 @@ ikePon, いけぽん, ポン出し, ポン出しソフト, 音出し, 効果音,
 　（実在の人物・出来事に見える合成ではないため。ナレーションが合成音声であることは概要欄のクレジットに書いてある）
 有料プロモーション : なし
 公開設定        : まず「限定公開」で確認 → 「公開」
-サムネイル      : E:SERS	AKASHIDESKTOPCLAUDECODEIKEPON	MPPROMO_VIDEO	HUMB	HUMB_JA.PNGϼ�1280×720À�Ľ�Â�Ǜ�Á�Á�Ő�Á�Ã�Â�Ã�Ã�Á� MAKE_THUMB.PYϼ�
+サムネイル      : E:\Users\takashi\Desktop\ClaudeCode\ikePon\tmp\promo_video\thumb\thumb_ja.png（1280×720。作り直しは同じフォルダの make_thumb.py）
 
 ■ 確認すること
 ・終わりの BGM（クイズフリー音源 abc「2R-01_2022」）の利用規約で、YouTube での使用とクレジット表記の要否
