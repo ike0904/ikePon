@@ -24,7 +24,6 @@ public sealed class PadAudioSource : ISampleProvider, IDisposable
     private FadeProcessor _fade;
 
     // Gain
-    private float _fileGain = 1f;
     private float _padGain  = 1f;
 
     // Playback range
@@ -70,10 +69,9 @@ public sealed class PadAudioSource : ISampleProvider, IDisposable
     // ------------------------------------------------------------------
     // Load / Unload
     // ------------------------------------------------------------------
-    public bool Load(string filePath, int thresholdSecs, float fileGain, float padGain)
+    public bool Load(string filePath, int thresholdSecs, float padGain)
     {
         Unload();
-        _fileGain = fileGain;
         _padGain  = padGain;
 
         float[] samples;
@@ -155,11 +153,7 @@ public sealed class PadAudioSource : ISampleProvider, IDisposable
         }
     }
 
-    public void UpdateGain(float fileGain, float padGain)
-    {
-        _fileGain = fileGain;
-        _padGain  = padGain;
-    }
+    public void UpdateGain(float padGain) => _padGain = padGain;
 
     public void Unload()
     {
@@ -298,7 +292,7 @@ public sealed class PadAudioSource : ISampleProvider, IDisposable
             {
                 int actualRead = ReadSource(buffer, offset, count, st);
 
-                float gain = _fileGain * _padGain;
+                float gain = _padGain;
                 if (Math.Abs(gain - 1f) > 0.001f)
                     for (int i = 0; i < actualRead; i++) buffer[offset + i] *= gain;
 

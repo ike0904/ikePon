@@ -11,7 +11,9 @@ using ikePon.UI.Controls;
 namespace ikePon;
 
 /// <summary>
-/// 波形表示（v2.5.3〜）。最後に再生した、または右クリック・設定を変えた BGM / MOV のパッドを出し続ける（PIC・SE では変えない）。
+/// 波形表示（v2.5.3〜）。最後に再生した、または右クリック・設定を変えた BGM / MOV / SE のパッドを出し続ける（PIC では変えない。SE は v2.6.3〜）。
+/// SE が鳴り終わったとき、その前に出していた BGM / MOV がまだ鳴っていれば、そちらに戻す（v2.6.3〜）。
+/// 波形の高さはパッドの音量（0〜500%）に合わせる。100% を超えて音が割れる所はオレンジで出す（v2.6.3〜）。
 /// 起動直後・新規・読み込みの直後は何も出さない。再生中は再生位置の線と残り時間を出し、線が画面の外に出たらページを送る。
 /// </summary>
 public partial class MainWindow
@@ -19,14 +21,17 @@ public partial class MainWindow
     private int _waveKey = -1;              // 波形に出しているパッド（全バンク通しの key）。-1 = なし
     private float[]? _waveSamples;          // 出しているサンプル（読み直し・ファイルの入れ替えを見分ける）
     private string? _waveTitleKey;          // タイトルの描き直しを減らす
+    private int _waveReturnKey = -1;        // SE を出す前に出していた BGM / MOV（SE が鳴り終わったら戻す）。-1 = なし
+    private bool _waveWasPlaying;           // 前回 UpdateWave したとき鳴っていたか（SE の鳴り終わりを見分ける）
     private readonly ConditionalWeakTable<float[], WavePeaks> _wavePeaks = new(); // サンプルが消えればピークも消える
 
     private static readonly SolidColorBrush BrushWaveCatBgm   = Frozen(Color.FromRgb(0x3A, 0x7F, 0xC1)); // パッドの BGM バッジと同じ
     private static readonly SolidColorBrush BrushWaveCatMovie = Frozen(Color.FromRgb(0x9A, 0x4A, 0xCC)); // パッドの MOV バッジと同じ
+    private static readonly SolidColorBrush BrushWaveCatSe    = Frozen(Color.FromRgb(0x3A, 0xA0, 0x4A)); // パッドの SE バッジと同じ
 
     private static bool IsWaveTarget(PadSettings? pad) =>
         pad != null && !string.IsNullOrEmpty(pad.FilePath) && !PadSettings.IsImagePath(pad.FilePath)
-        && pad.Category is AudioCategory.BGM or AudioCategory.Movie;
+        && pad.Category is AudioCategory.BGM or AudioCategory.Movie or AudioCategory.SE;
 
     private void WireWave()
     {
@@ -38,17 +43,16 @@ public partial class MainWindow
         WaveScrollRight.Click += (_, _) => WaveView.ScrollBy(0.5);
         WaveZoomOut.Click     += (_, _) => WaveView.ZoomBy(0.5, WavePlayAnchor());
         WaveZoomIn.Click      += (_, _) => WaveView.ZoomBy(2, WavePlayAnchor());
-        // ◀ ▶ − + の説明（v2.5.6〜。押せないときのボタンはマウスを受けないので、並びの UniformGrid で位置から判断する）
+        // ◀ ▶ − + の説明（v2.5.6〜。押せないときのボタンはマウスを受けないので、並びの StackPanel で位置から判断する。v2.6.3〜 横一列）
         WaveButtons.MouseMove += (_, e) =>
         {
-            var p = e.GetPosition(WaveButtons);
-            bool right = p.X >= WaveButtons.ActualWidth / 2, bottom = p.Y >= WaveButtons.ActualHeight / 2;
-            ShowPadHint(L.S((bottom, right) switch
+            int i = Math.Clamp((int)(e.GetPosition(WaveButtons).X * 4 / Math.Max(1, WaveButtons.ActualWidth)), 0, 3);
+            ShowPadHint(L.S(i switch
             {
-                (false, false) => "Str_Hint_WaveLeft",
-                (false, true)  => "Str_Hint_WaveRight",
-                (true, false)  => "Str_Hint_WaveZoomOut",
-                _              => "Str_Hint_WaveZoomIn",
+                0 => "Str_Hint_WaveLeft",
+                1 => "Str_Hint_WaveRight",
+                2 => "Str_Hint_WaveZoomOut",
+                _ => "Str_Hint_WaveZoomIn",
             }));
         };
         WaveButtons.MouseLeave += (_, _) => ShowPadHint(null);
@@ -69,11 +73,18 @@ public partial class MainWindow
         return src.State != PadPlayState.Idle ? WavePlaySec(src) : null;
     }
 
-    /// <summary>このパッドを波形に出す（BGM / MOV だけ。PIC・SE・空のパッドでは変えない）。</summary>
+    /// <summary>このパッドを波形に出す（BGM / MOV / SE。PIC・空のパッドでは変えない）。</summary>
     private void NoteWavePad(int key)
     {
         if (key < 0 || !IsWaveTarget(PadAt(key)) || key == _waveKey) return;
+        // SE に替えるときは、出していた BGM / MOV を覚えておく（SE から SE へは、最初の BGM / MOV を覚えたまま）
+        if (PadAt(key)!.Category == AudioCategory.SE)
+        {
+            if (_waveKey >= 0 && PadAt(_waveKey)?.Category is AudioCategory.BGM or AudioCategory.Movie) _waveReturnKey = _waveKey;
+        }
+        else _waveReturnKey = -1;
         _waveKey = key;
+        _waveWasPlaying = false;
         _waveSamples = null;
         _waveTitleKey = null;
         UpdateWave();
@@ -84,6 +95,8 @@ public partial class MainWindow
     private void ClearWave()
     {
         _waveKey = -1;
+        _waveReturnKey = -1;
+        _waveWasPlaying = false;
         _waveSamples = null;
         _waveTitleKey = null;
         WaveView.SetData(null, 0, null, true);
@@ -152,8 +165,18 @@ public partial class MainWindow
         double loopSec = pad.AfterPlayback == AfterPlaybackBehavior.Loop
             ? (pad.LoopStartSec >= 0 ? pad.LoopStartSec : pad.StartPositionSec) : double.NaN;
         WaveView.SetMarkers(pad.StartPositionSec, endSec, loopSec, editable: !_isLocked);
+        WaveView.SetGain(pad.PadGain);
 
         bool playing = src.State != PadPlayState.Idle;
+        // SE が鳴り終わったら、前に出していた BGM / MOV がまだ鳴っていればそちらに戻す
+        bool seEnded = pad.Category == AudioCategory.SE && _waveWasPlaying && !playing;
+        _waveWasPlaying = playing;
+        if (seEnded && _waveReturnKey >= 0)
+        {
+            int back = _waveReturnKey;
+            _waveReturnKey = -1;
+            if (IsWaveTarget(PadAt(back)) && SrcAt(back).State != PadPlayState.Idle) { NoteWavePad(back); return; }
+        }
         WaveView.CanSeek = playing;
         if (playing)
         {
@@ -180,11 +203,16 @@ public partial class MainWindow
         string key = $"{pad.Category}|{prefix}|{padIdx}|{name}";
         if (key == _waveTitleKey) return;
         _waveTitleKey = key;
-        bool mov = pad.Category == AudioCategory.Movie;
-        WaveTitle.Inlines.Clear();
-        WaveTitle.Inlines.Add(new Run(mov ? "MOV" : "BGM")
+        var (cat, catBrush) = pad.Category switch
         {
-            Foreground = mov ? BrushWaveCatMovie : BrushWaveCatBgm,
+            AudioCategory.Movie => ("MOV", BrushWaveCatMovie),
+            AudioCategory.SE    => ("SE",  BrushWaveCatSe),
+            _                   => ("BGM", BrushWaveCatBgm),
+        };
+        WaveTitle.Inlines.Clear();
+        WaveTitle.Inlines.Add(new Run(cat)
+        {
+            Foreground = catBrush,
             FontFamily = new FontFamily("Consolas"), FontWeight = FontWeights.Bold, FontSize = 11
         });
         WaveTitle.Inlines.Add(new Run($"  {prefix}{KeyboardMapper.PadLabels[padIdx]}  {name}"));

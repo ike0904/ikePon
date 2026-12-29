@@ -21,7 +21,6 @@ public partial class MainWindow : Window
 {
     private readonly AudioEngine _engine;
     private readonly AppSettings _settings;
-    private readonly FileGainDatabase _gainDb;
     private readonly PlaybackController _playback;
     private readonly KeyboardMapper _keyMapper;
     private readonly MovieController _movieCtrl;
@@ -198,14 +197,13 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         _settings = AppSettings.Load();
-        _gainDb = FileGainDatabase.Load();
         _engine = new AudioEngine()
         {
             ExclusiveMode = _settings.AudioOutputExclusive,
             BufferMs      = _settings.AudioBufferMs,
             EventSync     = _settings.AudioEventSync,
         };
-        _playback = new PlaybackController(_engine, _settings, _gainDb);
+        _playback = new PlaybackController(_engine, _settings);
         _keyMapper = new KeyboardMapper();
         _movieCtrl = new MovieController(_settings);
         _midi = new MidiController(Dispatcher);
@@ -368,7 +366,7 @@ public partial class MainWindow : Window
             pad.PreviewMouseDown += (_, e) => { if (!pad.IsInRenameBox(e.OriginalSource)) Keyboard.ClearFocus(); };
             pad.BgColorTapped   += (_, dir)  => CyclePadBgColor(captured, dir);
             pad.RenameCommitted += (_, text) => CommitPadRename(captured, text);
-            // 設定を変えた BGM / MOV を波形に出す（v2.5.3〜。PIC・SE・空のパッドでは変えない）
+            // 設定を変えた BGM / MOV / SE を波形に出す（v2.5.3〜。PIC・空のパッドでは変えない。SE は v2.6.3〜）
             pad.CategoryTapped       += (_, _) => NoteWavePadIndex(captured);
             pad.AfterPlaybackChanged += (_, _) => NoteWavePadIndex(captured);
             pad.TapBehaviorChanged   += (_, _) => NoteWavePadIndex(captured);
@@ -1565,7 +1563,7 @@ public partial class MainWindow : Window
     // ------------------------------------------------------------------
     private void PadRightClick(int padIndex, MouseButtonEventArgs e)
     {
-        NoteWavePadIndex(padIndex); // 右クリックした BGM / MOV を波形に出す（v2.5.3〜）
+        NoteWavePadIndex(padIndex); // 右クリックした BGM / MOV / SE を波形に出す（v2.5.3〜）
         Keyboard.ClearFocus();
         int key = ViewKey(padIndex);
         var state = _playback.GetPadState(padIndex);
@@ -1863,7 +1861,7 @@ public partial class MainWindow : Window
     {
         Logger.Log($"[MW] TriggerPad key={key} fadeOut={fadeOut} stopImmediate={stopImmediate} fromLoop={fromLoop}");
         var pad = PadAt(key);
-        if (!fadeOut && !stopImmediate) NoteWavePad(key); // 再生した BGM / MOV を波形に出す（v2.5.3〜）
+        if (!fadeOut && !stopImmediate) NoteWavePad(key); // 再生した BGM / MOV / SE を波形に出す（v2.5.3〜）
         bool isImagePad = IsImageFile(pad?.FilePath);
         bool isMoviePad = IsVideoPad(pad);
 
@@ -2620,7 +2618,7 @@ public partial class MainWindow : Window
         }
 
         MarkDirty();
-        NoteWavePadIndex(padIndex); // 詳細設定を変えた BGM / MOV を波形に出す（v2.5.3〜）
+        NoteWavePadIndex(padIndex); // 詳細設定を変えた BGM / MOV / SE を波形に出す（v2.5.3〜）
     }
 
     private void OpenFileForPad(int padIndex)
@@ -4747,6 +4745,5 @@ public partial class MainWindow : Window
         _settings.WindowWidth  = Width;
         _settings.WindowHeight = Height;
         _settings.Save();
-        _gainDb.Save();
     }
 }

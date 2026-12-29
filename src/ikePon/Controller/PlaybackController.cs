@@ -14,7 +14,6 @@ public sealed class PlaybackController
 {
     private readonly AudioEngine _engine;
     private readonly AppSettings _settings;
-    private readonly FileGainDatabase _gainDb;
 
     // 排他スロットごとに現在再生中のパッドのキー（-1=なし）。バンクをまたいで排他する
     // MOV と BGM は同じスロット（同時に鳴らさない）。PIC は音声を持たないため BGM と共存できる
@@ -48,11 +47,10 @@ public sealed class PlaybackController
     public bool IsBankLoading(int bankIndex) =>
         System.Threading.Volatile.Read(ref _bankLoadingCount[bankIndex]) > 0 || !_bankLoaded[bankIndex];
 
-    public PlaybackController(AudioEngine engine, AppSettings settings, FileGainDatabase gainDb)
+    public PlaybackController(AudioEngine engine, AppSettings settings)
     {
         _engine = engine;
         _settings = settings;
-        _gainDb = gainDb;
     }
 
     /// <summary>
@@ -188,8 +186,7 @@ public sealed class PlaybackController
                 if (src.FilePath != pad.FilePath)
                 {
                     Logger.Log($"[Load] bank={bankIndex} pad={p} load {System.IO.Path.GetFileName(pad.FilePath)}");
-                    src.Load(pad.FilePath, _settings.PreloadThresholdSeconds,
-                        _gainDb.GetGain(pad.FilePath), pad.PadGain);
+                    src.Load(pad.FilePath, _settings.PreloadThresholdSeconds, pad.PadGain);
                 }
             }
         }
@@ -526,7 +523,7 @@ public sealed class PlaybackController
         => _engine.GetSource(_engine.ActiveBank, padIndex).FileTotalSec;
 
     public void UpdatePadGain(int padIndex, float padGain)
-        => _engine.GetSource(_engine.ActiveBank, padIndex).UpdateGain(1.0f, padGain);
+        => _engine.GetSource(_engine.ActiveBank, padIndex).UpdateGain(padGain);
 
     public int ActiveBank => _engine.ActiveBank;
 

@@ -24,6 +24,7 @@ public sealed class WaveformView : FrameworkElement
     private static readonly SolidColorBrush BrushTick    = Frozen(0x88, 0x88, 0x88);
     private static readonly SolidColorBrush BrushWave    = Frozen(0x3A, 0x7F, 0xC1);
     private static readonly SolidColorBrush BrushCenter  = Frozen(0x2A, 0x2A, 0x2A);
+    private static readonly SolidColorBrush BrushClip    = Frozen(0xFF, 0x8C, 0x1A);             // 音量を上げて割れる所（オレンジ。ループ開始の赤と分ける）
     private static readonly SolidColorBrush BrushMessage = Frozen(0x77, 0x77, 0x77);
     private static readonly SolidColorBrush BrushMarker  = Frozen(0xFF, 0xD7, 0x00);             // 開始・終了（黄）
     private static readonly SolidColorBrush BrushLoop    = Frozen(0xE0, 0x40, 0x40);             // ループ開始（赤）
@@ -45,6 +46,7 @@ public sealed class WaveformView : FrameworkElement
     private string? _message;
     private double _viewStart, _viewSpan;
     private double _playSec = double.NaN;
+    private double _gain = 1;               // パッドの音量（波形の高さに掛ける。v2.6.3〜）
 
     private readonly DrawingVisual _playhead = new();
     private readonly TranslateTransform _playheadX = new();
@@ -155,6 +157,14 @@ public sealed class WaveformView : FrameworkElement
     }
 
     /// <summary>右クリックのメニューを出している位置に点線（NaN で消す）。</summary>
+    /// <summary>パッドの音量（1 = 100%）。波形の高さに掛け、1 を超えて割れる所は赤く出す（v2.6.3〜）。</summary>
+    public void SetGain(double gain)
+    {
+        if (Math.Abs(gain - _gain) < 1e-4) return;
+        _gain = gain;
+        InvalidateVisual();
+    }
+
     public void SetMenuLine(double sec) { _menuSec = sec; InvalidateVisual(); }
 
     private Marker HitMarker(Point p)
@@ -249,14 +259,17 @@ public sealed class WaveformView : FrameworkElement
         int cols = (int)Math.Ceiling(w);
         var hi = new double[cols];
         var lo = new double[cols];
+        var clip = new bool[cols];
         double framesPerSec = _peaks!.Frames / _totalSec;
         for (int x = 0; x < cols; x++)
         {
             long f0 = (long)(XToSec(x) * framesPerSec);
             long f1 = (long)(XToSec(x + 1) * framesPerSec);
             _peaks.MinMax(f0, f1, out float mn, out float mx);
-            hi[x] = mid - Math.Clamp(mx, -1f, 1f) * amp;
-            lo[x] = mid - Math.Clamp(mn, -1f, 1f) * amp;
+            double gmx = mx * _gain, gmn = mn * _gain;
+            clip[x] = gmx > 1 || gmn < -1;
+            hi[x] = mid - Math.Clamp(gmx, -1, 1) * amp;
+            lo[x] = mid - Math.Clamp(gmn, -1, 1) * amp;
             if (lo[x] - hi[x] < 1) { double c = (lo[x] + hi[x]) / 2; hi[x] = c - 0.5; lo[x] = c + 0.5; }
         }
         var geo = new StreamGeometry();
@@ -268,6 +281,9 @@ public sealed class WaveformView : FrameworkElement
         }
         geo.Freeze();
         dc.DrawGeometry(BrushWave, null, geo);
+        // 割れる所（音量を上げて 100% を超える所）は、その列の波形を赤く
+        for (int x = 0; x < cols; x++)
+            if (clip[x]) dc.DrawRectangle(BrushClip, null, new Rect(x, hi[x], 1, lo[x] - hi[x]));
 
         DrawMarkers(dc, w, h, dpi);
     }
