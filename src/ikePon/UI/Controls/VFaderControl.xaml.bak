@@ -177,11 +177,10 @@
 
             <!-- ====== TALK ボタン（TALK モード時のみ。MemGrid と同じ高さの領域に配置） ====== -->
             <Grid x:Name="TalkPanel" Grid.Row="2" Visibility="Collapsed">
-                <!-- M1〜MU の 2×2 と同じ大きさの正方形（v2.5.2〜 72×72。v2.3.13〜v2.5.1 は横長、v2.3.12 までは 66×66） -->
-                <Button x:Name="TalkBtn" Width="72" Height="72"
+                <!-- M1 と同じ 34×34 の正方形を真ん中に（v2.5.6〜。文字は書かず、キー表示 M だけ。「TALK」は下のラベルに。v2.5.2〜v2.5.5 は 72×72） -->
+                <Button x:Name="TalkBtn" Width="34" Height="34"
                         HorizontalAlignment="Center" VerticalAlignment="Center"
-                        FontSize="14" FontWeight="Bold"
-                        Foreground="White" Cursor="Hand" Focusable="False"
+                        Cursor="Hand" Focusable="False"
                         Click="Talk_Click"
                         PreviewMouseLeftButtonDown="Talk_MouseDown"
                         PreviewMouseLeftButtonUp="Talk_MouseUp"
@@ -197,10 +196,8 @@
                                 <Grid>
                                     <!-- マウスオーバーでうっすら明るく（v2.3.6〜） -->
                                     <Border x:Name="Hover" Background="#18FFFFFF" CornerRadius="2" Visibility="Collapsed" IsHitTestVisible="False"/>
-                                    <TextBlock Text="TALK" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                               Panel.ZIndex="1"/>
-                                    <!-- パッドと同じキー表示バッジ（v2.3.12〜 文字 16・余白 4,1 にそろえた。v2.3.11 までは 13・4,0） -->
-                                    <Border Style="{StaticResource KeyBadge}" Margin="0,0,4,4">
+                                    <!-- キー表示だけ（パッドと同じバッジを真ん中に。v2.5.6〜） -->
+                                    <Border Style="{StaticResource KeyBadge}" HorizontalAlignment="Center" VerticalAlignment="Center">
                                         <TextBlock Text="M" Style="{StaticResource KeyBadgeText}"/>
                                     </Border>
                                 </Grid>

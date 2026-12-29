@@ -4042,15 +4042,6 @@ public partial class MainWindow : Window
         _infoClearPending = !string.IsNullOrEmpty(text); // 次のアクションで消去
     }
 
-    /// <summary>Y/N 確認を通常色で表示する（警告ではない確認用）。</summary>
-    private void SetInfo2Confirm(string text)
-    {
-        InfoLine2.Text = text;
-        InfoLine2.Foreground = BrushInfoNormal;
-        InfoLine2Border.Background = Brushes.Transparent;
-        _infoClearPending = false;
-    }
-
     /// <summary>Y/N 確認を警告色で表示する（答えるまで消えない）。</summary>
     private void SetInfo2WarnConfirm(string text)
     {
@@ -4503,7 +4494,7 @@ public partial class MainWindow : Window
     private void ShowCloseConfirm()
     {
         if (_projectDirty) SetInfo2WarnConfirm(L.S("Str_Info_UnsavedClose"));
-        else               SetInfo2Confirm(L.S("Str_Info_CloseConfirm"));
+        else               SetInfo2WarnConfirm(L.S("Str_Info_CloseConfirm")); // 保存済みでも黄色（v2.5.7〜。白だと目立たなかった）
     }
 
     private void CancelClose()
