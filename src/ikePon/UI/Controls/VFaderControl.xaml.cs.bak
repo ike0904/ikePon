@@ -131,7 +131,28 @@ public partial class VFaderControl : UserControl
     }
 
     /// <summary>トークボタンモード（true = 押している間だけON）。右クリックメニューの ✓ と画面ボタンの動作に反映</summary>
-    public bool IsTalkMomentary { get; set; }
+    public bool IsTalkMomentary
+    {
+        get => _isTalkMomentary;
+        set { _isTalkMomentary = value; UpdateTalkModeButtons(); RaiseHint(); }
+    }
+    private bool _isTalkMomentary;
+
+    // トークボタンモードのボタン（v2.5.9〜。右クリックのメニューと同じ）
+    private void TalkModeToggle_Click(object sender, RoutedEventArgs e) => TalkMomentaryRequested?.Invoke(this, false);
+    private void TalkModeHold_Click(object sender, RoutedEventArgs e)   => TalkMomentaryRequested?.Invoke(this, true);
+
+    private void UpdateTalkModeButtons()
+    {
+        foreach (var (btn, on) in new[] { (TalkModeToggleBtn, !_isTalkMomentary), (TalkModeHoldBtn, _isTalkMomentary) })
+        {
+            btn.BorderBrush     = on ? BrushMemBorderYellow : BrushTalkInactiveBd;
+            btn.BorderThickness = new Thickness(on ? 2 : 1);
+            btn.Foreground      = on ? BrushMemTextMatch : BrushTalkModeOff;
+        }
+    }
+
+    private static readonly SolidColorBrush BrushTalkModeOff = new(Color.FromRgb(0x88, 0x99, 0xAA));
 
     private bool _talkMouseHolding;
 
@@ -283,7 +304,7 @@ public partial class VFaderControl : UserControl
 
     private void WireHints()
     {
-        foreach (var el in new FrameworkElement[] { FaderSlider, Mem1, Mem2, Mem3, MuteBtn, TalkBtn })
+        foreach (var el in new FrameworkElement[] { FaderSlider, Mem1, Mem2, Mem3, MuteBtn, TalkBtn, TalkModeToggleBtn, TalkModeHoldBtn })
         {
             el.MouseEnter += (s, _) => { _hintTarget = (FrameworkElement)s; RaiseHint(); };
             el.MouseLeave += (s, _) => { if (_hintTarget == s) { _hintTarget = null; HintChanged?.Invoke(this, null); } };
@@ -301,6 +322,8 @@ public partial class VFaderControl : UserControl
             _ when _hintTarget == FaderSlider => _isTalkMode ? L.F("Str_Hint_FaderTalk", v) : L.F("Str_Hint_Fader", name, v),
             _ when _hintTarget == MuteBtn     => L.F("Str_Hint_Mute", name),
             _ when _hintTarget == TalkBtn     => L.S(IsTalkMomentary ? "Str_Hint_TalkMomentary" : "Str_Hint_TalkToggle"),
+            _ when _hintTarget == TalkModeToggleBtn => L.F("Str_Hint_TalkMode", L.S("Str_Menu_TalkModeToggle")),
+            _ when _hintTarget == TalkModeHoldBtn   => L.F("Str_Hint_TalkMode", L.S("Str_Menu_TalkModeMomentary")),
             Button b when b.Tag != null       => MemHint(name, Convert.ToInt32(b.Tag)),
             _ => null,
         };

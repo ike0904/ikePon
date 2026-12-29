@@ -179,18 +179,8 @@ public partial class VFaderControl : UserControl
         TalkHoldChanged?.Invoke(this, false);
     }
 
-    private void Talk_RightClick(object sender, MouseButtonEventArgs e)
-    {
-        var cm        = new ContextMenu();
-        var toggle    = new MenuItem { Header = L.S("Str_Menu_TalkModeToggle"),    IsCheckable = true, IsChecked = !IsTalkMomentary };
-        var momentary = new MenuItem { Header = L.S("Str_Menu_TalkModeMomentary"), IsCheckable = true, IsChecked = IsTalkMomentary };
-        toggle.Click    += (_, _) => TalkMomentaryRequested?.Invoke(this, false);
-        momentary.Click += (_, _) => TalkMomentaryRequested?.Invoke(this, true);
-        cm.Items.Add(toggle);
-        cm.Items.Add(momentary);
-        cm.IsOpen = true;
-        e.Handled = true;
-    }
+    // 右クリックのモードメニューは廃止（v2.5.10〜。上の段の 切替 / 押す間 で選ぶ）
+    private void Talk_RightClick(object sender, MouseButtonEventArgs e) => e.Handled = true;
 
     /// <summary>隣のフェーダーとつなげて表示する（境界側の枠線と角丸を消す）</summary>
     public void JoinBorder(bool left, bool right)

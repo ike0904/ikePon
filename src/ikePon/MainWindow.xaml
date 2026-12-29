@@ -219,7 +219,7 @@
                         <MenuItem Header="{StaticResource Str_Menu_Save}"   InputGestureText="Ctrl+S" Click="Menu_Save"/>
                         <MenuItem Header="{StaticResource Str_Menu_SaveAs}"                           Click="Menu_SaveAs"/>
                         <Separator Style="{StaticResource MenuSep}"/>
-                        <MenuItem Header="{StaticResource Str_Menu_Exit}"   Click="Menu_Exit"/>
+                        <MenuItem Header="{StaticResource Str_Menu_Exit}"   InputGestureText="Ctrl+Q" Click="Menu_Exit"/>
                     </MenuItem>
                     <MenuItem Header="{StaticResource Str_Menu_Edit}">
                         <MenuItem Header="{StaticResource Str_Menu_Undo}"     InputGestureText="Ctrl+Z" Click="Menu_Undo"/>

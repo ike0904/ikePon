@@ -3876,15 +3876,49 @@ public partial class MainWindow : Window
 
     private void UpdateConfirmButtons()
     {
+        if (Environment.TickCount64 < _confirmFlashUntil) return; // 押した直後の黄色い枠を見せている間は待つ
         bool on = AnyConfirmPending;
-        if (ConfirmYesButton.IsEnabled == on) return;
+        if (ConfirmYesButton.IsEnabled == on && !_confirmFlashed) return;
+        _confirmFlashed = false;
+        ConfirmYesButton.Tag = ConfirmNoButton.Tag = null;
         ConfirmYesButton.IsEnabled = ConfirmNoButton.IsEnabled = on;
+        // 押せるときは Y = ALL CUT の赤・N = ALL FADE の青（v2.5.8〜）。押せないときはキー表示と同じグレー
+        ConfirmYesButton.Background  = on ? BrushConfirmYesBg : BrushConfirmIdleBg;
+        ConfirmYesButton.BorderBrush = on ? BrushConfirmYesBd : BrushConfirmIdleBd;
+        ConfirmNoButton.Background   = on ? BrushConfirmNoBg  : BrushConfirmIdleBg;
+        ConfirmNoButton.BorderBrush  = on ? BrushConfirmNoBd  : BrushConfirmIdleBd;
     }
+
+    private static readonly SolidColorBrush BrushConfirmYesBg  = Frozen(Color.FromRgb(0xBB, 0x11, 0x11)); // ALL CUT と同じ
+    private static readonly SolidColorBrush BrushConfirmYesBd  = Frozen(Color.FromRgb(0xFF, 0x44, 0x44));
+    private static readonly SolidColorBrush BrushConfirmNoBg   = Frozen(Color.FromRgb(0x11, 0x33, 0xBB)); // ALL FADE と同じ
+    private static readonly SolidColorBrush BrushConfirmNoBd   = Frozen(Color.FromRgb(0x44, 0x88, 0xFF));
+    private static readonly SolidColorBrush BrushConfirmIdleBg = Frozen(Color.FromRgb(0x44, 0x44, 0x44)); // キー表示と同じ
+    private static readonly SolidColorBrush BrushConfirmIdleBd = Frozen(Color.FromRgb(0x6A, 0x6A, 0x6A));
 
     /// <summary>
     /// Y/N 確認に答える（Y キー・N キー・インフォメーションの Y・N ボタン。v2.5.6〜）。確認中でなければ false。
     /// </summary>
     private bool AnswerConfirm(bool yes)
+    {
+        if (!AnswerConfirmCore(yes)) return false;
+        FlashConfirmButton(yes);
+        return true;
+    }
+
+    private long _confirmFlashUntil;
+    private bool _confirmFlashed;
+
+    /// <summary>答えた方の Y・N の枠を一瞬黄色く光らせる（v2.5.8〜。キーで答えたときも）。消すのは UpdateConfirmButtons。</summary>
+    private void FlashConfirmButton(bool yes)
+    {
+        var btn = yes ? ConfirmYesButton : ConfirmNoButton;
+        btn.Tag = "flash"; // テンプレートのトリガーで枠を黄色に
+        _confirmFlashUntil = Environment.TickCount64 + 250;
+        _confirmFlashed = true;
+    }
+
+    private bool AnswerConfirmCore(bool yes)
     {
         // メモリ上書き確認中
         if (_pendingMemOverwrite.HasValue)
