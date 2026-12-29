@@ -4,8 +4,10 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media.Imaging;
+using System.Windows.Shapes;
 using System.Windows.Threading;
 using ikePon.Model;
 using LibVLCSharp.Shared;
@@ -21,11 +23,26 @@ public partial class MovieWindow : Window
     private readonly LibVLC _libVLC;
     private readonly LibVLCSharp.Shared.MediaPlayer _mediaPlayer;
 
-    // 映像フェードアウトタイマー（黒オーバーレイWindow を Opacity 0→1 でフェードイン）
+    // 映像フェードアウトタイマー（_fgStandbyLayer を Opacity 0→1 でフェードイン）
     private DispatcherTimer? _fadeTimer;
     private long   _fadeStartTick;
     private double _fadeDurationSec;
-    private Window? _fadeOverlay;
+    private double _fadeStartOpacity; // フェードイン途中からフェードアウトする場合の開始値（映像: レイヤー / 静止画: 画像）
+
+    // パッドのフェードイン（映像: 黒レイヤーを 1→0 / 静止画: 画像を 0→1）
+    private DispatcherTimer? _contentFadeInTimer;
+    private long   _contentFadeInStartTick;
+    private double _contentFadeInSec;
+    private bool   _contentFadeInIsImage;
+    private double _pendingFadeInSec; // PlayVideo で指定され、映像の初回フレーム表示時に開始する
+
+    // 開始位置＝終了位置の動画（最終フレームで止める）: :stop-time を使わず、初回フレーム表示時に一時停止して静止画にする
+    // （start-time と stop-time が同じだと VLC がフレームを出さずに即終了し、黒画面になるため）
+    private bool   _stillFrame;
+    private double _stillFrameSec;
+
+    // 最後まで再生した後「フェードアウト」: 終了位置（未指定なら末尾）から逆算した位置で映像フェードアウトを開始済みか
+    private volatile bool _endFadeStarted;
 
     // スタンバイ画像フェードインタイマー
     private DispatcherTimer? _standbyFadeInTimer;
@@ -33,18 +50,38 @@ public partial class MovieWindow : Window
 
     private bool   _isFullScreen;
     private bool   _isFullScreenTransitioning; // 高速連打による状態破損防止
+
+    // WM_SIZING による 16:9 アスペクト比強制
+    private int _ncWidthPx  = -1; // 非クライアント幅（ピクセル）。Loaded 後に計算
+    private int _ncHeightPx = -1;
     private double _savedLeft, _savedTop, _savedWidth, _savedHeight;
 
     private string? _currentFilePath;
-    private double               _pendingStartSec;
     private AfterPlaybackBehavior _afterPlayback = AfterPlaybackBehavior.Stop;
     private bool            _videoVisible;
     private volatile int    _playSession; // volatile: VLC スレッドから EndReached 時に読む
 
-    // PositionChanged によるループ検出（EndReached が発火しない場合の代替）
+    // PositionChanged によるループ検出 & 初回フレーム検知
     private float          _lastPosition;
     private volatile bool  _loopEndHandled;
     private double         _videoEndSec = -1; // PlayVideo に渡された endSec（:stop-time の基準）
+
+    // PositionChanged で VLC の初回フレームデコードを検知して VideoView を表示する
+    private volatile bool _waitingFirstFrame;
+    private volatile int  _firstFrameSession;
+    private DispatcherTimer? _firstFrameFallbackTimer; // UI スレッドのみ使用
+    // ForegroundWindow の背景を黒に保ち続けるポーリングタイマー（Playing〜映像表示まで）
+    private DispatcherTimer? _bgFixTimer;
+
+    // レターボックス黒帯オーバーレイ（ForegroundWindow._grid への WPF Rectangle 追加）
+    private static readonly System.Reflection.BindingFlags _reflFlags =
+        System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+    private Window? _fgWin;
+    private Grid?   _fgGrid;
+    private readonly List<UIElement> _letterboxElements = new();
+    // ForegroundWindow 内スタンバイレイヤー（VideoView 常時 Visible 化に伴い WPF StandbyLayer の代替）
+    private Grid?  _fgStandbyLayer;
+    private Image? _fgStandbyImage;
 
     public bool IsBuffering { get; private set; }
 
@@ -52,7 +89,7 @@ public partial class MovieWindow : Window
     /// DISPが点灯中にスタンバイ画像なし・映像なし・バッファ中でもない = 黒画面状態
     /// </summary>
     public bool IsBlackScreen =>
-        !IsBuffering && !_videoVisible && StandbyImage.Source == null;
+        !IsBuffering && !_videoVisible && (_fgStandbyImage?.Source ?? StandbyImage.Source) == null;
 
     // WH_MOUSE_LL フック（ダブルクリック検出）
     private IntPtr _mouseHook = IntPtr.Zero;
@@ -70,10 +107,15 @@ public partial class MovieWindow : Window
     [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr hwnd, out RECT lpRect);
     [DllImport("user32.dll")] private static extern int  GetDoubleClickTime();
     [DllImport("user32.dll")] private static extern int  GetSystemMetrics(int nIndex);
-    [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
-    private const uint SWP_NOMOVE = 0x0002;
-    private const uint SWP_NOSIZE = 0x0001;
-    private static readonly IntPtr HWND_TOPMOST = new(-1);
+
+    private const int WM_SIZING       = 0x0214;
+    private const int WMSZ_LEFT       = 1;
+    private const int WMSZ_RIGHT      = 2;
+    private const int WMSZ_TOP        = 3;
+    private const int WMSZ_TOPLEFT    = 4;
+    private const int WMSZ_TOPRIGHT   = 5;
+    private const int WMSZ_BOTTOM     = 6;
+    private const int WMSZ_BOTTOMLEFT = 7;
 
     // グローバルマウスフック（ダブルクリック検出）
     [DllImport("user32.dll")] private static extern IntPtr SetWindowsHookEx(int idHook, LowLevelMouseProc lpfn, IntPtr hMod, uint dwThreadId);
@@ -82,6 +124,9 @@ public partial class MovieWindow : Window
     [DllImport("kernel32.dll")] private static extern IntPtr GetModuleHandle(string? lpModuleName);
     private const int WH_MOUSE_LL    = 14;
     private const int WM_LBUTTONDOWN = 0x0201;
+    private const int WM_RBUTTONDOWN = 0x0204;
+    private const double DefaultWindowWidth  = 1280;
+    private const double DefaultWindowHeight = 720;
     private const int SM_CXDOUBLECLK = 36;
     private const int SM_CYDOUBLECLK = 37;
 
@@ -100,11 +145,20 @@ public partial class MovieWindow : Window
     // ───────────────────────── Public API ─────────────────────────
 
     public bool IsFullScreen => _isFullScreen;
+    public bool IsFading     => _fadeTimer != null;
+
+    // 静止画を表示中（静止画は _fgStandbyImage に載せているため、フェードは画像の Opacity で行う）
+    private bool _imageShown;
+    private bool _fadingImage;
     public event Action<bool>? FullScreenChanged;
     // 動画がループ終端に達したとき（AfterPlayback=Loop）に発火。再起動はMainWindowが担う。
     public event Action? LoopEndReached;
     // 映像が画面に表示された瞬間に発火。パラメータは VLC の現在再生位置（ms）。音声同期補正用。
     public event Action<long>? VideoShown;
+    // 動画が最終フレームで静止したとき（AfterPlayback=FreezeLastFrame + EndReached）に発火。
+    public event Action? VideoFreezeAtEnd;
+    // フェード中に動画が終端に達したとき（AfterPlayback=Stop/Loop + EndReached + _fadeTimer!=null）に発火。
+    public event Action? VideoEndedWhileFading;
 
     // VLC の現在再生位置をミリ秒で返す。再生中でなければ -1。
     public long GetCurrentTimeMs() =>
@@ -121,6 +175,16 @@ public partial class MovieWindow : Window
         Loaded += (_, _) =>
         {
             VideoView.MediaPlayer = _mediaPlayer;
+            // ForegroundWindow は OnApplyTemplate() で生成される。Loaded 後にキャッシュしておく。
+            CacheFgWin();
+            // ウィンドウリサイズ時にレターボックス黒帯を再計算する
+            VideoView.SizeChanged += (_, _) => { if (_videoVisible) ApplyLetterboxBlackOverlay(); };
+            // 非クライアント領域サイズをピクセル単位で記録（WM_SIZING での 16:9 強制に使用）
+            var pSrc = PresentationSource.FromVisual(this);
+            double dpiX = pSrc?.CompositionTarget?.TransformToDevice.M11 ?? 1.0;
+            double dpiY = pSrc?.CompositionTarget?.TransformToDevice.M22 ?? 1.0;
+            _ncWidthPx  = (int)Math.Round((Width  - ((System.Windows.Controls.Grid)Content).ActualWidth)  * dpiX);
+            _ncHeightPx = (int)Math.Round((Height - ((System.Windows.Controls.Grid)Content).ActualHeight) * dpiY);
             Debug.WriteLine("[MW] Loaded: MediaPlayer assigned");
         };
 
@@ -142,8 +206,9 @@ public partial class MovieWindow : Window
         }
         if (_settings.MovieWindowWidth.HasValue)
         {
-            Width  = Math.Max(_settings.MovieWindowWidth.Value,   320);
-            Height = Math.Max(_settings.MovieWindowHeight ?? 720, 180);
+            double w = Math.Max(_settings.MovieWindowWidth.Value, 320);
+            Width  = w;
+            Height = Math.Round(w * 9.0 / 16.0);
         }
         // 初期表示は黒（スタンバイ画像は ShowStandby() 呼び出し時にロード）
     }
@@ -153,7 +218,50 @@ public partial class MovieWindow : Window
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
+        (PresentationSource.FromVisual(this) as HwndSource)?.AddHook(WndProc);
         InstallGlobalMouseHook();
+    }
+
+    // ─── WM_SIZING: 16:9 アスペクト比強制 ────────────────────────────────────
+
+    private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        if (msg == WM_SIZING && !_isFullScreen && _ncWidthPx >= 0)
+        {
+            const double ratio = 16.0 / 9.0;
+            var rc   = Marshal.PtrToStructure<RECT>(lParam);
+            int edge = (int)wParam;
+
+            int clientW = rc.right  - rc.left - _ncWidthPx;
+            int clientH = rc.bottom - rc.top  - _ncHeightPx;
+
+            switch (edge)
+            {
+                case WMSZ_TOP:
+                case WMSZ_BOTTOM:
+                    // 高さが基準 → 幅（右端）を調整
+                    rc.right = rc.left + (int)Math.Round(clientH * ratio) + _ncWidthPx;
+                    break;
+                case WMSZ_LEFT:
+                case WMSZ_RIGHT:
+                    // 幅が基準 → 高さ（下端）を調整
+                    rc.bottom = rc.top + (int)Math.Round(clientW / ratio) + _ncHeightPx;
+                    break;
+                case WMSZ_TOPLEFT:
+                case WMSZ_TOPRIGHT:
+                    // 幅が基準 → 上端を調整
+                    rc.top = rc.bottom - (int)Math.Round(clientW / ratio) - _ncHeightPx;
+                    break;
+                default: // WMSZ_BOTTOMLEFT, WMSZ_BOTTOMRIGHT
+                    // 幅が基準 → 下端を調整
+                    rc.bottom = rc.top + (int)Math.Round(clientW / ratio) + _ncHeightPx;
+                    break;
+            }
+
+            Marshal.StructureToPtr(rc, lParam, false);
+            handled = true;
+        }
+        return IntPtr.Zero;
     }
 
     private void InstallGlobalMouseHook()
@@ -173,35 +281,48 @@ public partial class MovieWindow : Window
         _mouseProcDelegate = null;
     }
 
-    // WH_MOUSE_LL コールバック：WM_LBUTTONDOWN を手動追跡してダブルクリックを検出する。
+    // WH_MOUSE_LL コールバック：左クリックでダブルクリック検出、右クリックでウィンドウサイズリセット。
     private IntPtr GlobalMouseProc(int nCode, IntPtr wParam, IntPtr lParam)
     {
-        if (nCode >= 0 && (int)wParam == WM_LBUTTONDOWN && IsVisible)
+        if (nCode >= 0 && IsVisible)
         {
-            var hook  = Marshal.PtrToStructure<MSLLHOOKSTRUCT>(lParam);
+            int msg    = (int)wParam;
+            var hook   = Marshal.PtrToStructure<MSLLHOOKSTRUCT>(lParam);
             var myHwnd = new WindowInteropHelper(this).Handle;
             if (myHwnd != IntPtr.Zero && GetWindowRect(myHwnd, out var rc) &&
                 hook.pt.x >= rc.left && hook.pt.x <= rc.right &&
                 hook.pt.y >= rc.top  && hook.pt.y <= rc.bottom)
             {
-                long now = Environment.TickCount64;
-                if (_lastLBtnDownTick > 0 &&
-                    now - _lastLBtnDownTick <= GetDoubleClickTime() &&
-                    Math.Abs(hook.pt.x - _lastLBtnDownX) <= GetSystemMetrics(SM_CXDOUBLECLK) &&
-                    Math.Abs(hook.pt.y - _lastLBtnDownY) <= GetSystemMetrics(SM_CYDOUBLECLK))
+                if (msg == WM_LBUTTONDOWN)
                 {
-                    _lastLBtnDownTick = 0;
+                    long now = Environment.TickCount64;
+                    if (_lastLBtnDownTick > 0 &&
+                        now - _lastLBtnDownTick <= GetDoubleClickTime() &&
+                        Math.Abs(hook.pt.x - _lastLBtnDownX) <= GetSystemMetrics(SM_CXDOUBLECLK) &&
+                        Math.Abs(hook.pt.y - _lastLBtnDownY) <= GetSystemMetrics(SM_CYDOUBLECLK))
+                    {
+                        _lastLBtnDownTick = 0;
+                        Dispatcher.BeginInvoke(() =>
+                        {
+                            Debug.WriteLine("[MW] GlobalMouseHook: DoubleClick → toggle fullscreen");
+                            SetFullScreen(!_isFullScreen);
+                        });
+                    }
+                    else
+                    {
+                        _lastLBtnDownTick = now;
+                        _lastLBtnDownX    = hook.pt.x;
+                        _lastLBtnDownY    = hook.pt.y;
+                    }
+                }
+                else if (msg == WM_RBUTTONDOWN && !_isFullScreen)
+                {
                     Dispatcher.BeginInvoke(() =>
                     {
-                        Debug.WriteLine("[MW] GlobalMouseHook: DoubleClick → toggle fullscreen");
-                        SetFullScreen(!_isFullScreen);
+                        Debug.WriteLine("[MW] GlobalMouseHook: RightClick → reset window size");
+                        Width  = DefaultWindowWidth;
+                        Height = DefaultWindowHeight;
                     });
-                }
-                else
-                {
-                    _lastLBtnDownTick = now;
-                    _lastLBtnDownX    = hook.pt.x;
-                    _lastLBtnDownY    = hook.pt.y;
                 }
             }
         }
@@ -212,42 +333,50 @@ public partial class MovieWindow : Window
 
     public void LoadStandbyImage(string? path)
     {
+        BitmapImage? bmp = null;
         if (!string.IsNullOrEmpty(path) && System.IO.File.Exists(path))
         {
-            try
-            {
-                StandbyImage.Source = new BitmapImage(new Uri(path, UriKind.Absolute));
-                return;
-            }
+            try { bmp = new BitmapImage(new Uri(path, UriKind.Absolute)); }
             catch { }
         }
-        StandbyImage.Source = null;
+        StandbyImage.Source = bmp;
+        if (_fgStandbyImage != null) _fgStandbyImage.Source = bmp;
     }
 
     // 動画再生開始前の準備：スタンバイ画像は表示せず黒のみ（フラッシュ防止）
     private void PrepareForPlay()
     {
         _playSession++;       // セッション更新（VLC thread の EndReached が古いセッションを持つか判定に使う）
+        _waitingFirstFrame   = false;  // 旧セッションの初回フレーム待ちをキャンセル
+        _firstFrameFallbackTimer?.Stop();
+        _firstFrameFallbackTimer = null;
         _loopEndHandled      = false;
+        _endFadeStarted      = false;
+        _stillFrame          = false;
+        StopContentFadeIn();
         _lastPosition        = 0f;
         _videoEndSec         = -1;
         IsBuffering          = true;
         _videoVisible        = false;
-        VideoView.Visibility = Visibility.Collapsed;
+        RemoveLetterboxBlackOverlay();
+        // VideoView は常に Visible（Collapsed にすると D3D11 スワップチェーンが再作成され白フラッシュが発生）
         // Stop() は呼ばない。直後の _mediaPlayer.Play(newMedia) が内部で旧メディアを停止する。
         // Task.Run(Stop) + Play() の並列実行による VLC 内部デッドロックを回避。
-        StandbyImage.Source     = null;
-        StandbyLayer.Opacity    = 1.0;
-        StandbyLayer.Visibility = Visibility.Visible;
+        _imageShown          = false;
+        StandbyImage.Source = null;
+        if (_fgStandbyImage != null) _fgStandbyImage.Source = null;
+        ShowFgStandby(1.0); // 黒画面で即時覆う（スタンバイ画像なし）
         Logger.Log($"[MW] PrepareForPlay: session={_playSession}");
     }
 
+    /// <param name="fadeInSec">フェードイン時間（0 = なし）。ループ再開・DISPLAY 復帰では 0 を渡す</param>
     public void PlayVideo(string filePath, double startSec, double endSec = -1,
-        AfterPlaybackBehavior afterPlayback = AfterPlaybackBehavior.Stop)
+        AfterPlaybackBehavior afterPlayback = AfterPlaybackBehavior.Stop, double fadeInSec = 0)
     {
         StopFadeTimer();
         StopStandbyFadeIn();
         PrepareForPlay(); // ShowStandby の代わりに黒画面で待機（スタンバイ画像フラッシュ防止）
+        _pendingFadeInSec = fadeInSec;
 
         string ext     = System.IO.Path.GetExtension(filePath);
         bool   isVideo = VideoExts.Contains(ext);
@@ -256,10 +385,17 @@ public partial class MovieWindow : Window
 
         if (isImage)
         {
-            try { StandbyImage.Source = new BitmapImage(new Uri(filePath, UriKind.Absolute)); }
-            catch { StandbyImage.Source = null; }
+            BitmapImage? bmp = null;
+            try { bmp = new BitmapImage(new Uri(filePath, UriKind.Absolute)); }
+            catch { }
+            StandbyImage.Source = bmp;
+            if (_fgStandbyImage != null) _fgStandbyImage.Source = bmp;
+            ShowFgStandby(1.0);
             _afterPlayback = afterPlayback;
             _videoVisible  = true;
+            _imageShown    = true;
+            if (fadeInSec > 0.01) StartContentFadeIn(fadeInSec, isImage: true);
+            else SetStandbyImageOpacity(1.0);
             Debug.WriteLine("[MW]   static image displayed");
             return;
         }
@@ -268,20 +404,28 @@ public partial class MovieWindow : Window
         {
             // 映像/静止画でないファイル（音声のみ等）→ スタンバイ画面を維持
             LoadStandbyImage(_settings.MovieStandbyImagePath);
-            StandbyLayer.Opacity    = 1.0;
-            StandbyLayer.Visibility = Visibility.Visible;
+            ShowFgStandby(1.0);
+            SetStandbyImageOpacity(1.0);
             IsBuffering = false;
             Debug.WriteLine("[MW]   skipped: not video/image ext → show standby");
             return;
         }
 
-        _pendingStartSec  = startSec;
         _videoEndSec      = endSec;
         _afterPlayback    = afterPlayback;
         _currentFilePath  = filePath;
+        _stillFrame       = afterPlayback == AfterPlaybackBehavior.FreezeLastFrame
+                            && endSec > 0 && Math.Abs(endSec - startSec) < 0.05;
+        _stillFrameSec    = startSec;
 
         using var media = new Media(_libVLC, new Uri(filePath));
-        if (endSec > 0)
+        // :start-time で VLC を指定位置から直接再生（PositionChanged で初回フレームを検知）
+        if (startSec > 0)
+        {
+            media.AddOption($":start-time={startSec:F3}");
+            Logger.Log($"[MW]   VLC :start-time={startSec:F3}");
+        }
+        if (endSec > 0 && !_stillFrame)
         {
             media.AddOption($":stop-time={endSec:F3}");
             Logger.Log($"[MW]   VLC :stop-time={endSec:F3}");
@@ -295,10 +439,11 @@ public partial class MovieWindow : Window
         Debug.WriteLine("[MW] StopVideo");
         StopFadeTimer();
         StopStandbyFadeIn();
-        ShowStandby();
+        ShowStandby(immediate: false); // レイヤーは即時不透明（白地フラッシュ防止）、画像はフェードイン
     }
 
-    // フェードアウト：黒いオーバーレイWindowをOpacity 0→1でフェードインして映像を覆う。
+    // フェードアウト：_fgStandbyLayer を Opacity 0→1 でフェードインして映像を覆う。
+    // 旧実装（別 Topmost Window）は VLC ForegroundWindow より前に出て他 Window を隠す問題があったため廃止。
     public void FadeVideo(double durationSec)
     {
         if (!_videoVisible)
@@ -308,50 +453,33 @@ public partial class MovieWindow : Window
         }
         Logger.Log($"[MW] FadeVideo: {durationSec:F2}s session={_playSession}");
 
+        // フェードイン中・フェードアウト中なら現在の見え方から続けてフェードアウトする（映像が一瞬戻らないように）
+        bool fadingNow = _fadeTimer != null || _contentFadeInTimer != null;
+        double curLayer = _fgStandbyLayer?.Opacity ?? StandbyLayer.Opacity;
+        double curImage = _fgStandbyImage?.Opacity ?? StandbyImage.Opacity;
+        StopContentFadeIn();
         StopFadeTimer();
         StopStandbyFadeIn();
 
         _fadeDurationSec = Math.Max(durationSec, 0.01);
         _fadeStartTick   = Environment.TickCount64;
 
-        // 全画面時は WPF の Left/Top がリストア位置を返すため GetWindowRect で実座標を取得
-        double overlayLeft, overlayTop, overlayWidth, overlayHeight;
-        var myHwnd = new WindowInteropHelper(this).Handle;
-        if (_isFullScreen && myHwnd != IntPtr.Zero && GetWindowRect(myHwnd, out var rc))
+        _fadingImage = _imageShown;
+        if (_fadingImage)
         {
-            var pSrc  = PresentationSource.FromVisual(this);
-            double dpiX = pSrc?.CompositionTarget?.TransformToDevice.M11 ?? 1.0;
-            double dpiY = pSrc?.CompositionTarget?.TransformToDevice.M22 ?? 1.0;
-            overlayLeft   = rc.left   / dpiX;
-            overlayTop    = rc.top    / dpiY;
-            overlayWidth  = (rc.right  - rc.left) / dpiX;
-            overlayHeight = (rc.bottom - rc.top)  / dpiY;
+            // 静止画: 画像自体が _fgStandbyLayer 上にあるため、レイヤー（黒）は不透明のまま画像を 1→0 で消す
+            // （旧処理は画像を即消去してから黒を重ねていたため、背後の映像面が一瞬見えていた）
+            _fadeStartOpacity = fadingNow ? curImage : 1.0;
+            ShowFgStandby(1.0);
+            SetStandbyImageOpacity(_fadeStartOpacity);
         }
         else
         {
-            overlayLeft   = Left;
-            overlayTop    = Top;
-            overlayWidth  = ActualWidth > 0 ? ActualWidth : Width;
-            overlayHeight = ActualHeight > 0 ? ActualHeight : Height;
+            // _fgStandbyLayer を黒のみ（画像なし）で Opacity=0 から表示してフェードイン
+            _fadeStartOpacity = fadingNow ? curLayer : 0.0;
+            if (_fgStandbyImage != null) _fgStandbyImage.Source = null;
+            ShowFgStandby(_fadeStartOpacity);
         }
-        _fadeOverlay = new Window
-        {
-            WindowStyle   = WindowStyle.None,
-            AllowsTransparency = true,
-            Background    = System.Windows.Media.Brushes.Black,
-            Opacity       = 0.0,
-            Topmost       = true,
-            ShowInTaskbar = false,
-            ShowActivated = false,
-            Left   = overlayLeft,
-            Top    = overlayTop,
-            Width  = overlayWidth,
-            Height = overlayHeight
-        };
-        _fadeOverlay.Show();
-        // オーバーレイを最前面（VLC ForegroundWindow の上）に強制配置
-        var hwnd = new WindowInteropHelper(_fadeOverlay).Handle;
-        SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
 
         _fadeTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
         _fadeTimer.Tick += FadeTimer_Tick;
@@ -362,8 +490,11 @@ public partial class MovieWindow : Window
     {
         double elapsed  = (Environment.TickCount64 - _fadeStartTick) / 1000.0;
         double progress = elapsed / _fadeDurationSec;
-        if (_fadeOverlay != null)
-            _fadeOverlay.Opacity = Math.Clamp(progress, 0.0, 1.0);
+        double p = Math.Clamp(progress, 0.0, 1.0);
+        if (_fadingImage)
+            SetStandbyImageOpacity(_fadeStartOpacity * (1.0 - p));
+        else
+            SetFgStandbyOpacity(_fadeStartOpacity + (1.0 - _fadeStartOpacity) * p);
 
         if (progress < 1.0) return;
 
@@ -372,27 +503,29 @@ public partial class MovieWindow : Window
         _fadeTimer.Tick -= FadeTimer_Tick;
         _fadeTimer = null;
 
-        // VideoViewをCollapsedに → VLC ForegroundWindowが0×0になり非表示
-        _videoVisible        = false;
-        VideoView.Visibility = Visibility.Collapsed;
+        _videoVisible = false;
+        _imageShown   = false;
+        _fadingImage  = false;
 
-        // スタンバイをオーバーレイの背後でセットアップ（非表示状態）
+        // スタンバイ画像をセット（_fgStandbyLayer は黒で不透明。画像はフェードイン ON なら黒からフェードイン）
         LoadStandbyImage(_settings.MovieStandbyImagePath);
-        StandbyLayer.Opacity    = 0.0;
-        StandbyLayer.Visibility = Visibility.Visible;
+        ShowFgStandby(1.0);
+        SetStandbyImageOpacity(0.0);
+        StartStandbyFadeIn();
 
         // VLC停止（非同期）
         Task.Run(() => { try { _mediaPlayer.Stop(); } catch (Exception ex) { Debug.WriteLine($"[MW] Stop error: {ex.Message}"); } });
 
-        // オーバーレイをBackground優先度で閉じる（VLC FGW縮小後にフェードイン開始）
-        var overlay = _fadeOverlay;
-        _fadeOverlay = null;
-        Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
-        {
-            overlay?.Close();
-            Logger.Log("[MW] FadeOut complete → StandbyFadeIn start");
-            StartStandbyFadeIn();
-        }));
+        Logger.Log("[MW] FadeOut complete");
+    }
+
+    /// <summary>映像フェードアウト中なら、残りを飛ばして即座にフェード完了状態（スタンバイ表示）にする。</summary>
+    public void CompleteFade()
+    {
+        if (_fadeTimer == null) return;
+        Logger.Log("[MW] CompleteFade: finishing fade immediately");
+        _fadeStartTick = Environment.TickCount64 - (long)(_fadeDurationSec * 1000) - 1;
+        FadeTimer_Tick(null, EventArgs.Empty);
     }
 
     private void StopFadeTimer()
@@ -401,17 +534,17 @@ public partial class MovieWindow : Window
         _fadeTimer.Stop();
         _fadeTimer.Tick -= FadeTimer_Tick;
         _fadeTimer = null;
-        if (_fadeOverlay != null) { _fadeOverlay.Close(); _fadeOverlay = null; }
-        StandbyLayer.Opacity = 1.0;
+        _fadingImage = false;
+        SetFgStandbyOpacity(1.0);
         Debug.WriteLine("[MW] StopFadeTimer: interrupted");
     }
 
     private void StartStandbyFadeIn()
     {
-        float duration = _settings.StandbyFadeInDuration;
-        if (duration <= 0.02f)
+        float duration = _settings.FadeInDuration;
+        if (!_settings.StandbyFadeIn || duration <= 0.02f)
         {
-            StandbyLayer.Opacity = 1.0;
+            SetStandbyImageOpacity(1.0);
             return;
         }
         _standbyFadeInStartTick = Environment.TickCount64;
@@ -422,12 +555,12 @@ public partial class MovieWindow : Window
 
     private void StandbyFadeIn_Tick(object? sender, EventArgs e)
     {
-        double duration = Math.Max(_settings.StandbyFadeInDuration, 0.01f);
+        double duration = Math.Max(_settings.FadeInDuration, 0.01f);
         double progress = (Environment.TickCount64 - _standbyFadeInStartTick) / 1000.0 / duration;
-        StandbyLayer.Opacity = Math.Min(progress, 1.0);
+        SetStandbyImageOpacity(Math.Min(progress, 1.0));
         if (progress >= 1.0)
         {
-            StandbyLayer.Opacity = 1.0;
+            SetStandbyImageOpacity(1.0);
             StopStandbyFadeIn();
             Debug.WriteLine("[MW] StandbyFadeIn: complete");
         }
@@ -439,24 +572,89 @@ public partial class MovieWindow : Window
         _standbyFadeInTimer.Stop();
         _standbyFadeInTimer.Tick -= StandbyFadeIn_Tick;
         _standbyFadeInTimer = null;
+        SetStandbyImageOpacity(1.0); // フェードイン中断時は即時全表示
+    }
+
+    // ─── パッドのフェードイン（映像・静止画） ─────────────────────────────
+    private void StartContentFadeIn(double sec, bool isImage)
+    {
+        StopContentFadeIn();
+        _contentFadeInSec       = Math.Max(sec, 0.01);
+        _contentFadeInIsImage   = isImage;
+        _contentFadeInStartTick = Environment.TickCount64;
+        if (isImage) SetStandbyImageOpacity(0.0);
+        else         ShowFgStandby(1.0); // 黒（画像なし）から映像が見えてくる
+        _contentFadeInTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
+        _contentFadeInTimer.Tick += ContentFadeIn_Tick;
+        _contentFadeInTimer.Start();
+        Logger.Log($"[MW] ContentFadeIn start: {sec:F2}s image={isImage}");
+    }
+
+    private void ContentFadeIn_Tick(object? sender, EventArgs e)
+    {
+        double p = Math.Clamp((Environment.TickCount64 - _contentFadeInStartTick) / 1000.0 / _contentFadeInSec, 0.0, 1.0);
+        if (_contentFadeInIsImage) SetStandbyImageOpacity(p);
+        else                       SetFgStandbyOpacity(1.0 - p);
+        if (p >= 1.0) FinishContentFadeIn();
+    }
+
+    /// <summary>フェードインを打ち切って表示し終わった状態にする。</summary>
+    private void FinishContentFadeIn()
+    {
+        if (_contentFadeInTimer == null) return;
+        bool isImage = _contentFadeInIsImage;
+        StopContentFadeIn();
+        if (isImage) SetStandbyImageOpacity(1.0);
+        else         HideFgStandby();
+    }
+
+    /// <summary>フェードインのタイマーだけ止める（不透明度はそのまま。呼び出し側で次の表示を決める）。</summary>
+    private void StopContentFadeIn()
+    {
+        if (_contentFadeInTimer == null) return;
+        _contentFadeInTimer.Stop();
+        _contentFadeInTimer.Tick -= ContentFadeIn_Tick;
+        _contentFadeInTimer = null;
+    }
+
+    private void SetStandbyImageOpacity(double opacity)
+    {
+        if (_fgStandbyImage != null) _fgStandbyImage.Opacity = opacity;
+        else StandbyImage.Opacity = opacity;
     }
 
     // 映像を停止してスタンバイ画像を表示する（MovieController からも呼び出し可）
-    public void ShowStandby()
+    // immediate=true: 画像も即時表示（DISP ON 直後など）
+    // immediate=false: レイヤーは即時不透明（VLC白地フラッシュ防止）、画像はフェードイン
+    public void ShowStandby(bool immediate = false)
     {
-        Logger.Log($"[MW] ShowStandby (videoVisible={_videoVisible})");
+        Logger.Log($"[MW] ShowStandby (videoVisible={_videoVisible} immediate={immediate})");
+        _waitingFirstFrame = false;
+        _firstFrameFallbackTimer?.Stop();
+        _firstFrameFallbackTimer = null;
+        _bgFixTimer?.Stop();
+        _bgFixTimer = null;
         IsBuffering = false;
-        StopFadeTimer();      // フェード中でも正しく停止（FADEモード時のスタンバイ不表示を防ぐ）
+        StopFadeTimer();
         StopStandbyFadeIn();
+        StopContentFadeIn();
         _playSession++;
-        _videoVisible        = false;
-        VideoView.Visibility = Visibility.Collapsed; // FGW=0×0でスタンバイを正しく見せる
+        _videoVisible = false;
+        _imageShown   = false;
+        // VideoView は常に Visible（スワップチェーン維持）
         Task.Run(() => { try { _mediaPlayer.Stop(); } catch { } });
 
         LoadStandbyImage(_settings.MovieStandbyImagePath);
-        StandbyLayer.Opacity    = 0.0;
-        StandbyLayer.Visibility = Visibility.Visible;
-        StartStandbyFadeIn();  // CUT/FADEモードどちらでもフェードイン
+        ShowFgStandby(1.0); // レイヤーは常に即時不透明（VLC白地フラッシュ防止）
+        if (immediate)
+        {
+            SetStandbyImageOpacity(1.0); // 画像も即時全表示
+        }
+        else
+        {
+            SetStandbyImageOpacity(0.0); // 画像は 0 からフェードイン（レイヤーは不透明で白地防止）
+            StartStandbyFadeIn();
+        }
     }
 
     public void PauseVideo()
@@ -481,52 +679,83 @@ public partial class MovieWindow : Window
 
     private void OnMediaPlaying()
     {
-        Logger.Log($"[MW] OnMediaPlaying: pendingStart={_pendingStartSec:F2} videoVisible={_videoVisible} session={_playSession}");
+        Logger.Log($"[MW] OnMediaPlaying: videoVisible={_videoVisible} session={_playSession}");
 
-        // Pause→Resume からの Playing イベント（映像表示済み）→ シーク・タイマー不要
+        // Pause→Resume からの Playing イベント（映像表示済み）→ 不要
         if (_videoVisible)
         {
-            Logger.Log("[MW] OnMediaPlaying: already visible (Pause→Resume) → skip");
+            Logger.Log("[MW] OnMediaPlaying: already visible → skip");
             return;
         }
 
-        // 初回シークは 1 回だけ（_pendingStartSec はここでクリア、Pause→Resume での再シークを防ぐ）
-        bool hadPendingSeek = _pendingStartSec > 0;
-        if (hadPendingSeek)
+        // Playing 発火直後に ForegroundWindow を黒に確保し、映像表示まで 50ms ごとに維持する
+        EnsureVideoViewBlackBackground();
+        _bgFixTimer?.Stop();
+        _bgFixTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) };
+        _bgFixTimer.Tick += (_, _) =>
         {
-            _mediaPlayer.Time = (long)(_pendingStartSec * 1000);
-            _pendingStartSec = 0;
-        }
-
-        int delayMs = hadPendingSeek ? 800 : 300;
-        int capturedSession = _playSession;
-        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(delayMs) };
-        timer.Tick += (_, _) =>
-        {
-            timer.Stop();
-            IsBuffering = false;
-            if (_playSession != capturedSession)
-            {
-                Logger.Log($"[MW] OnMediaPlaying timer: session mismatch ({capturedSession}!={_playSession}), skip");
-                return;
-            }
-            if (_mediaPlayer.VideoTrack < 0)
-            {
-                LoadStandbyImage(_settings.MovieStandbyImagePath);
-                StandbyLayer.Opacity    = 1.0;
-                StandbyLayer.Visibility = Visibility.Visible;
-                Logger.Log("[MW] OnMediaPlaying: no video track → maintain standby");
-                return;
-            }
-            StandbyLayer.Visibility = Visibility.Collapsed;
             EnsureVideoViewBlackBackground();
-            VideoView.Visibility    = Visibility.Visible;
-            _videoVisible = true;
-            Logger.Log($"[MW] OnMediaPlaying ({delayMs}ms): VideoView=Visible, StandbyLayer=Collapsed");
-            long vlcMs = _mediaPlayer.Time;
-            if (vlcMs >= 0) VideoShown?.Invoke(vlcMs);
+            if (_videoVisible) { _bgFixTimer!.Stop(); _bgFixTimer = null; }
         };
-        timer.Start();
+        _bgFixTimer.Start();
+
+        int capturedSession = _playSession;
+        _firstFrameSession = capturedSession;
+        _waitingFirstFrame = true;
+
+        // フォールバックタイマー：PositionChanged が 1000ms 来なければ強制表示
+        _firstFrameFallbackTimer?.Stop();
+        _firstFrameFallbackTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1000) };
+        _firstFrameFallbackTimer.Tick += (_, _) =>
+        {
+            _firstFrameFallbackTimer!.Stop();
+            _firstFrameFallbackTimer = null;
+            if (!_waitingFirstFrame) return;
+            _waitingFirstFrame = false;
+            Logger.Log("[MW] FirstFrame fallback: forced show");
+            ShowVideoView(capturedSession);
+        };
+        _firstFrameFallbackTimer.Start();
+        Logger.Log("[MW] OnMediaPlaying: waiting for first PositionChanged");
+    }
+
+    // VLC が最初のフレームをデコードしたとき（または fallback）に映像を表示する
+    private void ShowVideoView(int session)
+    {
+        _bgFixTimer?.Stop();
+        _bgFixTimer = null;
+        IsBuffering = false;
+        if (_playSession != session)
+        {
+            Logger.Log($"[MW] ShowVideoView: stale session ({session}!={_playSession}), skip");
+            return;
+        }
+        if (_mediaPlayer.VideoTrack < 0)
+        {
+            LoadStandbyImage(_settings.MovieStandbyImagePath);
+            ShowFgStandby(1.0);
+            SetStandbyImageOpacity(1.0);
+            Logger.Log("[MW] ShowVideoView: no video track → standby");
+            return;
+        }
+        // スタンバイレイヤーを隠す前に黒帯をセット → 映像の最初の描画で周囲が黒になる
+        ApplyLetterboxBlackOverlay(((Grid)Content).ActualWidth, ((Grid)Content).ActualHeight);
+        if (_pendingFadeInSec > 0.01)
+            StartContentFadeIn(_pendingFadeInSec, isImage: false); // 黒レイヤーを 1→0 にして映像をフェードイン
+        else
+            HideFgStandby(); // VideoView は常に Visible のまま → _fgStandbyLayer を外すだけで映像が見える
+        _pendingFadeInSec = 0;
+        _videoVisible = true;
+        if (_stillFrame)
+        {
+            // 開始位置＝終了位置: そのフレームで一時停止して静止画にする（開始位置へ戻して表示フレームを合わせる）
+            _mediaPlayer.SetPause(true);
+            _mediaPlayer.Time = (long)(_stillFrameSec * 1000);
+            Logger.Log($"[MW] Still frame: paused at {_stillFrameSec:F2}s");
+        }
+        Logger.Log("[MW] ShowVideoView: _fgStandbyLayer=Collapsed → video visible");
+        long vlcMs = _mediaPlayer.Time;
+        if (vlcMs >= 0) VideoShown?.Invoke(vlcMs);
     }
 
     private void OnMediaEnded(int sessionAtFire = -1)
@@ -540,7 +769,8 @@ public partial class MovieWindow : Window
         switch (_afterPlayback)
         {
             case AfterPlaybackBehavior.FreezeLastFrame:
-                _mediaPlayer.Pause();
+                _mediaPlayer.Pause(); // 最終フレームで映像を静止
+                VideoFreezeAtEnd?.Invoke(); // 音声カットアウト通知
                 break;
             case AfterPlaybackBehavior.Loop:
                 // FireLoopEnd が先に処理済みの場合はスキップ。フェードアウト中も無視。
@@ -549,12 +779,14 @@ public partial class MovieWindow : Window
                     _loopEndHandled = true;
                     StopFadeTimer();
                     StopStandbyFadeIn();
-                    _videoVisible        = false;
-                    VideoView.Visibility = Visibility.Collapsed;
-                    StandbyImage.Source  = null;
-                    StandbyLayer.Opacity    = 1.0;
-                    StandbyLayer.Visibility = Visibility.Visible;
-                    Task.Run(() => { try { _mediaPlayer.Stop(); } catch { } });
+                    StopContentFadeIn();
+                    _videoVisible = false;
+                    // VideoView は常に Visible（スワップチェーン維持）
+                    StandbyImage.Source = null;
+                    if (_fgStandbyImage != null) _fgStandbyImage.Source = null;
+                    ShowFgStandby(1.0);
+                    // Stop() は呼ばない（PrepareForPlay の Play(newMedia) に任せる）。
+                    // Task.Run(Stop)+Play() 並列実行による VLC レンダラー破損防止。
                     Logger.Log("[MW] Loop end via EndReached → LoopEndReached");
                     LoopEndReached?.Invoke();
                 }
@@ -564,6 +796,7 @@ public partial class MovieWindow : Window
                 }
                 break;
             default:
+                if (_fadeTimer != null) VideoEndedWhileFading?.Invoke(); // フェード中終端: 音声カットアウト通知
                 ShowStandby();
                 break;
         }
@@ -576,22 +809,57 @@ public partial class MovieWindow : Window
         if (_currentFilePath == null || _fadeTimer != null) return;
         StopFadeTimer();
         StopStandbyFadeIn();
-        _videoVisible        = false;
-        VideoView.Visibility = Visibility.Collapsed; // VLC FGW を即座に 0×0 にして白画面を隠す
-        StandbyImage.Source  = null;
-        StandbyLayer.Opacity    = 1.0;
-        StandbyLayer.Visibility = Visibility.Visible;
-        Logger.Log("[MW] FireLoopEnd → black screen, LoopEndReached");
+        StopContentFadeIn();
+        _videoVisible = false;
+        // VideoView は常に Visible（スワップチェーン維持）→ _fgStandbyLayer で黒画面を被せる
+        StandbyImage.Source = null;
+        if (_fgStandbyImage != null) _fgStandbyImage.Source = null;
+        ShowFgStandby(1.0);
+        Logger.Log("[MW] FireLoopEnd → black screen (fgStandby), LoopEndReached");
         LoopEndReached?.Invoke();
         // VLC 停止は PrepareForPlay（次の PlayVideo 内）で行う（レース防止）
     }
 
     // VLC が EndReached を発火しない場合の代替検出（PositionChanged から呼ばれる、VLC スレッド）。
-    // 【重要】FireLoopEnd をディスパッチする。OnMediaEnded は _loopEndHandled でスキップされるため不可。
+    // 初回フレームデコード検知も兼ねる。
     private void CheckLoopFromPosition(float pos)
     {
         float prev = _lastPosition;
         _lastPosition = pos;
+
+        // 初回フレームデコード検知：VLC が pos > 0.01 に達した＝最初の映像フレーム準備完了
+        if (_waitingFirstFrame && pos > 0.01f)
+        {
+            _waitingFirstFrame = false;
+            int sess = _firstFrameSession;
+            Dispatcher.BeginInvoke(() =>
+            {
+                _firstFrameFallbackTimer?.Stop();
+                _firstFrameFallbackTimer = null;
+                ShowVideoView(sess);
+            });
+        }
+
+        // 最後まで再生した後「フェードアウト」: 終了位置（未指定なら末尾）からフェードアウト時間だけ手前で映像フェードアウト開始
+        if (_afterPlayback == AfterPlaybackBehavior.FadeOut)
+        {
+            if (!_videoVisible || _fadeTimer != null || _endFadeStarted) return;
+            double fadeSec = Math.Max(_settings.LongFadeDuration, 0.01);
+            long   lenMs   = _mediaPlayer.Length;
+            double endAt   = _videoEndSec > 0 ? _videoEndSec : (lenMs > 0 ? lenMs / 1000.0 : double.MaxValue);
+            double startAt = endAt - fadeSec;
+            long   timeMs  = _mediaPlayer.Time;
+            if (timeMs > 0 && timeMs / 1000.0 >= startAt)
+            {
+                _endFadeStarted = true;
+                // 再生中に ＞ を ON にして、すでにフェード開始位置を過ぎていた場合は残り時間でフェードする（v2.1.5〜）
+                fadeSec = Math.Clamp(endAt - timeMs / 1000.0, 0.01, fadeSec);
+                int sess = _playSession;
+                Logger.Log($"[MW] End fade: {timeMs / 1000.0:F2}s >= {startAt:F2}s → FadeVideo({fadeSec:F2})");
+                Dispatcher.BeginInvoke(() => { if (sess == _playSession) FadeVideo(fadeSec); });
+            }
+            return;
+        }
 
         if (_afterPlayback != AfterPlaybackBehavior.Loop) return;
         if (!_videoVisible || _fadeTimer != null || _loopEndHandled) return;
@@ -601,13 +869,12 @@ public partial class MovieWindow : Window
         {
             _loopEndHandled = true;
             Logger.Log($"[MW] Position jump: {prev:F3}→{pos:F3} → FireLoopEnd");
-            Task.Run(() => { try { _mediaPlayer.Stop(); } catch { } }); // VLC 内部ループを即停止
+            // Stop() は呼ばない。Task.Run(Stop)+Play() の並列実行が VLC レンダラーを壊す原因のため。
             Dispatcher.BeginInvoke(FireLoopEnd);
             return;
         }
 
         // パターン2: endSec の 300ms 前に先手で VideoView を隠す
-        // EndReached が白画面を出す前に FGW を 0×0 にするための先手対策。
         if (_videoEndSec > 0)
         {
             long   timeMs  = _mediaPlayer.Time;
@@ -616,23 +883,168 @@ public partial class MovieWindow : Window
             {
                 _loopEndHandled = true;
                 Logger.Log($"[MW] Time-based: {timeSec:F2}s >= endSec-0.30={_videoEndSec - 0.30:F2}s → FireLoopEnd");
-                Dispatcher.BeginInvoke(FireLoopEnd); // VLC はまだ再生中、PrepareForPlay で停止
+                Dispatcher.BeginInvoke(FireLoopEnd);
             }
         }
     }
 
-    // 再生/停止を繰り返すとレターボックスが白になる問題の対策。
-    // LibVLCSharp.WPF の内部 ForegroundWindow の背景をリフレクションで Black に強制する。
-    private void EnsureVideoViewBlackBackground()
+    // ─── レターボックス黒帯オーバーレイ ───────────────────────────────────
+    // VLC D3D11 レンダラーはレターボックス領域を描画しない。
+    // VideoHwndHost は Win32 'static' クラス HWND でその背景色が白 (COLOR_WINDOW)。
+    // ForegroundWindow（VLC HWND の前面に位置する透明 WPF Window）の _grid に
+    // 黒い Rectangle を追加してレターボックス部分だけを覆う。
+    // 映像領域には WPF 要素を置かず透明のまま → VLC 映像が透けて見える。
+
+    // ForegroundWindow と _grid への参照をキャッシュする（OnApplyTemplate() 後に生成される）
+    private void CacheFgWin()
     {
         try
         {
-            var fi = VideoView.GetType().GetField("_foregroundWindow",
-                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-            if (fi?.GetValue(VideoView) is Window fgWin)
-                fgWin.Background = System.Windows.Media.Brushes.Black;
+            var prop = VideoView.GetType().GetProperty("ForegroundWindow", _reflFlags);
+            _fgWin  = prop?.GetValue(VideoView) as Window;
+            if (_fgWin == null) return;
+            // FG ウィンドウ自体を黒にする。_fgStandbyLayer 追加前の 1 フレーム白フラッシュを防ぐ
+            // （動画再生開始時は EnsureVideoViewBlackBackground/HideFgStandby で Transparent に戻す）
+            _fgWin.Background = System.Windows.Media.Brushes.Black;
+            var f   = _fgWin.GetType().GetField("_grid", _reflFlags);
+            _fgGrid = f?.GetValue(_fgWin) as Grid;
+            if (_fgGrid == null) return;
+
+            // ForegroundWindow 内にスタンバイレイヤーを作成（VideoView 常時 Visible 化の代替表示手段）
+            _fgStandbyImage = new Image
+            {
+                Stretch             = System.Windows.Media.Stretch.Uniform,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment   = VerticalAlignment.Center,
+                Source              = StandbyImage.Source,
+                Opacity             = StandbyImage.Opacity,
+            };
+            _fgStandbyLayer = new Grid { Background = System.Windows.Media.Brushes.Black };
+            Panel.SetZIndex(_fgStandbyLayer, 100); // letterbox 要素より必ず前面に配置
+            _fgStandbyLayer.Children.Add(_fgStandbyImage);
+            _fgGrid.Children.Add(_fgStandbyLayer);
+
+            // Loaded 前の ShowStandby/PrepareForPlay 結果に合わせて初期状態を同期
+            if (_videoVisible)
+            {
+                _fgStandbyLayer.Visibility = Visibility.Collapsed;
+            }
+            else
+            {
+                _fgStandbyLayer.Opacity    = StandbyLayer.Opacity;
+                _fgStandbyLayer.Visibility = StandbyLayer.Visibility;
+            }
+            // WPF 側 StandbyLayer は _fgStandbyLayer が引き継ぐため非表示にする
+            StandbyLayer.Visibility = Visibility.Collapsed;
         }
-        catch { }
+        catch (Exception ex) { Logger.Log($"[BG] CacheFgWin: {ex.Message}"); }
+    }
+
+    // レターボックス/ピラーボックス領域へ黒い Canvas を追加する
+    // viewW/viewH を省略すると VideoView.ActualWidth/Height を使用（SizeChanged 用）
+    // 省略しない場合は指定値を使用（ShowVideoView からの事前適用用）
+    private void ApplyLetterboxBlackOverlay(double viewW = 0, double viewH = 0)
+    {
+        if (viewW <= 0) viewW = VideoView.ActualWidth;
+        if (viewH <= 0) viewH = VideoView.ActualHeight;
+
+        RemoveLetterboxBlackOverlay();
+        if (_fgGrid == null || viewW <= 0 || viewH <= 0) return;
+
+        uint vw = 0, vh = 0;
+        if (!_mediaPlayer.Size(0, ref vw, ref vh) || vw == 0 || vh == 0) return;
+
+        double videoAspect = (double)vw / vh;
+        double viewAspect  = viewW / viewH;
+        double diff        = videoAspect - viewAspect;
+
+        if (Math.Abs(diff) < 0.005) return;
+
+        var black = System.Windows.Media.Brushes.Black;
+        // Canvas + Canvas.SetLeft/Top で絶対座標配置（HorizontalAlignment.Right 等はコンテナ幅依存で不安定）
+        var canvas = new Canvas { IsHitTestVisible = false };
+
+        if (diff > 0)
+        {
+            // VIDEO が VIEW より横長 → 幅に合わせてスケール → Letterbox（上下に黒帯）
+            double bh = Math.Ceiling((viewH - viewW / videoAspect) / 2) + 1;
+            if (bh > 1)
+            {
+                var top = new Rectangle { Fill = black, Width = viewW, Height = bh };
+                Canvas.SetLeft(top, 0); Canvas.SetTop(top, 0);
+                canvas.Children.Add(top);
+                var bot = new Rectangle { Fill = black, Width = viewW, Height = bh };
+                Canvas.SetLeft(bot, 0); Canvas.SetTop(bot, viewH - bh);
+                canvas.Children.Add(bot);
+            }
+        }
+        else
+        {
+            // VIDEO が VIEW より縦長 → 高さに合わせてスケール → Pillarbox（左右に黒帯）
+            double bw = Math.Ceiling((viewW - viewH * videoAspect) / 2) + 1;
+            if (bw > 1)
+            {
+                var lft = new Rectangle { Fill = black, Width = bw, Height = viewH };
+                Canvas.SetLeft(lft, 0); Canvas.SetTop(lft, 0);
+                canvas.Children.Add(lft);
+                var rgt = new Rectangle { Fill = black, Width = bw, Height = viewH };
+                Canvas.SetLeft(rgt, viewW - bw); Canvas.SetTop(rgt, 0); // 絶対X座標で右端を指定
+                canvas.Children.Add(rgt);
+            }
+        }
+
+        if (canvas.Children.Count > 0)
+        {
+            _fgGrid.Children.Add(canvas);
+            _letterboxElements.Add(canvas);
+        }
+        Logger.Log($"[BG] Letterbox overlay: video={vw}x{vh} view={viewW:F0}x{viewH:F0} bars={canvas.Children.Count}");
+    }
+
+    private void RemoveLetterboxBlackOverlay()
+    {
+        if (_fgGrid == null || _letterboxElements.Count == 0) return;
+        foreach (var el in _letterboxElements)
+            _fgGrid.Children.Remove(el);
+        _letterboxElements.Clear();
+    }
+
+    // ─── _fgStandbyLayer ヘルパー ─────────────────────────────────────────
+    // _fgStandbyLayer が未生成の場合は WPF StandbyLayer にフォールバックする（Loaded 前の短期間のみ）
+
+    private void ShowFgStandby(double opacity)
+    {
+        if (_fgStandbyLayer != null)
+        {
+            _fgStandbyLayer.Opacity    = opacity;
+            _fgStandbyLayer.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            StandbyLayer.Opacity    = opacity;
+            StandbyLayer.Visibility = Visibility.Visible;
+        }
+    }
+
+    private void HideFgStandby()
+    {
+        if (_fgStandbyLayer != null) _fgStandbyLayer.Visibility = Visibility.Collapsed;
+        else StandbyLayer.Visibility = Visibility.Collapsed;
+        // 動画表示時は FG ウィンドウを透明に戻す（Black のままだと VLC 映像が隠れる）
+        if (_fgWin != null) _fgWin.Background = System.Windows.Media.Brushes.Transparent;
+    }
+
+    private void SetFgStandbyOpacity(double opacity)
+    {
+        if (_fgStandbyLayer != null) _fgStandbyLayer.Opacity = opacity;
+        else StandbyLayer.Opacity = opacity;
+    }
+
+    // ForegroundWindow は透明であることを保証する（デフォルトで Transparent だが念のため）
+    private void EnsureVideoViewBlackBackground()
+    {
+        if (_fgWin != null)
+            _fgWin.Background = System.Windows.Media.Brushes.Transparent;
     }
 
     private void OnMediaError()
@@ -652,13 +1064,14 @@ public partial class MovieWindow : Window
 
         StopFadeTimer();
         StopStandbyFadeIn();
-        // 遷移中のフラッシュ防止: 各レイヤーの現在の状態を保存して、カバー閉鎖後に正確に復元する
-        bool standbyWasVisible = StandbyLayer.Visibility == Visibility.Visible;
-        Visibility savedVideoViewVis = VideoView.Visibility;
+        FinishContentFadeIn();
+        // 遷移中のフラッシュ防止: スタンバイレイヤーの状態を保存してカバー閉鎖後に復元する
+        bool fgStandbyWasVisible = (_fgStandbyLayer?.Visibility ?? StandbyLayer.Visibility) == Visibility.Visible;
+        double savedFgOpacity   = _fgStandbyLayer?.Opacity ?? StandbyLayer.Opacity;
+        if (_fgStandbyLayer != null) _fgStandbyLayer.Visibility = Visibility.Collapsed;
         StandbyLayer.Visibility = Visibility.Collapsed;
-        // 動画再生中（Visible）はHiddenでFGWサイズを保持。それ以外（Collapsed）はそのまま0×0維持。
-        if (savedVideoViewVis == Visibility.Visible)
-            VideoView.Visibility = Visibility.Hidden;
+        // VideoView は Hidden にして ForegroundWindow サイズを保持しつつ非表示にする
+        VideoView.Visibility = Visibility.Hidden;
 
         Window cover;
         if (full)
@@ -708,14 +1121,22 @@ public partial class MovieWindow : Window
         Dispatcher.BeginInvoke(DispatcherPriority.Render, new Action(() =>
         {
             cover.Close();
-            VideoView.Visibility = savedVideoViewVis;  // 元の状態（Visible/Collapsed）を正確に復元
-            if (standbyWasVisible)
+            VideoView.Visibility = Visibility.Visible; // 常に Visible に戻す
+            if (fgStandbyWasVisible)
             {
-                StandbyLayer.Opacity    = 1.0;
-                StandbyLayer.Visibility = Visibility.Visible;
+                if (_fgStandbyLayer != null)
+                {
+                    _fgStandbyLayer.Opacity    = savedFgOpacity;
+                    _fgStandbyLayer.Visibility = Visibility.Visible;
+                }
+                else
+                {
+                    StandbyLayer.Opacity    = savedFgOpacity;
+                    StandbyLayer.Visibility = Visibility.Visible;
+                }
             }
             _isFullScreenTransitioning = false;
-            Debug.WriteLine($"[MW] SetFullScreen: cover closed, VideoView={VideoView.Visibility}");
+            Debug.WriteLine($"[MW] SetFullScreen: cover closed, VideoView=Visible fgStandby={fgStandbyWasVisible}");
         }));
 
         FullScreenChanged?.Invoke(_isFullScreen);
@@ -725,9 +1146,15 @@ public partial class MovieWindow : Window
 
     private void Window_Closing(object sender, CancelEventArgs e)
     {
+        _waitingFirstFrame = false;
+        _firstFrameFallbackTimer?.Stop();
+        _firstFrameFallbackTimer = null;
+        _bgFixTimer?.Stop();
+        _bgFixTimer = null;
         UninstallGlobalMouseHook();
         StopFadeTimer();
         StopStandbyFadeIn();
+        StopContentFadeIn();
 
         double saveLeft   = _isFullScreen ? _savedLeft   : Left;
         double saveTop    = _isFullScreen ? _savedTop    : Top;

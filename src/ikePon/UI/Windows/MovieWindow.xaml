@@ -1,4 +1,4 @@
-<Window x:Class="ikePon.UI.Windows.MovieWindow"
+﻿<Window x:Class="ikePon.UI.Windows.MovieWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vlc="clr-namespace:LibVLCSharp.WPF;assembly=LibVLCSharp.WPF"
@@ -8,8 +8,10 @@
         Width="1280" Height="720"
         ShowInTaskbar="True"
         ShowActivated="False"
-        Closing="Window_Closing">
-    <Grid Background="Black">
+        Closing="Window_Closing"
+        SizeChanged="Window_SizeChanged">
+    <!-- 映る部分。常に 16:9（全画面などで画面が 16:9 でなければ真ん中に置き、周りは黒） -->
+    <Grid x:Name="RootGrid" Background="Black" HorizontalAlignment="Center" VerticalAlignment="Center">
         <!-- 動画（LibVLCSharp、常に表示して HWND を確保） -->
         <vlc:VideoView x:Name="VideoView"/>
         <!-- スタンバイレイヤー（非再生時に最前面で覆う） -->

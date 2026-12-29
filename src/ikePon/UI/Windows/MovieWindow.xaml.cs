@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
@@ -105,6 +105,7 @@ public partial class MovieWindow : Window
     // ───────────────────────── Win32 P/Invoke ─────────────────────────
 
     [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr hwnd, out RECT lpRect);
+    [DllImport("user32.dll")] private static extern bool GetClientRect(IntPtr hwnd, out RECT lpRect);
     [DllImport("user32.dll")] private static extern int  GetDoubleClickTime();
     [DllImport("user32.dll")] private static extern int  GetSystemMetrics(int nIndex);
 
@@ -126,7 +127,6 @@ public partial class MovieWindow : Window
     private const int WM_LBUTTONDOWN = 0x0201;
     private const int WM_RBUTTONDOWN = 0x0204;
     private const double DefaultWindowWidth  = 1280;
-    private const double DefaultWindowHeight = 720;
     private const int SM_CXDOUBLECLK = 36;
     private const int SM_CYDOUBLECLK = 37;
 
@@ -179,12 +179,6 @@ public partial class MovieWindow : Window
             CacheFgWin();
             // ウィンドウリサイズ時にレターボックス黒帯を再計算する
             VideoView.SizeChanged += (_, _) => { if (_videoVisible) ApplyLetterboxBlackOverlay(); };
-            // 非クライアント領域サイズをピクセル単位で記録（WM_SIZING での 16:9 強制に使用）
-            var pSrc = PresentationSource.FromVisual(this);
-            double dpiX = pSrc?.CompositionTarget?.TransformToDevice.M11 ?? 1.0;
-            double dpiY = pSrc?.CompositionTarget?.TransformToDevice.M22 ?? 1.0;
-            _ncWidthPx  = (int)Math.Round((Width  - ((System.Windows.Controls.Grid)Content).ActualWidth)  * dpiX);
-            _ncHeightPx = (int)Math.Round((Height - ((System.Windows.Controls.Grid)Content).ActualHeight) * dpiY);
             Debug.WriteLine("[MW] Loaded: MediaPlayer assigned");
         };
 
@@ -205,11 +199,7 @@ public partial class MovieWindow : Window
             Top  = _settings.MovieWindowY ?? 0;
         }
         if (_settings.MovieWindowWidth.HasValue)
-        {
-            double w = Math.Max(_settings.MovieWindowWidth.Value, 320);
-            Width  = w;
-            Height = Math.Round(w * 9.0 / 16.0);
-        }
+            Width = Math.Max(_settings.MovieWindowWidth.Value, 320); // 高さは OnSourceInitialized で映る部分が 16:9 になるように決める
         // 初期表示は黒（スタンバイ画像は ShowStandby() 呼び出し時にロード）
     }
 
@@ -220,6 +210,49 @@ public partial class MovieWindow : Window
         base.OnSourceInitialized(e);
         (PresentationSource.FromVisual(this) as HwndSource)?.AddHook(WndProc);
         InstallGlobalMouseHook();
+
+        // 枠と題名の帯の大きさ（ピクセル）を測っておく（WM_SIZING での 16:9 強制と、映る部分の大きさの計算に使う）
+        var hwnd = new WindowInteropHelper(this).Handle;
+        if (GetWindowRect(hwnd, out var wr) && GetClientRect(hwnd, out var cr))
+        {
+            _ncWidthPx  = (wr.right - wr.left) - (cr.right - cr.left);
+            _ncHeightPx = (wr.bottom - wr.top) - (cr.bottom - cr.top);
+        }
+        // 映る部分（題名の帯を除く）を 16:9 に。設定がなければ 1280×720
+        if (_settings.MovieWindowWidth.HasValue) FitHeightToWidth();
+        else SetClientWidth(DefaultWindowWidth);
+    }
+
+    // 枠と題名の帯の大きさ（DIP）
+    private (double w, double h) NcSizeDip()
+    {
+        var dpi = System.Windows.Media.VisualTreeHelper.GetDpi(this);
+        return (Math.Max(_ncWidthPx, 0) / dpi.DpiScaleX, Math.Max(_ncHeightPx, 0) / dpi.DpiScaleY);
+    }
+
+    // 今の幅のまま、映る部分が 16:9 になる高さにする
+    private void FitHeightToWidth()
+    {
+        var (nw, nh) = NcSizeDip();
+        Height = Math.Round((Width - nw) * 9.0 / 16.0) + nh;
+    }
+
+    // 映る部分の幅を指定して、16:9 の大きさにする
+    private void SetClientWidth(double clientW)
+    {
+        var (nw, nh) = NcSizeDip();
+        Width  = clientW + nw;
+        Height = Math.Round(clientW * 9.0 / 16.0) + nh;
+    }
+
+    // 映る部分は常に 16:9。窓の中（全画面・最大化・スナップなどで 16:9 でないとき）では真ん中に置き、周りは黒
+    private void Window_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (Content is not FrameworkElement root || root.Parent == null) return;
+        var (nw, nh) = WindowState == WindowState.Maximized || WindowStyle == WindowStyle.None ? (0.0, 0.0) : NcSizeDip();
+        double aw = Math.Max(ActualWidth - nw, 1), ah = Math.Max(ActualHeight - nh, 1);
+        if (aw * 9.0 > ah * 16.0) { RootGrid.Height = ah; RootGrid.Width = Math.Round(ah * 16.0 / 9.0); }
+        else                      { RootGrid.Width = aw; RootGrid.Height = Math.Round(aw * 9.0 / 16.0); }
     }
 
     // ─── WM_SIZING: 16:9 アスペクト比強制 ────────────────────────────────────
@@ -320,8 +353,7 @@ public partial class MovieWindow : Window
                     Dispatcher.BeginInvoke(() =>
                     {
                         Debug.WriteLine("[MW] GlobalMouseHook: RightClick → reset window size");
-                        Width  = DefaultWindowWidth;
-                        Height = DefaultWindowHeight;
+                        SetClientWidth(DefaultWindowWidth);
                     });
                 }
             }
