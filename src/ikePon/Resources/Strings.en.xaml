@@ -72,6 +72,7 @@
     <sys:String x:Key="Str_Dlg_Pad_EndPos">End Position</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_EndHint">(empty=end of file)</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_EndHintImage">(empty=keep showing)</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_EndHintSlideShow">(not used for slideshows)</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_LoopStart">Loop Start Position</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_FadeIn">Fade In</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_FadeInHint">Duration in Settings</sys:String>
@@ -143,6 +144,7 @@
     <sys:String x:Key="Str_Hint_After">At end position: {0}</sys:String>
     <sys:String x:Key="Str_Hint_Volume">Volume: {0}%</sys:String>
     <sys:String x:Key="Str_Hint_SlideShowPos">Slideshow: {0} of {1} (change the number to play from there)</sys:String>
+    <sys:String x:Key="Str_Hint_SlideShowCount">Slideshow: {0} items (while showing, change the number to play from there)</sys:String>
     <sys:String x:Key="Str_Hint_StartPos">Start position: {0}</sys:String>
     <sys:String x:Key="Str_Hint_PlayPos">Position: {0}</sys:String>
     <sys:String x:Key="Str_Hint_Seek">Position (click or drag to seek)</sys:String>

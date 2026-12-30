@@ -184,7 +184,8 @@ public partial class PadDetailDialog : Window
     private void ApplyImagePadConstraints()
     {
         if (string.IsNullOrEmpty(_padSettings.FilePath)) return;
-        if (!ImageExts.Contains(Path.GetExtension(_padSettings.FilePath))) return;
+        bool slideShow = PadSettings.IsSlideShowPath(_padSettings.FilePath); // スライドショーのフォルダ（v2.9.4〜）
+        if (!slideShow && !ImageExts.Contains(Path.GetExtension(_padSettings.FilePath))) return;
 
         CbCatPicture.IsEnabled   = true;
         CbCategory.SelectedIndex = 3; // PICTURE 固定
@@ -198,6 +199,15 @@ public partial class PadDetailDialog : Window
         TbStartPos.Opacity   = 0.4;
         // 終了位置は静止画の表示時間として使う（空欄・0 なら出しっぱなし、v2.1.2〜）
         LblEndHint.Content   = L.S("Str_Dlg_Pad_EndHintImage");
+        // スライドショーは表示時間もない（写真ごとの表示秒数はスライドショー設定。出しっぱなし、v2.9.4〜）
+        if (slideShow)
+        {
+            TbStartPos.Text      = SecsToTimestamp(0f);
+            TbEndPos.Text        = "";
+            TbEndPos.IsEnabled   = false;
+            TbEndPos.Opacity     = 0.4;
+            LblEndHint.Content   = L.S("Str_Dlg_Pad_EndHintSlideShow");
+        }
 
         // 静止画の「最後まで再生した後」は そのまま終了 / 次のPICを再生 だけ（次へ進むのは表示時間があるときだけ）
 

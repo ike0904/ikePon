@@ -79,7 +79,16 @@ public class PadSettings
     public void NormalizeCategory()
     {
         if (IsImagePath(FilePath))
+        {
             Category = AudioCategory.Picture;
+            // スライドショーには開始位置・表示時間がない（v2.9.4〜）。表示時間がないので「次のPICを再生」もない
+            if (IsSlideShowPath(FilePath))
+            {
+                StartPositionSec = 0f;
+                EndPositionSec   = -1f;
+                if (AfterPlayback == AfterPlaybackBehavior.PlayNext) AfterPlayback = AfterPlaybackBehavior.Stop;
+            }
+        }
         else if (Category == AudioCategory.Picture && !string.IsNullOrEmpty(FilePath) && !IsVideoPath(FilePath))
             Category = AudioCategory.Movie;
     }

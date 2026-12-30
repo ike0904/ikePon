@@ -66,6 +66,30 @@ public partial class MainWindow : Window
     private string? _slideShowFolder;
     private int _slideShowPos, _slideShowCount;
 
+    // スライドショーのパッドの枚数（時間の欄に出す、v2.9.4〜）。出していないフォルダは裏で数えておく
+    private readonly Dictionary<string, int> _slideShowCounts = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _slideShowCounting = new(StringComparer.OrdinalIgnoreCase);
+
+    private int SlideShowCountOf(string folder)
+    {
+        if (_slideShowCounts.TryGetValue(folder, out int n)) return n;
+        if (_slideShowCounting.Add(folder))
+        {
+            bool sub = _settings.SlideShow.IncludeSubfolders;
+            System.Threading.Tasks.Task.Run(() =>
+            {
+                int c;
+                try { c = IkeSlideShow.MediaScanner.Scan(folder, sub).Count; }
+                catch (Exception ex) { Logger.Log($"[SlideShow] count failed: {folder} {ex.Message}"); c = 0; }
+                Dispatcher.BeginInvoke(() =>
+                {
+                    if (_slideShowCounting.Remove(folder)) _slideShowCounts[folder] = c;
+                });
+            });
+        }
+        return 0;
+    }
+
     // 現在映像面に出ている（または最後に出した）動画が PIC（音無し動画）なら true。
     // PIC 動画は BGM と共存するため、BGM 再生時の MOV 停止判定から除外する
     private bool _currentVideoIsPic;
@@ -266,6 +290,7 @@ public partial class MainWindow : Window
             _slideShowFolder = folder;
             _slideShowPos    = pos;
             _slideShowCount  = count;
+            if (folder != null && count > 0) _slideShowCounts[folder] = count; // 読み直しで増減した枚数も反映
         };
 
         WireMidi();
@@ -1077,10 +1102,14 @@ public partial class MainWindow : Window
                     : 1.0f;
             }
             _padButtons[i].UpdateState(state, pos, pad, fadeGain, totalSec, imageDisplaying, iGain, isMissing, isPreparingVideo);
-            // スライドショーのパッドを表示中なら、音量の欄に「番目/枚数」を出す（v2.9.2〜）
-            bool slideHere = imageDisplaying && _slideShowCount > 0
-                             && string.Equals(pad?.FilePath, _slideShowFolder, StringComparison.OrdinalIgnoreCase);
-            _padButtons[i].SetSlideShowCounter(slideHere ? _slideShowPos : 0, slideHere ? _slideShowCount : 0);
+            // スライドショーのパッドは、時間の欄に「番目/枚数」を出す（v2.9.4〜。出していないときは枚数だけ）
+            if (_padButtons[i].IsSlideShowPad && pad?.FilePath is string folder)
+            {
+                bool slideHere = imageDisplaying && _slideShowCount > 0
+                                 && string.Equals(folder, _slideShowFolder, StringComparison.OrdinalIgnoreCase);
+                _padButtons[i].SetSlideShowCounter(slideHere ? _slideShowPos : 0,
+                                                   slideHere ? _slideShowCount : SlideShowCountOf(folder));
+            }
         }
         UpdateActionButtons();
         UpdateBankBlink();
@@ -4572,7 +4601,11 @@ public partial class MainWindow : Window
             _engine.PaSeparate = _settings.PaSeparateMode;
             // スライドショーの設定が変わったら、取っておいたスライドショーを新しい設定で作り直す
             if (System.Text.Json.JsonSerializer.Serialize(_settings.SlideShow) != prevSlideShow)
+            {
                 _movieCtrl.ResetSlideShows();
+                _slideShowCounts.Clear();    // サブフォルダを含めるかで枚数が変わる
+                _slideShowCounting.Clear();  // 数えている途中の結果は捨てる
+            }
             _movieCtrl.ReloadStandbyImage();
             ApplyMidiSettings();
             _midi.SetDevice(_settings.SelectedMidiDeviceName);

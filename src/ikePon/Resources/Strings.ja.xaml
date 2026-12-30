@@ -72,6 +72,7 @@
     <sys:String x:Key="Str_Dlg_Pad_EndPos">再生終了位置</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_EndHint">（空欄＝ファイル終端）</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_EndHintImage">（空欄＝出しっぱなし）</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_EndHintSlideShow">（スライドショーでは使いません）</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_LoopStart">ループ再生開始位置</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_FadeIn">フェードイン</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_FadeInHint">時間は全体設定</sys:String>
@@ -143,6 +144,7 @@
     <sys:String x:Key="Str_Hint_After">再生終了位置での挙動：{0}</sys:String>
     <sys:String x:Key="Str_Hint_Volume">音量：{0}%</sys:String>
     <sys:String x:Key="Str_Hint_SlideShowPos">スライドショー：{0} / {1} 枚目（数字を変えるとそこから再生）</sys:String>
+    <sys:String x:Key="Str_Hint_SlideShowCount">スライドショー：{0} 枚（表示中に数字を変えるとそこから再生）</sys:String>
     <sys:String x:Key="Str_Hint_StartPos">再生開始位置：{0}</sys:String>
     <sys:String x:Key="Str_Hint_PlayPos">再生位置：{0}</sys:String>
     <sys:String x:Key="Str_Hint_Seek">再生位置（クリック・ドラッグで移動）</sys:String>

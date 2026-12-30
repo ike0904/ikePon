@@ -8,42 +8,13 @@
                 <!-- 言語辞書は App.xaml.cs OnStartup で動的に追加 -->
             </ResourceDictionary.MergedDictionaries>
 
-            <!-- ON/OFF の項目に使うチェックボックス（ダーク。既定テンプレートは白地になるため作り直す、v2.1.2〜） -->
+            <!-- ON/OFF の項目に使うチェックボックス。見た目は Windows 標準（白地にチェック）にそろえる
+                 （v2.9.4〜。v2.1.2〜v2.9.3 はダークに作り直していた。スライドショー設定の標準のほうが見やすいため） -->
             <Style TargetType="CheckBox">
-                <Setter Property="OverridesDefaultStyle" Value="True"/>
-                <Setter Property="Foreground" Value="#EEEEEE"/>
                 <Setter Property="Cursor" Value="Hand"/>
                 <Setter Property="VerticalAlignment" Value="Center"/>
                 <Setter Property="HorizontalAlignment" Value="Left"/>
                 <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-                <Setter Property="Template">
-                    <Setter.Value>
-                        <ControlTemplate TargetType="CheckBox">
-                            <StackPanel Orientation="Horizontal" Background="Transparent">
-                                <Border x:Name="Box" Width="16" Height="16"
-                                        Background="#2E2E2E" BorderBrush="#777" BorderThickness="1" CornerRadius="2"
-                                        VerticalAlignment="Center">
-                                    <Path x:Name="Mark" Data="M 3 8 L 6.5 11.5 L 13 4.5"
-                                          Stroke="White" StrokeThickness="2" Visibility="Collapsed"/>
-                                </Border>
-                                <ContentPresenter Margin="6,0,0,0" VerticalAlignment="Center"/>
-                            </StackPanel>
-                            <ControlTemplate.Triggers>
-                                <Trigger Property="IsChecked" Value="True">
-                                    <Setter TargetName="Mark" Property="Visibility" Value="Visible"/>
-                                    <Setter TargetName="Box" Property="Background" Value="#1C446E"/>
-                                    <Setter TargetName="Box" Property="BorderBrush" Value="#3A9FFF"/>
-                                </Trigger>
-                                <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter TargetName="Box" Property="BorderBrush" Value="#AAAAAA"/>
-                                </Trigger>
-                                <Trigger Property="IsEnabled" Value="False">
-                                    <Setter Property="Opacity" Value="0.4"/>
-                                </Trigger>
-                            </ControlTemplate.Triggers>
-                        </ControlTemplate>
-                    </Setter.Value>
-                </Setter>
             </Style>
 
             <!-- テーマ描画によるフォーカス枠を除去するTextBox用スタイル -->

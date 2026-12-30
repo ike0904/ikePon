@@ -240,6 +240,14 @@ public partial class PadButton : UserControl
         // 現在時間TextBoxのイベント
         CurrentTimeBox.GotFocus += (_, _) =>
         {
+            if (_isSlideShowPad)
+            {
+                RefreshHoverFrames();
+                if (_slidePos <= 0) return;
+                CurrentTimeBox.Text = _slidePos.ToString();
+                CurrentTimeBox.SelectAll();
+                return;
+            }
             if (_state != PadPlayState.Idle) return; // 再生中はドラッグ用にフォーカスを保持
             RefreshHoverFrames();
             CurrentTimeBox.Text = CurrentTimeBox.Text.Trim();
@@ -248,7 +256,8 @@ public partial class PadButton : UserControl
         CurrentTimeBox.LostFocus += (_, _) =>
         {
             RefreshHoverFrames();
-            CommitTimeBox();
+            if (_isSlideShowPad) CommitSlideShowPos();
+            else CommitTimeBox();
         };
         CurrentTimeBox.KeyDown += CurrentTimeBox_KeyDown;
         CurrentTimeBox.PreviewMouseLeftButtonDown += CurrentTimeBox_MouseDown;
@@ -261,8 +270,8 @@ public partial class PadButton : UserControl
         VolumeLabel.GotFocus += (_, _) =>
         {
             RefreshHoverFrames();
-            // フォーカス時は % を除去して数値のみ編集（スライドショー表示中は番目だけ）
-            string raw = _slideMode ? _slidePos.ToString() : VolumeLabel.Text.TrimEnd('%').Trim();
+            // フォーカス時は % を除去して数値のみ編集
+            string raw = VolumeLabel.Text.TrimEnd('%').Trim();
             VolumeLabel.Text = raw;
             VolumeLabel.SelectAll();
         };
@@ -345,7 +354,9 @@ public partial class PadButton : UserControl
             AfterPlaybackBehavior.PlayNext        => L.F("Str_Dlg_Pad_AfterNext", CategoryName(_category)),
             _                                     => L.S("Str_Dlg_Pad_AfterStop")
         });
-        if (el == VolumeLabel)    return _slideMode ? L.F("Str_Hint_SlideShowPos", _slidePos, _slideCount) : L.F("Str_Hint_Volume", _padGainInt);
+        if (el == VolumeLabel)    return L.F("Str_Hint_Volume", _padGainInt);
+        if (el == CurrentTimeBox && _isSlideShowPad)
+            return _slidePos > 0 ? L.F("Str_Hint_SlideShowPos", _slidePos, _slideCount) : L.F("Str_Hint_SlideShowCount", _slideCount);
         if (el == CurrentTimeBox) return L.F(_state == PadPlayState.Idle ? "Str_Hint_StartPos" : "Str_Hint_PlayPos", CurrentTimeBox.Text);
         if (el == ProgressBorder) return _state == PadPlayState.Idle ? null : L.S("Str_Hint_Seek");
         if (el == KeyBadge)       return BgColors.Describe(BgColors.PadPalette, _padBgColor);
@@ -396,22 +407,20 @@ public partial class PadButton : UserControl
     private void VolumeLabel_LostFocus(object sender, RoutedEventArgs e)
     {
         RefreshHoverFrames();
-        if (_slideMode) CommitSlideShowCounter();
-        else CommitVolumeLabel();
+        CommitVolumeLabel();
     }
 
     private void VolumeLabel_KeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key is Key.Return or Key.Enter)
         {
-            if (_slideMode) CommitSlideShowCounter();
-            else CommitVolumeLabel();
+            CommitVolumeLabel();
             Keyboard.ClearFocus();
             e.Handled = true;
         }
         else if (e.Key == Key.Escape)
         {
-            VolumeLabel.Text = _slideMode ? _slidePos.ToString() : _padGainInt.ToString();
+            VolumeLabel.Text = _padGainInt.ToString();
             Keyboard.ClearFocus();
             e.Handled = true;
         }
@@ -419,12 +428,10 @@ public partial class PadButton : UserControl
 
     private void VolumeLabel_MouseDown(object sender, MouseButtonEventArgs e)
     {
-        if (!_slideMode) PadVolumeDragStarted?.Invoke(this, EventArgs.Empty); // 番目の変更は Undo に入れない
+        PadVolumeDragStarted?.Invoke(this, EventArgs.Empty);
         _volumeDragStartY = e.GetPosition(this).Y;
         _volumeDragging = false;
-        if (_slideMode)
-            _volumeDragStartVal = _slidePos;
-        else if (int.TryParse(VolumeLabel.Text, out int v))
+        if (int.TryParse(VolumeLabel.Text, out int v))
             _volumeDragStartVal = v;
         else
             _volumeDragStartVal = _padGainInt;
@@ -442,13 +449,6 @@ public partial class PadButton : UserControl
         bool shift = Keyboard.IsKeyDown(Key.LeftShift) || Keyboard.IsKeyDown(Key.RightShift);
         int steps = (int)(deltaY / 5.0);
         int stepSize = shift ? 10 : 1;
-        if (_slideMode)
-        {
-            // 番目はドラッグ中は数字だけ変え、離したところへ移る
-            VolumeLabel.Text = Math.Clamp(_volumeDragStartVal + steps * stepSize, 1, Math.Max(1, _slideCount)).ToString();
-            e.Handled = true;
-            return;
-        }
         int newVal = Math.Clamp(_volumeDragStartVal + steps * stepSize, 0, 500);
         VolumeLabel.Text = newVal.ToString();
         // ドラッグ中もリアルタイムで音量を反映
@@ -465,8 +465,7 @@ public partial class PadButton : UserControl
         VolumeLabel.ReleaseMouseCapture();
         if (_volumeDragging)
         {
-            if (_slideMode) CommitSlideShowCounter();
-            else CommitVolumeLabel();
+            CommitVolumeLabel();
             Keyboard.ClearFocus();
             e.Handled = true;
         }
@@ -477,13 +476,6 @@ public partial class PadButton : UserControl
     {
         bool shift = Keyboard.IsKeyDown(Key.LeftShift) || Keyboard.IsKeyDown(Key.RightShift);
         int step = e.Delta > 0 ? (shift ? 10 : 1) : (shift ? -10 : -1);
-        if (_slideMode)
-        {
-            VolumeLabel.Text = Math.Clamp(_slidePos + step, 1, Math.Max(1, _slideCount)).ToString();
-            CommitSlideShowCounter();
-            e.Handled = true;
-            return;
-        }
         string raw = VolumeLabel.Text.TrimEnd('%').Trim();
         if (!int.TryParse(raw, out int val)) val = _padGainInt;
         SetVolumeStepped(val + step);
@@ -493,7 +485,7 @@ public partial class PadButton : UserControl
     /// <summary>音量を step（%）だけ変える。カーソルキー上下から呼ぶ（v2.4.1〜）。LOCK 中・ファイルなしは何もしない。</summary>
     public void StepVolume(int step)
     {
-        if (!_canEdit || !_hasFile || _slideMode) return;
+        if (!_canEdit || !_hasFile) return;
         SetVolumeStepped(_padGainInt + step);
     }
 
@@ -515,13 +507,14 @@ public partial class PadButton : UserControl
     {
         if (e.Key is Key.Return or Key.Enter)
         {
-            CommitTimeBox();
+            if (_isSlideShowPad) CommitSlideShowPos();
+            else CommitTimeBox();
             Keyboard.ClearFocus();
             e.Handled = true;
         }
         else if (e.Key == Key.Escape)
         {
-            CurrentTimeBox.Text = FormatTimeFixed(_startSec);
+            CurrentTimeBox.Text = _isSlideShowPad ? SlideShowPosText() : FormatTimeFixed(_startSec);
             Keyboard.ClearFocus();
             e.Handled = true;
         }
@@ -531,7 +524,14 @@ public partial class PadButton : UserControl
     {
         _timeDragStartY = e.GetPosition(this).Y;
         _timeDragging   = false;
-        if (_state != PadPlayState.Idle)
+        if (_isSlideShowPad)
+        {
+            // 番目を変えられるのは表示中だけ
+            e.Handled = true;
+            if (_slidePos <= 0) return;
+            _timeDragStartVal = _slidePos;
+        }
+        else if (_state != PadPlayState.Idle)
         {
             // 再生中: 現在再生位置をドラッグ基準値に設定
             float displayEnd = _endSec > 0f ? _endSec : _totalSec;
@@ -557,6 +557,13 @@ public partial class PadButton : UserControl
         bool shift = Keyboard.IsKeyDown(Key.LeftShift) || Keyboard.IsKeyDown(Key.RightShift);
         int steps = (int)(deltaY / 5.0);
         float stepSize = shift ? 10f : 1f;
+        if (_isSlideShowPad)
+        {
+            // 番目はドラッグ中は数字だけ変え、離したところへ移る
+            CurrentTimeBox.Text = Math.Clamp((int)_timeDragStartVal + steps * (int)stepSize, 1, Math.Max(1, _slideCount)).ToString();
+            e.Handled = true;
+            return;
+        }
         float displayEnd = _endSec > 0f ? _endSec : _totalSec;
         float newVal = Math.Max(0f, _timeDragStartVal + steps * stepSize);
         if (displayEnd > 0f) newVal = Math.Min(newVal, displayEnd - 0.1f);
@@ -585,7 +592,9 @@ public partial class PadButton : UserControl
         CurrentTimeBox.ReleaseMouseCapture();
         if (_timeDragging)
         {
-            if (_state == PadPlayState.Idle)
+            if (_isSlideShowPad)
+                CommitSlideShowPos();
+            else if (_state == PadPlayState.Idle)
             {
                 // ドラッグは表示のみ（再生開始位置には反映しない）
             }
@@ -616,6 +625,17 @@ public partial class PadButton : UserControl
         bool shift = Keyboard.IsKeyDown(Key.LeftShift) || Keyboard.IsKeyDown(Key.RightShift);
         float step = e.Delta > 0 ? (shift ? 10f : 1f) : (shift ? -10f : -1f);
         float displayEnd = _endSec > 0f ? _endSec : _totalSec;
+
+        if (_isSlideShowPad)
+        {
+            if (_slidePos > 0)
+            {
+                CurrentTimeBox.Text = Math.Clamp(_slidePos + (int)step, 1, Math.Max(1, _slideCount)).ToString();
+                CommitSlideShowPos();
+            }
+            e.Handled = true;
+            return;
+        }
 
         if (_state != PadPlayState.Idle)
         {
@@ -808,68 +828,55 @@ public partial class PadButton : UserControl
 
     public void SetKey(string label) => KeyLabel.Text = label;
 
-    // スライドショー表示中は音量の欄に「番目/枚数」を出し、数字を変えるとその番目から再生する（v2.9.2〜）
-    private bool _slideMode;
-    private int  _slidePos, _slideCount;
+    // スライドショーのパッドは、時間の欄に「番目/枚数」を出す（v2.9.4〜。v2.9.2〜v2.9.3 は音量の欄）。
+    // スライドショーには再生時間がないため。表示中は番目を変えるとその番目から再生する。表示していないときは「-/枚数」
+    private bool    _isSlideShowPad;
+    private string? _slideCheckedPath;
+    private int     _slidePos, _slideCount;
 
-    /// <summary>スライドショーの番目を音量の欄に出す。count が 0 なら音量の表示に戻す</summary>
+    /// <summary>スライドショーのフォルダのパッドなら true（UpdateState でファイルが変わったときだけ調べる）</summary>
+    public bool IsSlideShowPad => _isSlideShowPad;
+
+    /// <summary>スライドショーの番目（表示していなければ 0）と枚数（分からなければ 0）を時間の欄に出す</summary>
     public void SetSlideShowCounter(int pos, int count)
     {
-        if (count <= 0)
-        {
-            if (!_slideMode) return;
-            _slideMode = false;
-            VolumeLabel.FontSize  = 12;
-            VolumeLabel.Width     = 52;
-            VolumeLabel.MaxLength = 4;
-            if (!VolumeLabel.IsKeyboardFocused) VolumeLabel.Text = _padGainInt.ToString() + "%";
-            return;
-        }
-        if (_slideMode && _slidePos == pos && _slideCount == count) return;
-        _slideMode  = true;
+        if (_slidePos == pos && _slideCount == count) return;
         _slidePos   = pos;
         _slideCount = count;
-        VolumeLabel.MaxLength = 5;
-        if (!VolumeLabel.IsKeyboardFocused) VolumeLabel.Text = SlideShowCounterText(pos);
+        if (_isSlideShowPad) UpdateSlideShowTimeLabel();
     }
 
-    /// <summary>
-    /// 音量の欄（幅 52px）に収まるように「番目/枚数」を作る。枚数が 4 桁なら文字を小さくして少し広げ、
-    /// 5 桁以上なら番目だけ（枚数はマウスを乗せたときのヒントに出る）
-    /// </summary>
-    private string SlideShowCounterText(int pos)
+    private string SlideShowPosText() => _slidePos > 0 ? _slidePos.ToString() : "-";
+
+    private void UpdateSlideShowTimeLabel()
     {
-        string full = $"{pos}/{_slideCount}";
-        if (full.Length <= 7)
+        if (_slideCount <= 0 && _slidePos <= 0)
         {
-            VolumeLabel.FontSize = 12;
-            VolumeLabel.Width    = 52;
-            return full;
+            TimePanel.Visibility = Visibility.Collapsed;
+            return;
         }
-        if (full.Length <= 9)
-        {
-            VolumeLabel.FontSize = 10;
-            VolumeLabel.Width    = 64;
-            return full;
-        }
-        VolumeLabel.FontSize = 12;
-        VolumeLabel.Width    = 52;
-        return pos.ToString();
+        TimePanel.Visibility = Visibility.Visible;
+        CurrentTimeBox.Width = double.NaN; // 番目は桁数が変わるので中身に合わせる（時間は 40 固定の右寄せ）
+        if (!CurrentTimeBox.IsKeyboardFocused && !_timeDragging) CurrentTimeBox.Text = SlideShowPosText();
+        TotalTimeLabel.Text = "/" + (_slideCount > 0 ? _slideCount.ToString() : "-");
+        CurrentTimeBox.IsReadOnly = _slidePos <= 0;
+        CurrentTimeBox.Cursor = _slidePos > 0 ? Cursors.SizeNS : Cursors.Arrow;
     }
 
-    private void CommitSlideShowCounter()
+    private void CommitSlideShowPos()
     {
-        string raw = ToHalfWidth(VolumeLabel.Text);
+        if (_slidePos <= 0) { CurrentTimeBox.Text = SlideShowPosText(); return; }
+        string raw = ToHalfWidth(CurrentTimeBox.Text);
         int slash = raw.IndexOf('/');
         if (slash >= 0) raw = raw[..slash];
         if (!int.TryParse(raw.Trim(), out int val)) val = _slidePos;
         val = Math.Clamp(val, 1, Math.Max(1, _slideCount));
-        VolumeLabel.Text = SlideShowCounterText(val);
         if (val != _slidePos)
         {
             _slidePos = val;
             SlideShowJumpRequested?.Invoke(this, val);
         }
+        CurrentTimeBox.Text = SlideShowPosText();
     }
 
     public void UpdateState(PadPlayState state, float progress, PadSettings? settings, float fadeGain = 1f, float totalSec = 0f, bool imageDisplaying = false, float imageFadeGain = -1f, bool isMissing = false, bool isPreparingVideo = false)
@@ -878,6 +885,16 @@ public partial class PadButton : UserControl
         bool fileExists = settings != null && !string.IsNullOrEmpty(settings.FilePath);
         float newStartSec = settings?.StartPositionSec ?? 0f;
         float newEndSec   = settings?.EndPositionSec   ?? -1f;
+        // スライドショーのフォルダか（フォルダの有無を毎回調べないよう、ファイルが変わったときだけ）
+        string? path = settings?.FilePath;
+        bool slideChanged = false;
+        if (!string.Equals(_slideCheckedPath, path, StringComparison.OrdinalIgnoreCase))
+        {
+            _slideCheckedPath = path;
+            bool isSlide = PadSettings.IsSlideShowPath(path);
+            slideChanged = isSlide != _isSlideShowPad;
+            _isSlideShowPad = isSlide;
+        }
         TapBehavior newTap = settings?.TapBehavior ?? TapBehavior.Stop;
         bool newBlinkPhase = (Environment.TickCount64 / 500) % 2 == 0;
         bool startSecChanged = Math.Abs(_syncedStartSec - newStartSec) > 0.05f;
@@ -899,6 +916,7 @@ public partial class PadButton : UserControl
                        Math.Abs(_endSec   - newEndSec)   > 0.05f ||
                        (state == PadPlayState.FadingOut && Math.Abs(_fadeGain - fadeGain) > 0.01f) ||
                        _isMissing != isMissing ||
+                       slideChanged ||
                        _isPreparingVideo != isPreparingVideo ||
                        (isMissing && _blinkPhase != newBlinkPhase) ||
                        state == PadPlayState.Paused;
@@ -957,7 +975,7 @@ public partial class PadButton : UserControl
 
             // 音量表示更新（入力中は上書きしない）。IsFocused は Enter で確定したあとも残るので
             // キーボードフォーカスで見る（v2.4.1〜。直打ちのあとの Undo が表示に出なかった）
-            if (!VolumeLabel.IsKeyboardFocused && !_slideMode)
+            if (!VolumeLabel.IsKeyboardFocused)
             {
                 if (_hasFile != fileExists || _padGainInt != newGainInt)
                 {
@@ -1050,7 +1068,7 @@ public partial class PadButton : UserControl
 
         UpdateProgress();
         bool isImgPad = settings != null && !string.IsNullOrEmpty(settings.FilePath)
-                        && ImageExts.Contains(System.IO.Path.GetExtension(settings.FilePath));
+                        && (ImageExts.Contains(System.IO.Path.GetExtension(settings.FilePath)) || _isSlideShowPad);
         _isImagePad = isImgPad;
         UpdateAfterPlaybackIcon();
         // 静止画も常に表示（v2.3.16〜。表示時間がなければ「そのまま終了」だけで押しても変わらない。v2.3.15 までは隠していた）
@@ -1084,6 +1102,7 @@ public partial class PadButton : UserControl
     private void UpdateTimeLabel(PadPlayState state, float progress, float totalSec, float startSec, float endSec)
     {
         if (_seekDragging) return;
+        if (_isSlideShowPad) { UpdateSlideShowTimeLabel(); return; }
         float displayEnd = endSec > 0f ? endSec : totalSec;
         if (displayEnd <= 0f)
         {
@@ -1092,6 +1111,7 @@ public partial class PadButton : UserControl
         }
 
         TimePanel.Visibility = Visibility.Visible;
+        CurrentTimeBox.Width = 40;
         float displayCurrent = state == PadPlayState.Idle
             ? startSec
             : Math.Clamp(progress * totalSec, 0f, displayEnd);
