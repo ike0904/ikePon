@@ -1087,6 +1087,7 @@ public partial class MainWindow : Window
                 if (mpad!.AfterPlayback == AfterPlaybackBehavior.FreezeLastFrame)
                 {
                     _freezeLastFrameKey = movieKey;
+                    _stillShownSec = mpad.StartPositionSec; // 静止画はこの位置で止めている（波形の欄で変えたら合わせる、v3.0.12〜）
                     _freezeLastFrameDisplayedSec = _movieDisplayedSec;
                     Logger.Log($"[MW] FreezeLastFrame activated: key={movieKey} at {_movieDisplayedSec}s");
                 }
@@ -3750,6 +3751,9 @@ public partial class MainWindow : Window
                 // 2 秒前から再生して確実にフレームをデコードさせる。
                 if (endSec > 0 && frozenSec >= endSec - 0.5)
                     frozenSec = Math.Max(0, endSec - 2.0);
+                // 開始位置＝終了位置の動画（静止画）は、止める位置のフレームをそのまま出す（v3.0.12〜。
+                // それまでは 2 秒前から再生していたため、DISPLAY を出し直すと静止画の前の 2 秒が流れていた）
+                if (frozenPad.IsStillFrame) frozenSec = frozenPad.StartPositionSec;
                 Logger.Log($"[Main] ResumeMovieIfPlaying: frozen pad={_freezeLastFrameKey} frozenSec={frozenSec:F1} endSec={endSec:F1} rawDisplayed={_freezeLastFrameDisplayedSec}");
                 ++_movieLoopSession;
                 _currentVideoIsPic = frozenPad.Category == AudioCategory.Picture;

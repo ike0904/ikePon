@@ -902,6 +902,14 @@ public partial class MovieWindow : Window
         _mediaPlayer.Position = Math.Clamp(fraction, 0f, 1f);
     }
 
+    /// <summary>静止画の動画で止めているフレームを変える（波形の欄で止める位置を変えたとき、v3.0.12〜）</summary>
+    public void SeekStillFrame(double sec)
+    {
+        if (!_stillFrame) return;
+        _stillFrameSec = sec;
+        _mediaPlayer.Time = (long)(sec * 1000);
+    }
+
     public void UpdateAfterPlayback(AfterPlaybackBehavior afterPlayback)
     {
         _afterPlayback = afterPlayback;

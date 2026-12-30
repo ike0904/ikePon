@@ -21,7 +21,12 @@ public partial class MainWindow
     private int _waveKey = -1;              // 波形に出しているパッド（全バンク通しの key）。-1 = なし
     private float[]? _waveSamples;          // 出しているサンプル（読み直し・ファイルの入れ替えを見分ける）
     private bool _waveShown;                // _waveSamples に合わせて表示したか（読み込み中＝null でも「読み込み中」を出すため、v3.0.5〜）
-    private string? _waveStillText;         // 静止画の動画で出している文字（v3.0.9〜。null なら波形を出している）
+    private bool _waveStill;                // 静止画の動画で、波形の代わりに止める位置を出しているか（v3.0.9〜。v3.0.12〜 入力欄）
+    private double _stillDragY = double.NaN; // 止める位置の欄のドラッグを始めた位置（NaN = 押していない）
+    private float _stillDragStartSec;
+    private bool _stillDragging;
+    private long _stillUndoTick;            // 止める位置の変更の Undo をまとめる（続けて動かしたら 1 回分）
+    private float _stillShownSec = float.NaN; // DISPLAY の静止画を合わせた位置
     private string? _waveTitleKey;          // タイトルの描き直しを減らす
     private int _waveReturnKey = -1;        // SE を出す前に出していた BGM / MOV（SE が鳴り終わったら戻す）。-1 = なし
     private bool _waveWasPlaying;           // 前回 UpdateWave したとき鳴っていたか（SE の鳴り終わりを見分ける）
@@ -30,10 +35,11 @@ public partial class MainWindow
     private static readonly SolidColorBrush BrushWaveCatBgm   = Frozen(Color.FromRgb(0x3A, 0x7F, 0xC1)); // パッドの BGM バッジと同じ
     private static readonly SolidColorBrush BrushWaveCatMovie = Frozen(Color.FromRgb(0x9A, 0x4A, 0xCC)); // パッドの MOV バッジと同じ
     private static readonly SolidColorBrush BrushWaveCatSe    = Frozen(Color.FromRgb(0x3A, 0xA0, 0x4A)); // パッドの SE バッジと同じ
+    private static readonly SolidColorBrush BrushWaveCatPic   = Frozen(Color.FromRgb(0xB8, 0x30, 0x30)); // パッドの PIC バッジと同じ（v3.0.12〜）
 
     private static bool IsWaveTarget(PadSettings? pad) =>
         pad != null && !string.IsNullOrEmpty(pad.FilePath) && !PadSettings.IsImagePath(pad.FilePath)
-        && pad.Category is AudioCategory.BGM or AudioCategory.Movie or AudioCategory.SE;
+        && (pad.Category is AudioCategory.BGM or AudioCategory.Movie or AudioCategory.SE || pad.IsStillFrame); // PIC の静止画の動画も（v3.0.12〜）
 
     private void WireWave()
     {
@@ -60,6 +66,112 @@ public partial class MainWindow
         WaveButtons.MouseLeave += (_, _) => ShowPadHint(null);
         WaveView.MarkerChanged       += (_, a) => ApplyWaveMarker(a.marker, a.sec);
         WaveView.MarkerMenuRequested += (_, sec) => ShowWaveMarkerMenu(sec);
+        WireWaveStill();
+    }
+
+    // ------------------------------------------------------------------
+    // 静止画の動画の止める位置（v3.0.12〜）。ドラッグ（上下 5px ごと）・ホイールで 1 秒、Shift で 10 秒、Ctrl で 0.1 秒。
+    // クリックして直接入力（Enter で確定、Esc で取り消し）。DISPLAY に出していれば、その場でそのフレームに変える
+    // ------------------------------------------------------------------
+    private void WireWaveStill()
+    {
+        WaveStillPos.MouseEnter += (_, _) => ShowPadHint(L.S("Str_Hint_WaveStill"));
+        WaveStillPos.MouseLeave += (_, _) => ShowPadHint(null);
+        WaveStillPos.PreviewMouseLeftButtonDown += (_, e) =>
+        {
+            if (_isLocked || WaveStillPad() is not { } pad) return;
+            _stillDragY = e.GetPosition(this).Y;
+            _stillDragStartSec = pad.StartPositionSec;
+            _stillDragging = false;
+        };
+        WaveStillPos.PreviewMouseMove += (_, e) =>
+        {
+            if (double.IsNaN(_stillDragY)) return;
+            if (e.LeftButton != MouseButtonState.Pressed) { _stillDragY = double.NaN; return; }
+            double dy = _stillDragY - e.GetPosition(this).Y; // 上へ = 増やす
+            if (!_stillDragging && Math.Abs(dy) < 3) return;
+            if (!_stillDragging) { _stillDragging = true; WaveStillPos.CaptureMouse(); }
+            SetStillFrameSec(_stillDragStartSec + (int)(dy / 5) * StillStep());
+            e.Handled = true;
+        };
+        WaveStillPos.PreviewMouseLeftButtonUp += (_, e) =>
+        {
+            if (_stillDragging)
+            {
+                WaveStillPos.ReleaseMouseCapture();
+                Keyboard.ClearFocus();
+                e.Handled = true; // ドラッグだけなら入力欄にしない
+            }
+            _stillDragY = double.NaN;
+            _stillDragging = false;
+        };
+        WaveStillPos.PreviewMouseWheel += (_, e) =>
+        {
+            if (_isLocked || WaveStillPad() is not { } pad) return;
+            SetStillFrameSec(pad.StartPositionSec + Math.Sign(e.Delta) * StillStep());
+            e.Handled = true;
+        };
+        WaveStillPos.KeyDown += (_, e) =>
+        {
+            if (e.Key is Key.Return or Key.Enter) { CommitStillText(); Keyboard.ClearFocus(); e.Handled = true; }
+            else if (e.Key == Key.Escape) { RefreshStillText(force: true); Keyboard.ClearFocus(); e.Handled = true; }
+        };
+        WaveStillPos.LostKeyboardFocus += (_, _) => CommitStillText();
+    }
+
+    private static float StillStep() =>
+        Keyboard.Modifiers.HasFlag(ModifierKeys.Control) ? 0.1f : Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) ? 10f : 1f;
+
+    private PadSettings? WaveStillPad() =>
+        _waveKey >= 0 && _waveStill && PadAt(_waveKey) is { IsStillFrame: true } pad ? pad : null;
+
+    private static string FormatStillSec(float sec) => ikePon.UI.Dialogs.PadDetailDialog.SecsToTimestamp(sec);
+
+    private void CommitStillText()
+    {
+        if (WaveStillPad() == null) return;
+        string text = ikePon.UI.Dialogs.PadDetailDialog.ToHalfWidth(WaveStillPos.Text.Trim());
+        if (!_isLocked && ikePon.UI.Dialogs.PadDetailDialog.TryParseTimestampLenient(text, out float sec) && sec >= 0)
+        {
+            _stillUndoTick = 0; // 直接入力は 1 回ずつ Undo に入れる
+            SetStillFrameSec(sec);
+        }
+        RefreshStillText(force: true);
+    }
+
+    /// <summary>止める位置を変える（開始位置＝終了位置のまま）。Undo は続けて動かしている間（1 秒以内）は 1 回分にまとめる</summary>
+    private void SetStillFrameSec(float sec)
+    {
+        if (_isLocked || WaveStillPad() is not { } pad) return;
+        float total = SrcAt(_waveKey).FileTotalSec;
+        sec = (float)Math.Round(Math.Clamp(sec, 0f, total > 0 ? total : float.MaxValue), 2);
+        if (Math.Abs(sec - pad.StartPositionSec) < 0.005f) { RefreshStillText(force: true); return; }
+        long now = Environment.TickCount64;
+        if (now - _stillUndoTick > 1000) PushUndo();
+        _stillUndoTick = now;
+        pad.StartPositionSec = sec;
+        pad.EndPositionSec   = sec < 0.005f ? PadSettings.StillFrameAtZeroEndSec : sec; // 先頭で止めるときの終了位置（v3.0.9〜）
+        MarkDirty();
+        RefreshStillText(force: true);
+        SyncStillFrameDisplay(pad);
+        Logger.Log($"[MW] Still frame position -> {sec:F2}s (key={_waveKey})");
+    }
+
+    /// <summary>DISPLAY に出している静止画なら、止める位置のフレームに合わせる（波形の欄・Undo・詳細設定で変えたとき）</summary>
+    private void SyncStillFrameDisplay(PadSettings pad)
+    {
+        if (_freezeLastFrameKey != _waveKey || Math.Abs(pad.StartPositionSec - _stillShownSec) < 0.005f) return;
+        _stillShownSec = pad.StartPositionSec;
+        _movieCtrl.SeekStillFrame(pad.StartPositionSec);
+        _freezeLastFrameDisplayedSec = (int)pad.StartPositionSec; // パッドの時間の表示（止めている位置）も合わせる
+    }
+
+    private void RefreshStillText(bool force = false)
+    {
+        if (WaveStillPad() is not { } pad) return;
+        if (!force && (WaveStillPos.IsKeyboardFocused || _stillDragging)) return; // 入力中・ドラッグ中は書き換えない
+        string text = FormatStillSec(pad.StartPositionSec);
+        if (WaveStillPos.Text != text) WaveStillPos.Text = text;
     }
 
     private string? WaveHint() =>
@@ -89,7 +201,6 @@ public partial class MainWindow
         _waveWasPlaying = false;
         _waveSamples = null;
         _waveShown = false;
-        _waveStillText = null;
         _waveTitleKey = null;
         UpdateWave();
     }
@@ -103,6 +214,8 @@ public partial class MainWindow
         _waveWasPlaying = false;
         _waveSamples = null;
         _waveShown = false;
+        _waveStill = false;
+        WaveStillPanel.Visibility = Visibility.Collapsed;
         _waveTitleKey = null;
         WaveView.SetData(null, 0, null, true);
         WaveView.SetPlayhead(double.NaN, false);
@@ -136,25 +249,34 @@ public partial class MainWindow
         var src = SrcAt(_waveKey);
         UpdateWaveTitle(pad!);
 
-        // 開始位置＝終了位置の動画（静止画として出す）は波形の代わりに止める位置を書く（v3.0.9〜。先頭で止めるのと終了位置なしを見分けるため）
+        // 開始位置＝終了位置の動画（静止画として出す）は、波形の代わりに止める位置を出す（v3.0.9〜。先頭で止めるのと終了位置なしを見分けるため。
+        // v3.0.12〜 入力欄にして、ドラッグ・ホイール・直接入力で変えられる。PIC の静止画の動画も出す）
         if (pad!.IsStillFrame)
         {
-            float at = pad.StartPositionSec;
-            int m = (int)(at / 60), cs = (int)Math.Round((at - m * 60) * 100);
-            string text = string.Format(L.S("Str_Wave_StillFrame"), $"{m}:{cs / 100:00}.{cs % 100:00}");
-            if (text != _waveStillText)
+            if (!_waveStill)
             {
-                _waveStillText = text;
-                WaveView.SetData(null, 0, text, true);
+                _waveStill = true;
+                WaveView.SetData(null, 0, null, true);
                 WaveView.SetPlayhead(double.NaN, false);
                 WaveRemainPanel.Visibility = Visibility.Hidden;
                 SetWaveButtons(false);
                 WaveView.CanSeek = false;
+                WaveStillPanel.Visibility = Visibility.Visible;
             }
+            string total = "/ " + FormatStillSec(src.FileTotalSec);
+            if (WaveStillTotal.Text != total) WaveStillTotal.Text = total;
+            if (WaveStillPos.IsReadOnly != _isLocked) WaveStillPos.IsReadOnly = _isLocked;
+            RefreshStillText();
+            SyncStillFrameDisplay(pad);
             _waveWasPlaying = src.State != PadPlayState.Idle;
             return;
         }
-        if (_waveStillText != null) { _waveStillText = null; _waveShown = false; } // 静止画をやめたら波形を出し直す
+        if (_waveStill) // 静止画をやめたら波形を出し直す
+        {
+            _waveStill = false;
+            _waveShown = false;
+            WaveStillPanel.Visibility = Visibility.Collapsed;
+        }
 
         var samples = src.Samples;
         if (!_waveShown || !ReferenceEquals(samples, _waveSamples))
@@ -234,6 +356,7 @@ public partial class MainWindow
         {
             AudioCategory.Movie => ("MOV", BrushWaveCatMovie),
             AudioCategory.SE    => ("SE",  BrushWaveCatSe),
+            AudioCategory.Picture => ("PIC", BrushWaveCatPic),
             _                   => ("BGM", BrushWaveCatBgm),
         };
         WaveTitle.Inlines.Clear();

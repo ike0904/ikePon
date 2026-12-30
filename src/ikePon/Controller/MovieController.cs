@@ -252,6 +252,9 @@ public sealed class MovieController : IDisposable
         _window?.SeekVideo(fraction);
     }
 
+    /// <summary>静止画の動画で止めているフレームを変える（v3.0.12〜）</summary>
+    public void SeekStillFrame(double sec) => _window?.SeekStillFrame(sec);
+
     public long GetCurrentVideoTimeMs() => _window?.GetCurrentTimeMs() ?? -1L;
 
     public void UpdateAfterPlayback(AfterPlaybackBehavior afterPlayback)

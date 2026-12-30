@@ -673,7 +673,7 @@ public partial class PadDetailDialog : Window
     private float StillEndAtZero(float startSec, float endSec) =>
         CanUseStillFrame() && startSec < 0.005f && endSec >= 0f && endSec < 0.005f ? PadSettings.StillFrameAtZeroEndSec : endSec;
 
-    private static string ToHalfWidth(string s)
+    internal static string ToHalfWidth(string s)
     {
         var sb = new System.Text.StringBuilder(s.Length);
         foreach (char c in s)
@@ -840,7 +840,7 @@ public partial class PadDetailDialog : Window
     // ------------------------------------------------------------------
     // ヘルパー
     // ------------------------------------------------------------------
-    private static string SecsToTimestamp(float secs)
+    internal static string SecsToTimestamp(float secs)
     {
         if (secs < 0) secs = 0;
         int m  = (int)(secs / 60);
@@ -855,7 +855,7 @@ public partial class PadDetailDialog : Window
     /// タイムスタンプを寛容にパース。
     /// "12" → 12秒, "1:23" → 83秒, "1:23.5" / "1:23:5" / "1.23.5" → 83.5秒
     /// </summary>
-    private static bool TryParseTimestampLenient(string s, out float secs)
+    internal static bool TryParseTimestampLenient(string s, out float secs)
     {
         secs = 0;
         if (string.IsNullOrWhiteSpace(s)) return false;
