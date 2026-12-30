@@ -1542,6 +1542,7 @@ public partial class MainWindow : Window
             if (key == Key.S) { Menu_Save(null!, null!);     return true; }
             if (key == Key.E) { Menu_Settings(null!, null!); return true; }
             if (key == Key.R) { RenameHovered(); return true; } // マウスが乗っているパッド・バンクの名前を変更（v2.5.1〜）
+            if (key == Key.D) { DetailHovered(); return true; } // マウスが乗っているパッド・バンクの詳細設定（v3.0.10〜）
             if (key == Key.Z) { ExecuteUndo(); return true; }
             if (key == Key.Y) { ExecuteRedo(); return true; }
             if (key == Key.Q) { Menu_Exit(null!, null!); return true; } // 終了（v2.5.10〜。× と同じく確認してから）
@@ -1764,7 +1765,7 @@ public partial class MainWindow : Window
         {
             var pad = _playback.GetPadSettings(padIndex);
 
-            var detail = new MenuItem { Header = L.S("Str_CM_Detail") };
+            var detail = new MenuItem { Header = L.S("Str_CM_Detail"), InputGestureText = "Ctrl+D" };
             detail.Click += (_, _) => OpenPadDetail(padIndex);
             cm.Items.Add(detail);
 
@@ -2408,6 +2409,25 @@ public partial class MainWindow : Window
         int bank = Array.FindIndex(_bankButtons, b => b.IsMouseOver);
         if (pad >= 0)       BeginPadRename(pad);
         else if (bank >= 0) BeginBankRename(bank);
+        else SetInfo2Warning(L.S("Str_Info_ClipboardNoTarget"));
+    }
+
+    /// <summary>マウスが乗っているパッド・バンクの詳細設定を開く（Ctrl+D、v3.0.10〜）。右クリックメニューと同じく、
+    /// LOCK 中・読み込み中は開かない。パッドは止まっているときだけ（再生中・表示中は右クリックメニューにも詳細設定がない）</summary>
+    private void DetailHovered()
+    {
+        if (_isLocked || _bankLoading || _project == null) return;
+        int pad  = Array.FindIndex(_padButtons,  b => b.IsMouseOver);
+        int bank = Array.FindIndex(_bankButtons, b => b.IsMouseOver);
+        if (pad >= 0)
+        {
+            int key = ViewKey(pad);
+            bool idle = _playback.GetPadState(pad) == PadPlayState.Idle && _imageDisplayingKey != key && _freezeLastFrameKey != key;
+            if (!idle) { SetInfo2Warning(L.S("Str_Info_DetailWhilePlaying")); return; }
+            Keyboard.ClearFocus();
+            OpenPadDetail(pad);
+        }
+        else if (bank >= 0) { Keyboard.ClearFocus(); OpenBankDetail(bank); }
         else SetInfo2Warning(L.S("Str_Info_ClipboardNoTarget"));
     }
 
@@ -4498,7 +4518,7 @@ public partial class MainWindow : Window
         if (_isLocked) { e.Handled = true; return; }
         var cm = new ContextMenu();
 
-        var detail = new MenuItem { Header = L.S("Str_CM_Detail") };
+        var detail = new MenuItem { Header = L.S("Str_CM_Detail"), InputGestureText = "Ctrl+D" };
         detail.Click += (_, _) => OpenBankDetail(bankIdx);
         cm.Items.Add(detail);
 
