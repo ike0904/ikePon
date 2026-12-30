@@ -15,7 +15,7 @@ Kind of project : Downloadable
 Classification  : Tools
 Release status  : Released
 Pricing         : No payments（寄付を受けるなら $0 or donate）
-Uploads         : ikePon300.zip（Windows にチェック）
+Uploads         : ikePon310.zip（Windows にチェック）
 Custom noun     : app
 Genre           : （出なければ空欄でよい）
 Community       : Comments
@@ -51,6 +51,10 @@ Quiz shows, school events, company parties, live streams, small gigs...
 - Slideshow: plays the photos and videos in a folder with a slow zoom and pan,
   on the standby screen or from a pad. Sideways photos are straightened automatically.
 - Adjust the start and end points of a track by dragging lines on the waveform.
+- "Preview" in the pad settings lets you adjust the end point and loop seams while listening and watching.
+- Show any frame of a video as a still image (choose the frame while watching).
+- Photos are straightened automatically, and pictures can be rotated. Supports iPhone HEIC.
+- Long songs and large videos are ready as soon as their beginning is loaded (the rest loads in the background).
 - TALK: keeps the BGM volume but lowers only the frequencies that clash with voices,
   so the MC and announcements are easy to hear.
 - ALL CUT (ESC) stops everything, ALL FADE (Space) fades everything out.
@@ -73,7 +77,7 @@ Quiz shows, school events, company parties, live streams, small gigs...
 
 [Contents]
 
-ikePon300.zip
+ikePon310.zip
   - ikePon.exe (the app)
   - ikePon_manual.pdf (manual, Japanese / English)
   - libvlc folder (used for video playback. Do not delete it)
@@ -105,6 +109,6 @@ Free.
 
 [Update History]
 
-v3.0.0 (2026-12-30) Added the slideshow and the STANDBY PIC button, new key assignments, the video window is now always 16:9, requires .NET 10, and more
+v3.1.0 (2026-12-30) Added the slideshow, the STANDBY PIC button, picture rotation and HEIC, Still Frame, Preview in the pad settings, background loading, new key assignments, the video window is now always 16:9, requires .NET 10, and more
 v2.7.0 (2026-12-29) Added "Save with Media", waveform display for SE, and more
 ------------------------------------------------------------

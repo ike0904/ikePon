@@ -515,7 +515,7 @@ LOCK, FULL SCREEN, DISPLAY, STANDBY PIC は、メニューバーの行（Languag
 
 | メニュー項目 | 動作 |
 |:---|:---------|
-| 詳細設定... | バンク詳細設定ダイアログを開く |
+| 詳細設定...（`Ctrl+D`） | バンク詳細設定ダイアログを開く |
 | 名前を変更（`Ctrl+R`） | バンク名をその場で変更 |
 | カット（`Ctrl+X`） | バンクをカット（ペーストすると移動） |
 | コピー（`Ctrl+C`） | バンク詳細設定およびバンク内 16 パッドの全設定をコピー |
@@ -1500,7 +1500,7 @@ Right-click a bank button and select **Details...**
 
 | Item | Action |
 |:---|:---------|
-| Details... | Open bank details dialog |
+| Details... (`Ctrl+D`) | Open bank details dialog |
 | Rename (`Ctrl+R`) | Change the bank name in place |
 | Cut (`Ctrl+X`) | Cut the bank (it moves when you paste) |
 | Copy (`Ctrl+C`) | Copy bank settings and all 16 pad settings |

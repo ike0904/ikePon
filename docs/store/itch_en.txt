@@ -110,5 +110,5 @@ Free.
 [Update History]
 
 v3.1.0 (2026-12-30) Added the slideshow, the STANDBY PIC button, picture rotation and HEIC, Still Frame, Preview in the pad settings, background loading, new key assignments, the video window is now always 16:9, requires .NET 10, and more
-v2.7.0 (2026-12-29) Added "Save with Media", waveform display for SE, and more
+v2.7.0 (2026-12-29) New 16:9 layout, added the waveform (WAVE) with Start/End/Loop markers, the output meter, "Save with Media", new key assignments, and more
 ------------------------------------------------------------
