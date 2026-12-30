@@ -14,7 +14,8 @@
 
 ### BOOTH の商品ページの文言 ※プロンプト直接指示
 
-- `docs/store/booth_ja.txt` に保存（商品名・一言説明・タグ・本文）。アプリの変更なし。itch.io 用の英語版はこのあと。
+- `docs/store/booth_ja.txt` に保存（商品名・一言説明・タグ・本文）。アプリの変更なし。
+- itch.io 用の英語版を `docs/store/itch_en.txt` に保存（題名・短い説明・分類・タグ・本文）。機能名（Play Next, Save with Media, PA Separate mode）はマニュアルの英語版に合わせた。
 
 ### v2.8.0 リリース ※プロンプト直接指示
 

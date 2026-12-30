@@ -249,8 +249,20 @@ public partial class MovieWindow : Window
     private void Window_SizeChanged(object sender, SizeChangedEventArgs e)
     {
         if (Content is not FrameworkElement root || root.Parent == null) return;
-        var (nw, nh) = WindowState == WindowState.Maximized || WindowStyle == WindowStyle.None ? (0.0, 0.0) : NcSizeDip();
-        double aw = Math.Max(ActualWidth - nw, 1), ah = Math.Max(ActualHeight - nh, 1);
+        // 題名の帯を除いた中身の大きさは Windows から直接取る（最大化では題名の帯が残り、枠が画面外にはみ出すため、窓の大きさからは引き算できない）
+        double aw, ah;
+        var hwnd = new WindowInteropHelper(this).Handle;
+        if (hwnd != IntPtr.Zero && GetClientRect(hwnd, out var cr))
+        {
+            var dpi = System.Windows.Media.VisualTreeHelper.GetDpi(this);
+            aw = Math.Max((cr.right - cr.left) / dpi.DpiScaleX, 1);
+            ah = Math.Max((cr.bottom - cr.top) / dpi.DpiScaleY, 1);
+        }
+        else
+        {
+            var (nw, nh) = WindowStyle == WindowStyle.None ? (0.0, 0.0) : NcSizeDip();
+            aw = Math.Max(ActualWidth - nw, 1); ah = Math.Max(ActualHeight - nh, 1);
+        }
         if (aw * 9.0 > ah * 16.0) { RootGrid.Height = ah; RootGrid.Width = Math.Round(ah * 16.0 / 9.0); }
         else                      { RootGrid.Width = aw; RootGrid.Height = Math.Round(aw * 9.0 / 16.0); }
     }
