@@ -82,6 +82,11 @@ public partial class PadDetailDialog : Window
         CbRotation.SelectedIndex = PadSettings.NormalizeRotation(_padSettings.RotationDeg) / 90;
         UpdateRotationState();
         TbFilePath.TextChanged += (_, _) => UpdateRotationState();
+        // 動画を静止画にする（v3.0.11〜）: 開いたときは、PIC の動画で開始位置＝終了位置なら ON
+        CkStillFrame.IsChecked = CanUseStillFrameCheck() && IsStillFrameNow();
+        UpdateStillFrameState();
+        TbFilePath.TextChanged += (_, _) => UpdateStillFrameState();
+        TbStartPos.TextChanged += (_, _) => MirrorStillFrameEnd();
         _valuesLoaded = true;
 
         SetResetMenu(TbDisplayName, () =>
@@ -353,9 +358,54 @@ public partial class PadDetailDialog : Window
             // v2.3.16〜 初めての PIC 動画もループを既定にしない（そのまま）
         }
         _lastCat = cat;
+        UpdateStillFrameState();
         UpdateAfterPlaybackItemStates();
         UpdateTapBehaviorState();
         UpdateGainState();
+    }
+
+    // ------------------------------------------------------------------
+    // 動画を静止画にする（v3.0.11〜）。PIC の動画だけ選べる。ON のあいだは終了位置を開始位置と同じにして入力できなくする
+    // （開始位置＝終了位置の動画は、開始位置のフレームで止める静止画。MOV は今までどおり開始位置と終了位置を同じにすれば静止画になる）
+    // ------------------------------------------------------------------
+    private bool CanUseStillFrameCheck() => SelectedCategory() == AudioCategory.Picture && IsVideoFileSelected();
+
+    private bool StillFrameChecked => CkStillFrame?.IsChecked == true;
+
+    private void UpdateStillFrameState()
+    {
+        if (CkStillFrame == null) return;
+        bool can = CanUseStillFrameCheck();
+        if (!can && StillFrameChecked) CkStillFrame.IsChecked = false; // 終了位置は空欄に戻る（CkStillFrame_Changed）
+        CkStillFrame.IsEnabled    = can;
+        TxtStillFrame.Opacity     = can ? 1.0 : 0.4;
+        LblStillFrameHint.Opacity = can ? 1.0 : 0.4;
+    }
+
+    private void CkStillFrame_Changed(object sender, RoutedEventArgs e)
+    {
+        if (TbEndPos == null) return;
+        bool on = StillFrameChecked;
+        TbEndPos.IsEnabled = on ? false : !PadSettings.IsSlideShowPath(TbFilePath.Text.Trim());
+        TbEndPos.Opacity   = TbEndPos.IsEnabled ? 1.0 : 0.4;
+        if (on) MirrorStillFrameEnd();
+        else if (_valuesLoaded)
+        {
+            TbEndPos.Text = "";
+            _savedTexts[TbEndPos] = "";
+        }
+        UpdateAfterPlaybackItemStates();
+    }
+
+    /// <summary>ON のあいだ、終了位置を開始位置と同じにする</summary>
+    private void MirrorStillFrameEnd()
+    {
+        if (!StillFrameChecked || TbEndPos == null) return;
+        string start = string.IsNullOrWhiteSpace(TbStartPos.Text) ? SecsToTimestamp(0f) : TbStartPos.Text;
+        if (TbEndPos.Text == start) return;
+        TbEndPos.Text = start;
+        _savedTexts[TbEndPos] = start;
+        UpdateAfterPlaybackItemStates();
     }
 
     private void CbAfterPlayback_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -552,7 +602,7 @@ public partial class PadDetailDialog : Window
 
         if (tb == TbStartPos)
         {
-            if (!string.IsNullOrWhiteSpace(TbEndPos.Text) &&
+            if (!StillFrameChecked && !string.IsNullOrWhiteSpace(TbEndPos.Text) &&
                 TryParseTimestampLenient(ToHalfWidth(TbEndPos.Text), out float endSec) &&
                 secs >= endSec && !(CanUseStillFrame() && PadSettings.IsStillFramePos(secs, StillEndAtZero(secs, endSec))))
             {
@@ -623,7 +673,7 @@ public partial class PadDetailDialog : Window
     private float StillEndAtZero(float startSec, float endSec) =>
         CanUseStillFrame() && startSec < 0.005f && endSec >= 0f && endSec < 0.005f ? PadSettings.StillFrameAtZeroEndSec : endSec;
 
-    private static string ToHalfWidth(string s)
+    internal static string ToHalfWidth(string s)
     {
         var sb = new System.Text.StringBuilder(s.Length);
         foreach (char c in s)
@@ -790,7 +840,7 @@ public partial class PadDetailDialog : Window
     // ------------------------------------------------------------------
     // ヘルパー
     // ------------------------------------------------------------------
-    private static string SecsToTimestamp(float secs)
+    internal static string SecsToTimestamp(float secs)
     {
         if (secs < 0) secs = 0;
         int m  = (int)(secs / 60);
@@ -805,7 +855,7 @@ public partial class PadDetailDialog : Window
     /// タイムスタンプを寛容にパース。
     /// "12" → 12秒, "1:23" → 83秒, "1:23.5" / "1:23:5" / "1.23.5" → 83.5秒
     /// </summary>
-    private static bool TryParseTimestampLenient(string s, out float secs)
+    internal static bool TryParseTimestampLenient(string s, out float secs)
     {
         secs = 0;
         if (string.IsNullOrWhiteSpace(s)) return false;

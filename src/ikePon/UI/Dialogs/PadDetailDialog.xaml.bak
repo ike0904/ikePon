@@ -233,6 +233,19 @@
 
         <Separator Background="#383838" Margin="0,0,0,10"/>
 
+        <!-- 動画を静止画にする（v3.0.11〜。PIC の動画だけ。ON なら終了位置＝開始位置にして、開始位置のフレームで止める） -->
+        <Grid Margin="0,0,0,8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="130"/>
+                <ColumnDefinition Width="80"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="TxtStillFrame" Text="{StaticResource Str_Dlg_Pad_StillFrame}" Grid.Column="0"/>
+            <CheckBox x:Name="CkStillFrame" Grid.Column="1" VerticalAlignment="Center"
+                      Checked="CkStillFrame_Changed" Unchecked="CkStillFrame_Changed"/>
+            <Label x:Name="LblStillFrameHint" Content="{StaticResource Str_Dlg_Pad_StillFrameHint}" Grid.Column="2" Margin="8,0,0,0"/>
+        </Grid>
+
         <!-- 再生開始位置 -->
         <Grid Margin="0,0,0,8">
             <Grid.ColumnDefinitions>

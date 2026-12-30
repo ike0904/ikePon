@@ -353,6 +353,28 @@
 
         <Separator Background="#383838" Margin="0,0,0,10"/>
 
+        <!-- 試聴（v3.0.13〜。入力中の値でこのパッドを鳴らす。MOV は DISPLAY にも出す） -->
+        <Grid Margin="0,0,0,8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="130"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="{StaticResource Str_Dlg_Pad_Preview}" Grid.Column="0" VerticalAlignment="Center"/>
+            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <Button x:Name="BtnPreviewStart" Content="{StaticResource Str_Dlg_Pad_PreviewStart}" Margin="0,0,6,0"
+                        Click="BtnPreviewStart_Click" Background="#2E3A2E" BorderBrush="#4C8F4C" Foreground="White"
+                        Padding="6,3" Cursor="Hand"/>
+                <Button x:Name="BtnPreviewEnd" Content="{StaticResource Str_Dlg_Pad_PreviewEnd}" Margin="0,0,6,0"
+                        Click="BtnPreviewEnd_Click" Background="#2E3A2E" BorderBrush="#4C8F4C" Foreground="White"
+                        Padding="6,3" Cursor="Hand"/>
+                <Button x:Name="BtnPreviewStop" Content="{StaticResource Str_Dlg_Pad_PreviewStop}"
+                        Click="BtnPreviewStop_Click" Background="#3C3C3C" BorderBrush="#555" Foreground="#CCC"
+                        Padding="6,3" Cursor="Hand"/>
+            </StackPanel>
+        </Grid>
+
+        <Separator Background="#383838" Margin="0,0,0,10"/>
+
         <!-- OK / キャンセル -->
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
             <Button x:Name="BtnOk" Content="{StaticResource Str_Btn_OK}" Width="80" Margin="0,0,8,0"

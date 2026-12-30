@@ -21,7 +21,6 @@ public partial class MainWindow : Window
 {
     private readonly AudioEngine _engine;
     private readonly AppSettings _settings;
-    private readonly FileGainDatabase _gainDb;
     private readonly PlaybackController _playback;
     private readonly KeyboardMapper _keyMapper;
     private readonly MovieController _movieCtrl;
@@ -49,18 +48,47 @@ public partial class MainWindow : Window
 
     private static readonly HashSet<string> AudioVideoExtensions = new(StringComparer.OrdinalIgnoreCase)
         { ".mp3", ".wav", ".flac", ".ogg", ".aac", ".m4a", ".mp4", ".mov", ".mkv", ".avi", ".wmv",
-          ".jpg", ".jpeg", ".png", ".bmp", ".gif", ".webp", ".tiff", ".tif" };
+          ".jpg", ".jpeg", ".png", ".bmp", ".gif", ".webp", ".tiff", ".tif", ".heic", ".heif" };
     private static readonly HashSet<string> VideoImageExtensions = new(StringComparer.OrdinalIgnoreCase)
         { ".mp4", ".mov", ".mkv", ".avi", ".wmv",
-          ".jpg", ".jpeg", ".png", ".bmp", ".gif", ".webp", ".tiff", ".tif" };
+          ".jpg", ".jpeg", ".png", ".bmp", ".gif", ".webp", ".tiff", ".tif", ".heic", ".heif" };
     private static readonly HashSet<string> ImageExtensions = new(StringComparer.OrdinalIgnoreCase)
-        { ".jpg", ".jpeg", ".png", ".bmp", ".gif", ".webp", ".tiff", ".tif" };
+        { ".jpg", ".jpeg", ".png", ".bmp", ".gif", ".webp", ".tiff", ".tif", ".heic", ".heif" };
 
+    // 静止画ファイル、またはスライドショーのフォルダ（v2.9.2〜。静止画パッドと同じく音声なし・映像のみ）
     private static bool IsImageFile(string? path) =>
-        !string.IsNullOrEmpty(path) && ImageExtensions.Contains(System.IO.Path.GetExtension(path));
+        !string.IsNullOrEmpty(path) && (ImageExtensions.Contains(System.IO.Path.GetExtension(path)) || PadSettings.IsSlideShowPath(path));
 
     // 動画パッド（MOV、または PIC＝音無し動画）。静止画は含まない
     private static bool IsVideoPad(PadSettings? pad) => pad?.IsVideo == true;
+
+    // DISPLAY に出しているスライドショー（フォルダ・番目・枚数。出していなければ null, 0, 0）。v2.9.2〜
+    private string? _slideShowFolder;
+    private int _slideShowPos, _slideShowCount;
+
+    // スライドショーのパッドの枚数（時間の欄に出す、v2.9.4〜）。出していないフォルダは裏で数えておく
+    private readonly Dictionary<string, int> _slideShowCounts = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _slideShowCounting = new(StringComparer.OrdinalIgnoreCase);
+
+    private int SlideShowCountOf(string folder)
+    {
+        if (_slideShowCounts.TryGetValue(folder, out int n)) return n;
+        if (_slideShowCounting.Add(folder))
+        {
+            bool sub = _settings.SlideShow.IncludeSubfolders;
+            System.Threading.Tasks.Task.Run(() =>
+            {
+                int c;
+                try { c = IkeSlideShow.MediaScanner.Scan(folder, sub).Count; }
+                catch (Exception ex) { Logger.Log($"[SlideShow] count failed: {folder} {ex.Message}"); c = 0; }
+                Dispatcher.BeginInvoke(() =>
+                {
+                    if (_slideShowCounting.Remove(folder)) _slideShowCounts[folder] = c;
+                });
+            });
+        }
+        return 0;
+    }
 
     // 現在映像面に出ている（または最後に出した）動画が PIC（音無し動画）なら true。
     // PIC 動画は BGM と共存するため、BGM 再生時の MOV 停止判定から除外する
@@ -198,14 +226,13 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         _settings = AppSettings.Load();
-        _gainDb = FileGainDatabase.Load();
         _engine = new AudioEngine()
         {
             ExclusiveMode = _settings.AudioOutputExclusive,
             BufferMs      = _settings.AudioBufferMs,
             EventSync     = _settings.AudioEventSync,
         };
-        _playback = new PlaybackController(_engine, _settings, _gainDb);
+        _playback = new PlaybackController(_engine, _settings);
         _keyMapper = new KeyboardMapper();
         _movieCtrl = new MovieController(_settings);
         _midi = new MidiController(Dispatcher);
@@ -252,11 +279,20 @@ public partial class MainWindow : Window
             if (Dispatcher.CheckAccess()) UpdateFullButton(on);
             else Dispatcher.Invoke(() => UpdateFullButton(on));
         };
+        _movieCtrl.StandbyEnabledChanged += UpdateStandbyButton;
         _movieCtrl.StatusMessage        += msg => Dispatcher.Invoke(() => SetInfo2(msg));
         _movieCtrl.VideoLoopEndReached   += OnVideoLoopEndReached;
         _movieCtrl.VideoShown            += OnMovieVideoShown;
         _movieCtrl.VideoFreezeAtEnd      += OnVideoFreezeAtEnd;
         _movieCtrl.VideoEndedWhileFading += OnVideoEndedWhileFading;
+        _movieCtrl.SlideShowPositionChanged += (folder, pos, count) =>
+        {
+            _slideShowFolder = folder;
+            _slideShowPos    = pos;
+            _slideShowCount  = count;
+            if (folder != null && count > 0) _slideShowCounts[folder] = count; // 読み直しで増減した枚数も反映
+        };
+        _movieCtrl.SlideShowLapEnded += OnSlideShowLapEnded;
 
         WireMidi();
         ApplyMidiSettings();
@@ -279,6 +315,7 @@ public partial class MainWindow : Window
             // テンプレートパーツはLoaded後に確実に取得できる
             UpdateFullButton(_movieCtrl.IsFullScreen);
             UpdateDispButton(_movieCtrl.DisplayActive);
+            UpdateStandbyButton(_movieCtrl.StandbyEnabled);
             _initComplete = true;
             if (_assocFilePath != null) await LoadProjectAsync(_assocFilePath);
         };
@@ -297,7 +334,12 @@ public partial class MainWindow : Window
 
             int captured = i;
             pad.CategoryTapped += (_, _) => CyclePadCategory(captured);
-            pad.HintChanged    += (_, hint) => ShowPadHint(hint);
+            // 小ボタンの説明がないところでは「パッド1」など（v2.5.12〜。MIDI モニターと同じ書き方。MIDI で押したのがどれか確かめやすく）
+            // 小ボタンとパッドの MouseEnter はどちらが先に来るか決まらないので、小ボタンの説明を覚えておいてそちらを優先
+            string? padSubHint = null;
+            pad.HintChanged    += (_, hint) => { padSubHint = hint; ShowPadHint(hint ?? (pad.IsMouseOver ? PadHoverName(captured) : null)); };
+            pad.MouseEnter     += (_, _) => ShowPadHint(padSubHint ?? PadHoverName(captured));
+            pad.MouseLeave     += (_, _) => ShowPadHint(null);
             pad.AfterPlaybackChanged += (_, behavior) =>
             {
                 PushUndo();
@@ -351,6 +393,19 @@ public partial class MainWindow : Window
                 MarkDirty();
             };
             pad.SeekRequested += (_, fraction) => SeekPad(captured, fraction);
+            // スライドショー表示中に音量の欄の番目を変えた → その番目から再生（v2.9.2〜）
+            pad.SlideShowJumpRequested += (_, index) => _movieCtrl.SlideShowJumpTo(index);
+            // PIC の回転ボタン（音量の場所。クリックで右に 90°、Shift+クリックで左に 90°、v3.0.2〜）
+            pad.RotateRequested += (_, step) =>
+            {
+                var ps = _playback.GetPadSettings(captured);
+                if (ps == null || string.IsNullOrEmpty(ps.FilePath)) return;
+                PushUndo();
+                ps.RotationDeg = PadSettings.NormalizeRotation(ps.RotationDeg + step);
+                Logger.Log($"[Main] Pad rotation: key={ViewKey(captured)} {ps.RotationDeg}");
+                ApplyRotationNow(ViewKey(captured), ps);
+                MarkDirty();
+            };
             pad.PadVolumeChanged += (_, gainInt) =>
             {
                 var padSettings = _playback.GetPadSettings(captured);
@@ -363,7 +418,7 @@ public partial class MainWindow : Window
             pad.PreviewMouseDown += (_, e) => { if (!pad.IsInRenameBox(e.OriginalSource)) Keyboard.ClearFocus(); };
             pad.BgColorTapped   += (_, dir)  => CyclePadBgColor(captured, dir);
             pad.RenameCommitted += (_, text) => CommitPadRename(captured, text);
-            // 設定を変えた BGM / MOV を波形に出す（v2.5.3〜。PIC・SE・空のパッドでは変えない）
+            // 設定を変えた BGM / MOV / SE を波形に出す（v2.5.3〜。PIC・空のパッドでは変えない。SE は v2.6.3〜）
             pad.CategoryTapped       += (_, _) => NoteWavePadIndex(captured);
             pad.AfterPlaybackChanged += (_, _) => NoteWavePadIndex(captured);
             pad.TapBehaviorChanged   += (_, _) => NoteWavePadIndex(captured);
@@ -445,6 +500,10 @@ public partial class MainWindow : Window
 
     private static readonly string[] BankNames = ["A", "B", "C", "D", "E", "F", "G", "H"];
 
+    // マウスを乗せたパッド・バンクの名前（v2.5.12〜。MIDI モニターの「KEYPAD 1」「BANK B」と同じ書き方）
+    private static string PadHoverName(int padIdx)   => L.F("Str_Midi_Pad", padIdx + 1);
+    private static string BankHoverName(int bankIdx) => $"BANK {BankNames[bankIdx]}";
+
     // 表示順：A/E, B/F, C/G, D/H（ショートカットは元の位置を維持）
     private static readonly int[] BankVisualOrder = [0, 1, 2, 3, 4, 5, 6, 7]; // v2.5.2〜 横 4 × 縦 2（上段 A〜D、下段 E〜H）
 
@@ -490,7 +549,8 @@ public partial class MainWindow : Window
                 badge.BorderBrush = _isLocked ? BrushBadgeBorder : BrushBadgeHover;
                 ShowPadHint(BgColors.Describe(BgColors.BankPalette, _project.Banks[captured].BankBackgroundColor));
             };
-            badge.MouseLeave += (_, _) => { badge.BorderBrush = BrushBadgeBorder; ShowPadHint(null); };
+            Button? bankBtn = null; // 下で作るボタン（キーバッジから離れたときにまだボタンの上か見る）
+            badge.MouseLeave += (_, _) => { badge.BorderBrush = BrushBadgeBorder; ShowPadHint(bankBtn?.IsMouseOver == true ? BankHoverName(captured) : null); };
             content.Children.Add(badge);
 
             // 名前の入力欄（Ctrl+R・右クリックの「名前を変更」、v2.5.1〜）。Enter で確定・Esc で取り消し
@@ -531,7 +591,11 @@ public partial class MainWindow : Window
                 Focusable = false
             };
             btn.Style = CreateBankButtonStyle();
+            bankBtn = btn;
             btn.Click += (_, _) => RequestBankSwitch(captured);
+            // マウスを乗せている間は「BANK B」など（v2.5.12〜。MIDI モニターと同じ書き方）
+            btn.MouseEnter += (_, _) => { if (!badge.IsMouseOver) ShowPadHint(BankHoverName(captured)); };
+            btn.MouseLeave += (_, _) => ShowPadHint(null);
             btn.MouseRightButtonUp += (_, e) => BankRightClick(captured, e);
 
             // バンク D&D
@@ -960,11 +1024,26 @@ public partial class MainWindow : Window
     // ------------------------------------------------------------------
     // UI タイマー（30fps でパッド状態を更新）
     // ------------------------------------------------------------------
+    /// <summary>KEYPAD の見出しの右に、読み終えたファイル数 / 全体の数を出す（v3.0.7〜。v3.0.8〜 全体の数を最初から出す。読み終えたら消す）</summary>
+    private void UpdateBgLoadText()
+    {
+        var (done, total) = _playback.LoadStatus();
+        if (done >= total)
+        {
+            if (BgLoadText.Visibility != Visibility.Collapsed) BgLoadText.Visibility = Visibility.Collapsed;
+            return;
+        }
+        string text = string.Format(L.S("Str_Keypad_BgLoad"), done, total);
+        if (BgLoadText.Text != text) BgLoadText.Text = text;
+        if (BgLoadText.Visibility != Visibility.Visible) BgLoadText.Visibility = Visibility.Visible;
+    }
+
     private void UiTimer_Tick(object? sender, EventArgs e)
     {
         UpdateWave();   // 波形の再生位置・残り時間（v2.5.3〜）
         UpdateMeters(); // 出力メーター（v2.5.5〜）
         UpdateConfirmButtons(); // インフォメーションの Y・N（v2.5.6〜）
+        UpdateBgLoadText();     // 裏で読み込み中の表示（v3.0.7〜）
 
         // 読み込み中アニメーション（ドット数を 1→2→3→1 でサイクル）
         string loadingPrefix = L.S("Str_Info_Loading");
@@ -1000,12 +1079,15 @@ public partial class MainWindow : Window
         if (movieKey >= 0 && _movieSecTick >= 0)
         {
             var mpad = PadAt(movieKey);
-            // FreezeLastFrame 遷移検出: 動画パッドが再生中→Idle に変化したとき
-            if (StateAt(movieKey) == PadPlayState.Idle && IsVideoPad(mpad))
+            // FreezeLastFrame 遷移検出: 動画パッドが再生中→Idle に変化したとき。
+            // 音声が最初の映像を待っている間（_pendingAudioKey）も Idle なので、終わったと見なさない（v3.0.6〜。
+            // 2 回目以降の再生で前の時計が残っていると、ここで再生中の動画の記録が消え、映像のシーク・回転が効かなくなっていた）
+            if (StateAt(movieKey) == PadPlayState.Idle && IsVideoPad(mpad) && movieKey != _pendingAudioKey)
             {
                 if (mpad!.AfterPlayback == AfterPlaybackBehavior.FreezeLastFrame)
                 {
                     _freezeLastFrameKey = movieKey;
+                    _stillShownSec = mpad.StartPositionSec; // 静止画はこの位置で止めている（波形の欄で変えたら合わせる、v3.0.12〜）
                     _freezeLastFrameDisplayedSec = _movieDisplayedSec;
                     Logger.Log($"[MW] FreezeLastFrame activated: key={movieKey} at {_movieDisplayedSec}s");
                 }
@@ -1050,6 +1132,14 @@ public partial class MainWindow : Window
                     : 1.0f;
             }
             _padButtons[i].UpdateState(state, pos, pad, fadeGain, totalSec, imageDisplaying, iGain, isMissing, isPreparingVideo);
+            // スライドショーのパッドは、時間の欄に「番目/枚数」を出す（v2.9.4〜。出していないときは枚数だけ）
+            if (_padButtons[i].IsSlideShowPad && pad?.FilePath is string folder)
+            {
+                bool slideHere = imageDisplaying && _slideShowCount > 0
+                                 && string.Equals(folder, _slideShowFolder, StringComparison.OrdinalIgnoreCase);
+                _padButtons[i].SetSlideShowCounter(slideHere ? _slideShowPos : 0,
+                                                   slideHere ? _slideShowCount : SlideShowCountOf(folder));
+            }
         }
         UpdateActionButtons();
         UpdateBankBlink();
@@ -1353,7 +1443,7 @@ public partial class MainWindow : Window
         // （他アプリでの自由なタイピングを妨げないため）
         if (!IsActive)
         {
-            bool isOurKey = key == Key.Escape || key == Key.D8 || key == Key.D9 || key == Key.D0 ||
+            bool isOurKey = key == Key.Escape || key == Key.D7 || key == Key.D8 || key == Key.D9 || key == Key.D0 ||
                             key == Key.Space || key == Key.Return || key == Key.M ||
                             key == Key.Y || key == Key.N || key == Key.Z ||
                             _keyMapper.GetPadIndex(key).HasValue ||
@@ -1410,6 +1500,9 @@ public partial class MainWindow : Window
 
         // Y/N 確認中（インフォメーションの Y・N ボタンと同じ。v2.5.6〜 AnswerConfirm にまとめた）
         if (key is Key.Y or Key.N && AnswerConfirm(key == Key.Y)) return true;
+        // 確認中の ESC は N と同じ（キャンセルして元に戻る。v2.9.8〜）。この 1 回は ALL CUT にならない（もう一度押せば ALL CUT）。
+        // MIDI・画面のボタンの ALL CUT はいつでも効く
+        if (key == Key.Escape && AnyConfirmPending && AnswerConfirm(false)) return true;
 
         // カット・コピー・ペースト（Ctrl+X / C / V）・削除（Del）: マウスが乗っているパッド・バンク（v2.3.9〜）
         // パッドキー（X・C・V）より先に受ける。音量などの入力中は文字の編集に使う
@@ -1450,6 +1543,7 @@ public partial class MainWindow : Window
             if (key == Key.S) { Menu_Save(null!, null!);     return true; }
             if (key == Key.E) { Menu_Settings(null!, null!); return true; }
             if (key == Key.R) { RenameHovered(); return true; } // マウスが乗っているパッド・バンクの名前を変更（v2.5.1〜）
+            if (key == Key.D) { DetailHovered(); return true; } // マウスが乗っているパッド・バンクの詳細設定（v3.0.10〜）
             if (key == Key.Z) { ExecuteUndo(); return true; }
             if (key == Key.Y) { ExecuteRedo(); return true; }
             if (key == Key.Q) { Menu_Exit(null!, null!); return true; } // 終了（v2.5.10〜。× と同じく確認してから）
@@ -1469,15 +1563,15 @@ public partial class MainWindow : Window
             return true;
         }
 
-        // LOCK ボタン（[8]キー。v2.5.1 までは 9）
-        if (key == Key.D8)
+        // LOCK ボタン（[7]キー。v2.9.3〜。v2.5.2〜v2.9.2 は 8、v2.5.1 までは 9）
+        if (key == Key.D7)
         {
             SetLocked(!_isLocked);
             return true;
         }
 
-        // FULL ボタン（[9]キー。v2.5.1 までは 0）
-        if (key == Key.D9)
+        // FULL ボタン（[8]キー。v2.9.3〜。v2.5.2〜v2.9.2 は 9、v2.5.1 までは 0）
+        if (key == Key.D8)
         {
             if (_isLocked) return true;
             _fullBd ??= FullButton.Template.FindName("FullBd", FullButton) as System.Windows.Controls.Border;
@@ -1487,8 +1581,15 @@ public partial class MainWindow : Window
             return true;
         }
 
-        // DISPLAY ボタン（[0]キー。v2.5.1 までは -）
+        // STANDBY PIC ボタン（[0]キー、v2.9.3〜）。本番中に使う操作なので LOCK 中も受け付ける
         if (key == Key.D0)
+        {
+            ToggleStandbyPic();
+            return true;
+        }
+
+        // DISPLAY ボタン（[9]キー。v2.9.3〜。v2.5.2〜v2.9.2 は 0、v2.5.1 までは -）
+        if (key == Key.D9)
         {
             if (_isLocked) return true;
             _dispBd ??= DispButton.Template.FindName("DispBd", DispButton) as System.Windows.Controls.Border;
@@ -1551,7 +1652,7 @@ public partial class MainWindow : Window
     // ------------------------------------------------------------------
     private void PadRightClick(int padIndex, MouseButtonEventArgs e)
     {
-        NoteWavePadIndex(padIndex); // 右クリックした BGM / MOV を波形に出す（v2.5.3〜）
+        NoteWavePadIndex(padIndex); // 右クリックした BGM / MOV / SE を波形に出す（v2.5.3〜）
         Keyboard.ClearFocus();
         int key = ViewKey(padIndex);
         var state = _playback.GetPadState(padIndex);
@@ -1665,7 +1766,7 @@ public partial class MainWindow : Window
         {
             var pad = _playback.GetPadSettings(padIndex);
 
-            var detail = new MenuItem { Header = L.S("Str_CM_Detail") };
+            var detail = new MenuItem { Header = L.S("Str_CM_Detail"), InputGestureText = "Ctrl+D" };
             detail.Click += (_, _) => OpenPadDetail(padIndex);
             cm.Items.Add(detail);
 
@@ -1782,6 +1883,7 @@ public partial class MainWindow : Window
 
         string capturedPath  = pad.FilePath;
         float  capturedEnd   = pad.EndPositionSec;
+        int    capturedRot   = pad.RotationDeg;
         float  capturedLoop  = pad.LoopStartSec;
         float  capturedStart = pad.StartPositionSec;
         // LoopStartSec が設定されていればそこから、なければ StartPositionSec から再生
@@ -1812,7 +1914,7 @@ public partial class MainWindow : Window
                 {
                     ++_movieLoopSession;
                     _currentMovieKey = capturedPad;
-                    _movieCtrl.PlayVideo(capturedPath, restartSec, capturedEnd, AfterPlaybackBehavior.Loop);
+                    _movieCtrl.PlayVideo(capturedPath, restartSec, capturedEnd, AfterPlaybackBehavior.Loop, rotationDeg: capturedRot);
                     Logger.Log($"[MW] Video loop: session changed, audio+video restart (pad={capturedPad})");
                 }
                 else
@@ -1833,7 +1935,7 @@ public partial class MainWindow : Window
             _pendingAudioEndFadeSec   = 0f;
             // _videoLoopingKey は VideoShown 後に OnMovieVideoShown でクリアする
 
-            _movieCtrl.PlayVideo(capturedPath, restartSec, capturedEnd, AfterPlaybackBehavior.Loop);
+            _movieCtrl.PlayVideo(capturedPath, restartSec, capturedEnd, AfterPlaybackBehavior.Loop, rotationDeg: capturedRot);
             Logger.Log($"[MW] Video loop restart: video first, audio deferred (pad={capturedPad} restartSec={restartSec:F2})");
         };
         t.Start();
@@ -1849,7 +1951,7 @@ public partial class MainWindow : Window
     {
         Logger.Log($"[MW] TriggerPad key={key} fadeOut={fadeOut} stopImmediate={stopImmediate} fromLoop={fromLoop}");
         var pad = PadAt(key);
-        if (!fadeOut && !stopImmediate) NoteWavePad(key); // 再生した BGM / MOV を波形に出す（v2.5.3〜）
+        if (!fadeOut && !stopImmediate) NoteWavePad(key); // 再生した BGM / MOV / SE を波形に出す（v2.5.3〜）
         bool isImagePad = IsImageFile(pad?.FilePath);
         bool isMoviePad = IsVideoPad(pad);
 
@@ -1885,7 +1987,7 @@ public partial class MainWindow : Window
                 _pendingAudioKey    = -1;
                 _currentVideoIsPic       = false;
                 _movieCtrl.PlayVideo(pad!.FilePath!, pad.StartPositionSec, pad.EndPositionSec, PlaybackController.VideoAfterOf(pad),
-                                     _playback.FadeInSecOf(pad));
+                                     _playback.FadeInSecOf(pad), pad.RotationDeg);
                 _imageDisplayingKey = key;
                 StartImageEndTimer(key, pad);
             }
@@ -1962,12 +2064,13 @@ public partial class MainWindow : Window
             _pendingAudioEndFadeSec   = _playback.EndFadeSecOf(pad);
             _freezeLastFrameKey  = -1;
             CancelVideoLoop(); _currentMovieKey = key;
+            _movieSecTick = -1; // 前の再生の時計を止める（最初の映像が出たら StartMovieWallClock で始める、v3.0.6〜）
             _currentVideoIsPic = pad.Category == AudioCategory.Picture;
             if (_movieCtrl.DisplayActive)
             {
                 // DISPLAY ON: VideoShown 発火まで音声を保留
                 _movieCtrl.PlayVideo(pad.FilePath!, startSecOverride, pad.EndPositionSec, PlaybackController.VideoAfterOf(pad),
-                                     _pendingAudioFadeInSec);
+                                     _pendingAudioFadeInSec, pad.RotationDeg);
                 _videoBufferingKey = VideoImageExtensions.Contains(System.IO.Path.GetExtension(pad.FilePath!))
                                           && !IsImageFile(pad.FilePath) ? key : -1;
             }
@@ -2063,6 +2166,20 @@ public partial class MainWindow : Window
         _imageFadeStartTick  = Environment.TickCount64;
         _imageFadeDuration   = sec;
         _imageDisplayingKey = -1;
+    }
+
+    /// <summary>
+    /// ループしないスライドショーのパッドが 1 周した（v2.9.5〜）。静止画の表示時間が来たときと同じく、
+    /// フェードアウト ON ならフェードアウト、OFF なら消す。「次のPICを再生」なら消えたあと次へ進む
+    /// </summary>
+    private void OnSlideShowLapEnded(string folder)
+    {
+        if (_imageDisplayingKey < 0) return;
+        var pad = PadAt(_imageDisplayingKey);
+        if (pad == null || !string.Equals(pad.FilePath, folder, StringComparison.OrdinalIgnoreCase)) return;
+        Logger.Log($"[MW] Slideshow lap ended: key={_imageDisplayingKey} fade={pad.FadeOut}");
+        if (pad.FadeOut) FadeOutImage();
+        else             StopImage();
     }
 
     // 静止画の再生終了位置（表示時間、v2.1.2〜）。空欄・0 なら出しっぱなし
@@ -2296,6 +2413,25 @@ public partial class MainWindow : Window
         else SetInfo2Warning(L.S("Str_Info_ClipboardNoTarget"));
     }
 
+    /// <summary>マウスが乗っているパッド・バンクの詳細設定を開く（Ctrl+D、v3.0.10〜）。右クリックメニューと同じく、
+    /// LOCK 中・読み込み中は開かない。パッドは止まっているときだけ（再生中・表示中は右クリックメニューにも詳細設定がない）</summary>
+    private void DetailHovered()
+    {
+        if (_isLocked || _bankLoading || _project == null) return;
+        int pad  = Array.FindIndex(_padButtons,  b => b.IsMouseOver);
+        int bank = Array.FindIndex(_bankButtons, b => b.IsMouseOver);
+        if (pad >= 0)
+        {
+            int key = ViewKey(pad);
+            bool idle = _playback.GetPadState(pad) == PadPlayState.Idle && _imageDisplayingKey != key && _freezeLastFrameKey != key;
+            if (!idle) { SetInfo2Warning(L.S("Str_Info_DetailWhilePlaying")); return; }
+            Keyboard.ClearFocus();
+            OpenPadDetail(pad);
+        }
+        else if (bank >= 0) { Keyboard.ClearFocus(); OpenBankDetail(bank); }
+        else SetInfo2Warning(L.S("Str_Info_ClipboardNoTarget"));
+    }
+
     private void BeginPadRename(int padIdx)
     {
         if (_isLocked || _bankLoading || _project == null) return;
@@ -2451,6 +2587,7 @@ public partial class MainWindow : Window
         dest.PadBackgroundColor = _clipboardPad.PadBackgroundColor;
         dest.StartPositionSec   = _clipboardPad.StartPositionSec;
         dest.EndPositionSec     = _clipboardPad.EndPositionSec;
+        dest.RotationDeg        = _clipboardPad.RotationDeg;
         dest.AfterPlayback      = _clipboardPad.AfterPlayback;
         dest.TapBehavior        = _clipboardPad.TapBehavior;
         dest.LoopStartSec       = _clipboardPad.LoopStartSec;
@@ -2484,6 +2621,7 @@ public partial class MainWindow : Window
     {
         var src = SrcAt(key);
         src.SeekToFraction(fraction);
+        Logger.Log($"[Main] Seek key={key} fraction={fraction:F3} video={(IsVideoPad(PadAt(key)) && key == _currentMovieKey)} (currentMovieKey={_currentMovieKey})");
         if (IsVideoPad(PadAt(key)) && key == _currentMovieKey)
         {
             _movieCtrl.SeekVideo(fraction);
@@ -2501,6 +2639,9 @@ public partial class MainWindow : Window
         src.SetEndFade(_playback.EndFadeSecOf(pad));
         if (IsVideoPad(pad) && ViewKey(padIndex) == _currentMovieKey)
             _movieCtrl.UpdateAfterPlayback(PlaybackController.VideoAfterOf(pad));
+        // 出しているスライドショーのパッドなら、ループする・1 周で終わるを今の再生にも効かせる（v2.9.5〜）
+        if (ViewKey(padIndex) == _imageDisplayingKey && PadSettings.IsSlideShowPath(pad.FilePath))
+            _movieCtrl.SetSlideShowLoop(pad.AfterPlayback == AfterPlaybackBehavior.Loop);
     }
 
     private void CyclePadCategory(int padIndex)
@@ -2540,6 +2681,7 @@ public partial class MainWindow : Window
         pad.PadBackgroundColor = null;
         pad.StartPositionSec   = 0f;
         pad.EndPositionSec     = -1f;
+        pad.RotationDeg        = 0;
         pad.AfterPlayback      = AfterPlaybackBehavior.Stop;
         pad.TapBehavior        = TapBehavior.Stop;
         pad.LoopStartSec       = -1f;
@@ -2548,6 +2690,17 @@ public partial class MainWindow : Window
         pad.Category           = AudioCategory.BGM; // 空きパッドは全部 BGM（v2.3.5〜）
         _engine.SetPadCategory(bankIdx, padIndex, pad.Category);
         MarkDirty();
+    }
+
+    /// <summary>
+    /// 出しているパッドの回転を変えたら、今の表示にも効かせる（v3.0.2〜）。
+    /// 静止画はその場で向きを変え、動画は今の位置から新しい回転で出し直す
+    /// </summary>
+    private void ApplyRotationNow(int key, PadSettings pad)
+    {
+        if (string.IsNullOrEmpty(pad.FilePath)) return;
+        if (key == _imageDisplayingKey) _movieCtrl.SetImageRotation(pad.FilePath, pad.RotationDeg);
+        else if (IsVideoPad(pad)) _movieCtrl.SetVideoRotation(pad.FilePath, pad.RotationDeg); // 出している動画かは DISPLAY 側でファイルを見て決める
     }
 
     private void OpenPadDetail(int padIndex)
@@ -2576,7 +2729,10 @@ public partial class MainWindow : Window
         pad.LoopStartSec         = dlg.ResultLoopStartSec;
         pad.FadeIn               = dlg.ResultFadeIn;
         pad.FadeOut              = dlg.ResultFadeOut;
+        bool rotChanged          = pad.RotationDeg != dlg.ResultRotationDeg;
+        pad.RotationDeg          = dlg.ResultRotationDeg;
         pad.NormalizeCategory();
+        if (rotChanged && !fileChanged) ApplyRotationNow(ViewKey(padIndex), pad);
 
         _engine.SetPadCategory(_playback.ActiveBank, padIndex, pad.Category);
         ApplyAfterPlaybackToSource(padIndex, pad);
@@ -2606,7 +2762,7 @@ public partial class MainWindow : Window
         }
 
         MarkDirty();
-        NoteWavePadIndex(padIndex); // 詳細設定を変えた BGM / MOV を波形に出す（v2.5.3〜）
+        NoteWavePadIndex(padIndex); // 詳細設定を変えた BGM / MOV / SE を波形に出す（v2.5.3〜）
     }
 
     private void OpenFileForPad(int padIndex)
@@ -2624,9 +2780,10 @@ public partial class MainWindow : Window
     {
         if (!e.Data.GetDataPresent(DataFormats.FileDrop)) return;
         if (e.Data.GetData(DataFormats.FileDrop) is not string[] files) return;
+        // パッドへのフォルダ＝スライドショーのパッド（v2.9.2〜。v2.3.4〜v2.9.1 はそのパッドから連続配置。連続配置はバンクへのドロップのみに）
         if (DroppedFolder(e) is { } folder)
         {
-            FillBankFromFolder(_playback.ActiveBank, folder, renameBank: false, startPad: padIndex);
+            AssignFileToPad(padIndex, folder);
             e.Handled = true;
             return;
         }
@@ -2694,6 +2851,7 @@ public partial class MainWindow : Window
             var pad = bank.Pads[p];
             pad.FilePath    = files[i];
             pad.CustomLabel = null;
+            pad.RotationDeg = 0;
             if (VideoImageExtensions.Contains(System.IO.Path.GetExtension(files[i])))
                 pad.Category = pad.Category == AudioCategory.Picture ? AudioCategory.Picture : AudioCategory.Movie; // PIC にしてあった空きパッドの動画は PIC のまま
             else
@@ -2748,6 +2906,7 @@ public partial class MainWindow : Window
         var pad = _project.Banks[_playback.ActiveBank].Pads[padIndex];
         pad.FilePath = filePath;
         pad.CustomLabel = null; // 表示名は新しいファイル名を採用（前の名前を引き継がない）
+        pad.RotationDeg = 0;    // 回転は新しいファイルでは 0 から
         // 動画ファイルは MOV、静止画ファイルは PIC カテゴリに自動設定
         // 動画は MOV（PIC にしてあったパッドなら PIC のまま。v2.3.15〜）、静止画は PIC、PIC のパッドに音声を入れたら BGM
         if (VideoImageExtensions.Contains(System.IO.Path.GetExtension(filePath)))
@@ -2755,6 +2914,8 @@ public partial class MainWindow : Window
         else if (pad.Category == AudioCategory.Picture)
             pad.Category = AudioCategory.BGM;
         pad.NormalizeCategory();
+        if (PadSettings.IsSlideShowPath(filePath))
+            pad.AfterPlayback = AfterPlaybackBehavior.Loop; // スライドショーは止めるまで繰り返すのが初期値（v2.9.5〜）
         pad.FixForCategory(); // 入れたファイルで使えない設定を補正（静止画のループなど）
         _missingPads[_playback.ActiveBank, padIndex] = false;
         string? resDir = System.IO.Path.GetDirectoryName(filePath);
@@ -2964,6 +3125,7 @@ public partial class MainWindow : Window
         _midi.MemTriggered     += (idx, slot) => _faders[idx].TriggerMemory(slot);
         _midi.FaderCCReceived  += OnFaderCC;
         _midi.TalkTriggered    += () => _faders[TalkFaderIndex].ToggleTalk();
+        _midi.StandbyTriggered += ToggleStandbyPic;
         _midi.FootSwitchChanged += OnFootSwitch;
         _midi.MessageMonitored  += ShowMidiMonitor;
         _midi.BankStepTriggered += delta =>
@@ -3572,7 +3734,7 @@ public partial class MainWindow : Window
             var imgPad = PadAt(_imageDisplayingKey);
             if (imgPad != null && !string.IsNullOrEmpty(imgPad.FilePath) && IsImageFile(imgPad.FilePath))
             {
-                _movieCtrl.PlayVideo(imgPad.FilePath, imgPad.StartPositionSec, imgPad.EndPositionSec, PlaybackController.VideoAfterOf(imgPad));
+                _movieCtrl.PlayVideo(imgPad.FilePath, imgPad.StartPositionSec, imgPad.EndPositionSec, PlaybackController.VideoAfterOf(imgPad), rotationDeg: imgPad.RotationDeg);
                 return;
             }
         }
@@ -3589,10 +3751,13 @@ public partial class MainWindow : Window
                 // 2 秒前から再生して確実にフレームをデコードさせる。
                 if (endSec > 0 && frozenSec >= endSec - 0.5)
                     frozenSec = Math.Max(0, endSec - 2.0);
+                // 開始位置＝終了位置の動画（静止画）は、止める位置のフレームをそのまま出す（v3.0.12〜。
+                // それまでは 2 秒前から再生していたため、DISPLAY を出し直すと静止画の前の 2 秒が流れていた）
+                if (frozenPad.IsStillFrame) frozenSec = frozenPad.StartPositionSec;
                 Logger.Log($"[Main] ResumeMovieIfPlaying: frozen pad={_freezeLastFrameKey} frozenSec={frozenSec:F1} endSec={endSec:F1} rawDisplayed={_freezeLastFrameDisplayedSec}");
                 ++_movieLoopSession;
                 _currentVideoIsPic = frozenPad.Category == AudioCategory.Picture;
-                _movieCtrl.PlayVideo(frozenPad.FilePath, frozenSec, endSec, AfterPlaybackBehavior.FreezeLastFrame);
+                _movieCtrl.PlayVideo(frozenPad.FilePath, frozenSec, endSec, AfterPlaybackBehavior.FreezeLastFrame, rotationDeg: frozenPad.RotationDeg);
             }
             return;
         }
@@ -3618,9 +3783,58 @@ public partial class MainWindow : Window
                 _movieSecPaused = true;
                 _pendingPauseAfterVideoShown = true;
             }
-            _movieCtrl.PlayVideo(pad.FilePath, startSec, pad.EndPositionSec, PlaybackController.VideoAfterOf(pad));
+            _movieCtrl.PlayVideo(pad.FilePath, startSec, pad.EndPositionSec, PlaybackController.VideoAfterOf(pad), rotationDeg: pad.RotationDeg);
             break;
         }
+    }
+
+    // ─── STANDBY PIC（スタンバイ画像の ON/OFF、v2.9.3〜） ───────────────────────
+    private System.Windows.Controls.Border? _standbyBd;
+
+    private void StandbyButton_Click(object sender, RoutedEventArgs e) => ToggleStandbyPic();
+
+    /// <summary>
+    /// 右クリックで、全体設定にかかわらずカット／フェードを選んで切り替える（v3.0.1〜）。
+    /// ON のときは カットアウト / フェードアウト、OFF のときは カットイン / フェードイン。LOCK 中も使える
+    /// </summary>
+    private void StandbyButton_RightClick(object sender, MouseButtonEventArgs e)
+    {
+        e.Handled = true;
+        bool on = _movieCtrl.StandbyEnabled;
+        var cm = new ContextMenu { PlacementTarget = StandbyButton };
+        var cut  = new MenuItem { Header = L.S(on ? "Str_CM_CutOut"  : "Str_CM_CutIn") };
+        var fade = new MenuItem { Header = L.S(on ? "Str_CM_FadeOut" : "Str_CM_FadeIn") };
+        cut.Click  += (_, _) => SetStandbyPic(!on, fade: false);
+        fade.Click += (_, _) => SetStandbyPic(!on, fade: true);
+        cm.Items.Add(cut);
+        cm.Items.Add(fade);
+        ikePon.UI.MenuCancel.Add(cm);
+        cm.IsOpen = true;
+    }
+
+    private void SetStandbyPic(bool on, bool fade)
+    {
+        _movieCtrl.SetStandby(on, fade);
+        Logger.Log($"[Main] STANDBY PIC -> {(on ? "ON" : "OFF")} ({(fade ? "fade" : "cut")})");
+    }
+
+    /// <summary>STANDBY PIC の ON/OFF（ボタン・[0] キー・MIDI）。OFF でスタンバイ画像を消して真っ黒に</summary>
+    private void ToggleStandbyPic()
+    {
+        _movieCtrl.ToggleStandby();
+        Logger.Log($"[Main] STANDBY PIC -> {(_movieCtrl.StandbyEnabled ? "ON" : "OFF")}");
+    }
+
+    // 色は TALK と同じ: 紺地、ON は黄枠（太）、OFF は青枠。OFF のあいだは右に「スタンバイ画像消去中」
+    private void UpdateStandbyButton(bool isOn)
+    {
+        _standbyBd ??= StandbyButton.Template.FindName("StandbyBd", StandbyButton) as System.Windows.Controls.Border;
+        if (_standbyBd != null)
+        {
+            _standbyBd.BorderBrush     = isOn ? new SolidColorBrush(Color.FromRgb(0xFF, 0xD7, 0x00)) : new SolidColorBrush(Color.FromRgb(0x2A, 0x4A, 0x7A));
+            _standbyBd.BorderThickness = new Thickness(isOn ? 2.5 : 2);
+        }
+        StandbyOffBadge.Visibility = isOn ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void UpdateFullButton(bool isOn)
@@ -4308,7 +4522,7 @@ public partial class MainWindow : Window
         if (_isLocked) { e.Handled = true; return; }
         var cm = new ContextMenu();
 
-        var detail = new MenuItem { Header = L.S("Str_CM_Detail") };
+        var detail = new MenuItem { Header = L.S("Str_CM_Detail"), InputGestureText = "Ctrl+D" };
         detail.Click += (_, _) => OpenBankDetail(bankIdx);
         cm.Items.Add(detail);
 
@@ -4375,6 +4589,7 @@ public partial class MainWindow : Window
             pad.PadBackgroundColor = null;
             pad.StartPositionSec   = 0f;
             pad.EndPositionSec     = -1f;
+            pad.RotationDeg        = 0;
             pad.AfterPlayback      = AfterPlaybackBehavior.Stop;
             pad.TapBehavior        = TapBehavior.Stop;
             pad.LoopStartSec       = -1f;
@@ -4500,11 +4715,19 @@ public partial class MainWindow : Window
     private void Menu_Settings(object sender, RoutedEventArgs e)
     {
         int    prevPreload = _settings.PreloadThresholdSeconds;
+        string prevSlideShow = System.Text.Json.JsonSerializer.Serialize(_settings.SlideShow);
 
         var dlg = new ikePon.UI.Dialogs.SettingsDialog(_settings) { Owner = this };
         if (dlg.ShowDialog() == true)
         {
             _engine.PaSeparate = _settings.PaSeparateMode;
+            // スライドショーの設定が変わったら、取っておいたスライドショーを新しい設定で作り直す
+            if (System.Text.Json.JsonSerializer.Serialize(_settings.SlideShow) != prevSlideShow)
+            {
+                _movieCtrl.ResetSlideShows();
+                _slideShowCounts.Clear();    // サブフォルダを含めるかで枚数が変わる
+                _slideShowCounting.Clear();  // 数えている途中の結果は捨てる
+            }
             _movieCtrl.ReloadStandbyImage();
             ApplyMidiSettings();
             _midi.SetDevice(_settings.SelectedMidiDeviceName);
@@ -4733,6 +4956,5 @@ public partial class MainWindow : Window
         _settings.WindowWidth  = Width;
         _settings.WindowHeight = Height;
         _settings.Save();
-        _gainDb.Save();
     }
 }

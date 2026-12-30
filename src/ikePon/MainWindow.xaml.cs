@@ -1947,7 +1947,8 @@ public partial class MainWindow : Window
     // ------------------------------------------------------------------
     /// <param name="key">パッドの通し番号（bank * 16 + pad）。表示中以外のバンクのパッドも指定できる</param>
     /// <param name="fromLoop">「次の同じカテゴリを再生」が次のパッドを出すとき true（その状態は呼び出し元が管理する）</param>
-    private void TriggerPadWithMovie(int key, bool fadeOut = false, bool stopImmediate = false, bool fromLoop = false)
+    private void TriggerPadWithMovie(int key, bool fadeOut = false, bool stopImmediate = false, bool fromLoop = false,
+                                     float? startAt = null)
     {
         Logger.Log($"[MW] TriggerPad key={key} fadeOut={fadeOut} stopImmediate={stopImmediate} fromLoop={fromLoop}");
         var pad = PadAt(key);
@@ -2031,9 +2032,9 @@ public partial class MainWindow : Window
 
         // パッドの現在時間表示値を再生開始位置として使用（詳細設定の StartPositionSec とは独立）。
         // 「次を再生」で出すパッド・表示中以外のバンクのパッドは詳細設定の再生開始位置
-        float startSecOverride = !fromLoop && IsViewKey(key)
+        float startSecOverride = startAt ?? (!fromLoop && IsViewKey(key)
             ? _padButtons[PlaybackController.PadOfKey(key)].CurrentStartSec
-            : pad?.StartPositionSec ?? 0f;
+            : pad?.StartPositionSec ?? 0f); // startAt: 詳細設定の試聴で始める秒（v3.0.13〜）
 
         // FreezeLastFrame フリーズ中の同パッドタップ → 再トリガーせず TapBehavior に従って停止
         if (_freezeLastFrameKey == key && !fadeOut && !stopImmediate)
@@ -2703,23 +2704,12 @@ public partial class MainWindow : Window
         else if (IsVideoPad(pad)) _movieCtrl.SetVideoRotation(pad.FilePath, pad.RotationDeg); // 出している動画かは DISPLAY 側でファイルを見て決める
     }
 
-    private void OpenPadDetail(int padIndex)
+    /// <summary>パッド詳細設定の値をパッドに入れる。keepFile なら（試聴）ファイルは変えない</summary>
+    private static void ApplyPadDialogResult(PadSettings pad, PadDetailDialog dlg, bool keepFile)
     {
-        var pad = _playback.GetPadSettings(padIndex);
-        if (pad == null) return;
-
-        float totalSec = _playback.GetPadTotalTime(padIndex);
-        var dlg = new PadDetailDialog(pad, totalSec, _settings.FadeInDuration, Math.Max(_settings.LongFadeDuration, 0.01f)) { Owner = this };
-        bool confirmed = dlg.ShowDialog() == true;
-        Keyboard.ClearFocus(); // ダイアログを閉じた後にパッドへのフォーカス移動を防ぐ
-        if (!confirmed) return;
-        PushUndo();
-
-        bool fileChanged = dlg.ResultFilePath != pad.FilePath;
-
         pad.SwitchCategory(dlg.ResultCategory); // 切り替え前カテゴリの再生設定を記憶（値は直後にダイアログの選択で上書き）
         pad.CustomLabel          = dlg.ResultLabel;
-        pad.FilePath             = dlg.ResultFilePath;
+        if (!keepFile) pad.FilePath = dlg.ResultFilePath;
         pad.PadGain              = dlg.ResultPadGain;
         pad.StartPositionSec     = dlg.ResultStartSec;
         pad.EndPositionSec       = dlg.ResultEndSec;
@@ -2729,9 +2719,72 @@ public partial class MainWindow : Window
         pad.LoopStartSec         = dlg.ResultLoopStartSec;
         pad.FadeIn               = dlg.ResultFadeIn;
         pad.FadeOut              = dlg.ResultFadeOut;
-        bool rotChanged          = pad.RotationDeg != dlg.ResultRotationDeg;
         pad.RotationDeg          = dlg.ResultRotationDeg;
         pad.NormalizeCategory();
+    }
+
+    /// <summary>パッドの設定（カテゴリ・音量・終わり方）を音声ソースに反映する（試聴で仮に入れたとき・戻したとき）</summary>
+    private void ApplyPadSettingsToEngine(int padIndex, PadSettings pad)
+    {
+        _engine.SetPadCategory(_playback.ActiveBank, padIndex, pad.Category);
+        _playback.UpdatePadGain(padIndex, pad.PadGain);
+        ApplyAfterPlaybackToSource(padIndex, pad);
+    }
+
+    /// <summary>試聴を止める（鳴っている・出している・最終フレームで止めているなら止める）</summary>
+    private void StopPreview(int key)
+    {
+        if (_freezeLastFrameKey == key)
+        {
+            _freezeLastFrameKey = -1;
+            _movieSecPaused = false;
+            _movieSecTick = -1;
+            CancelVideoLoop();
+            _currentMovieKey = -1;
+            _pendingAudioKey = -1;
+            _movieCtrl.StopVideo();
+        }
+        if (StateAt(key) != PadPlayState.Idle || _pendingAudioKey == key || _imageDisplayingKey == key)
+            TriggerPadWithMovie(key, stopImmediate: true);
+    }
+
+    private void OpenPadDetail(int padIndex)
+    {
+        var pad = _playback.GetPadSettings(padIndex);
+        if (pad == null) return;
+
+        float totalSec = _playback.GetPadTotalTime(padIndex);
+        var dlg = new PadDetailDialog(pad, totalSec, _settings.FadeInDuration, Math.Max(_settings.LongFadeDuration, 0.01f)) { Owner = this };
+        // 試聴（v3.0.13〜）: 入力中の値をパッドに仮に入れて鳴らす。閉じたら止めて元の値に戻す（OK ならこのあと改めて入れる）
+        int key = ViewKey(padIndex);
+        var original = pad.Clone();
+        bool previewed = false;
+        dlg.PreviewRequested += fromSec =>
+        {
+            StopPreview(key);
+            pad.CopyFrom(original);
+            ApplyPadDialogResult(pad, dlg, keepFile: true);
+            ApplyPadSettingsToEngine(padIndex, pad);
+            previewed = true;
+            Logger.Log($"[MW] Preview pad={padIndex + 1} from {fromSec:F2}s");
+            TriggerPadWithMovie(key, startAt: fromSec);
+        };
+        dlg.PreviewStopRequested += () => StopPreview(key);
+        bool confirmed = dlg.ShowDialog() == true;
+        Keyboard.ClearFocus(); // ダイアログを閉じた後にパッドへのフォーカス移動を防ぐ
+        if (previewed)
+        {
+            StopPreview(key);
+            pad.CopyFrom(original);
+            ApplyPadSettingsToEngine(padIndex, pad);
+        }
+        if (!confirmed) return;
+        PushUndo();
+
+        bool fileChanged = dlg.ResultFilePath != pad.FilePath;
+
+        bool rotChanged = pad.RotationDeg != dlg.ResultRotationDeg;
+        ApplyPadDialogResult(pad, dlg, keepFile: false);
         if (rotChanged && !fileChanged) ApplyRotationNow(ViewKey(padIndex), pad);
 
         _engine.SetPadCategory(_playback.ActiveBank, padIndex, pad.Category);

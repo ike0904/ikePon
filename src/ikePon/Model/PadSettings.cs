@@ -153,6 +153,25 @@ public class PadSettings
     /// <summary>0 / 90 / 180 / 270 にそろえる</summary>
     public static int NormalizeRotation(int deg) => ((int)Math.Round(deg / 90.0) * 90 % 360 + 360) % 360;
 
+    /// <summary>ほかの設定の中身をそのまま写す（詳細設定の試聴で仮に入れた値を戻す、v3.0.13〜）</summary>
+    public void CopyFrom(PadSettings o)
+    {
+        FilePath = o.FilePath;
+        Category = o.Category;
+        PadGain = o.PadGain;
+        CustomLabel = o.CustomLabel;
+        StartPositionSec = o.StartPositionSec;
+        EndPositionSec = o.EndPositionSec;
+        AfterPlayback = o.AfterPlayback;
+        PadBackgroundColor = o.PadBackgroundColor;
+        TapBehavior = o.TapBehavior;
+        LoopStartSec = o.LoopStartSec;
+        FadeIn = o.FadeIn;
+        FadeOut = o.FadeOut;
+        RotationDeg = o.RotationDeg;
+        _categoryMemory = o._categoryMemory == null ? null : new(o._categoryMemory);
+    }
+
     public PadSettings Clone() => new()
     {
         FilePath = FilePath,
