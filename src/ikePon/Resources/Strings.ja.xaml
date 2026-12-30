@@ -145,6 +145,7 @@
     <sys:String x:Key="Str_Hint_Volume">音量：{0}%</sys:String>
     <sys:String x:Key="Str_Hint_SlideShowPos">スライドショー：{0} / {1} 枚目（数字を変えるとそこから再生）</sys:String>
     <sys:String x:Key="Str_Hint_SlideShowCount">スライドショー：{0} 枚（表示中に数字を変えるとそこから再生）</sys:String>
+    <sys:String x:Key="Str_Hint_SlideLabel">スライドショーのパッド（音は出ない）</sys:String>
     <sys:String x:Key="Str_Hint_StartPos">再生開始位置：{0}</sys:String>
     <sys:String x:Key="Str_Hint_PlayPos">再生位置：{0}</sys:String>
     <sys:String x:Key="Str_Hint_Seek">再生位置（クリック・ドラッグで移動）</sys:String>

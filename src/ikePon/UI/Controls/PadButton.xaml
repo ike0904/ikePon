@@ -73,7 +73,7 @@
                         </StackPanel>
 
                         <!-- 音量表示（中央、クリック/ドラッグ/ホイールで変更可） -->
-                        <TextBox x:Name="VolumeLabel"
+                        <TextBox x:Name="VolumeLabel" InputMethod.IsInputMethodEnabled="False"
                                  Grid.Column="1"
                                  HorizontalAlignment="Center"
                                  VerticalAlignment="Center"
@@ -236,7 +236,7 @@
                         Margin="4,0,0,4"
                         Cursor="Arrow"
                         Visibility="Collapsed">
-                <TextBox x:Name="CurrentTimeBox"
+                <TextBox x:Name="CurrentTimeBox" InputMethod.IsInputMethodEnabled="False"
                          Width="40"
                          FontSize="12" FontWeight="Bold" FontFamily="Consolas"
                          Foreground="White" Background="Transparent"

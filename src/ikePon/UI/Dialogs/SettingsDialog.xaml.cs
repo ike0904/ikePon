@@ -188,7 +188,8 @@ public partial class SettingsDialog : Window
         if (sender is TextBox tb)
         {
             CommitBox(tb);
-            tb.MoveFocus(new TraversalRequest(FocusNavigationDirection.Next));
+            // 入力欄の Enter は値を確定して OK ボタンへ（もう一度 Enter で OK、Esc でキャンセル。v2.9.6〜）
+            BtnOk.Focus();
         }
         e.Handled = true;
     }
@@ -232,7 +233,12 @@ public partial class SettingsDialog : Window
 
     private void NumericBox_MouseUp(object sender, MouseButtonEventArgs e)
     {
-        if (_isDragging) e.Handled = true;
+        if (_isDragging)
+        {
+            // MouseUp を止めると入力欄がマウスをつかんだままになり、次のクリック（OK など）が 1 回空振りするので離す（v2.9.6〜）
+            Mouse.Capture(null);
+            e.Handled = true;
+        }
         _dragBox    = null;
         _isDragging = false;
     }

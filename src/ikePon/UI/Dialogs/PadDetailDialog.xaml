@@ -4,6 +4,7 @@
         Title="{StaticResource Str_Dlg_Pad_Title}" Width="440" SizeToContent="Height"
         WindowStyle="ToolWindow" ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner"
+        UseLayoutRounding="True"
         Background="#212121" Foreground="White"
         PreviewMouseDown="Window_PreviewMouseDown"
         MouseDown="Window_MouseDown">
@@ -13,7 +14,10 @@
             <Setter Property="Foreground" Value="White"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
+        <!-- 文字入力欄・プルダウンの高さは設定画面すべてで 24（v2.9.6〜） -->
         <Style TargetType="TextBox">
+            <Setter Property="Height" Value="24"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
             <Setter Property="Background" Value="#2E2E2E"/>
             <Setter Property="Foreground" Value="#EEEEEE"/>
             <Setter Property="BorderBrush" Value="#555"/>
@@ -42,6 +46,7 @@
         </Style>
         <!-- ComboBoxのカスタムテンプレート（背景色をダーク化） -->
         <Style TargetType="ComboBox">
+            <Setter Property="Height" Value="24"/>
             <Setter Property="Background" Value="#2E2E2E"/>
             <Setter Property="Foreground" Value="#EEEEEE"/>
             <Setter Property="BorderBrush" Value="#555"/>
@@ -134,13 +139,10 @@
                      Padding="4,2"/>
             <Button x:Name="BtnClearFilePath"
                     Grid.Column="1"
+                    Style="{StaticResource BadgeButton}"
                     Content="×"
-                    Width="28" Height="22"
                     Margin="4,0,0,0"
-                    FontSize="12"
-                    Click="BtnClearFilePath_Click"
-                    Background="#3C3C3C" BorderBrush="#555" Foreground="#CCC"
-                    Padding="0"/>
+                    Click="BtnClearFilePath_Click"/>
         </Grid>
         <TextBlock Text="{StaticResource Str_Dlg_Pad_FileHint}"
                    FontSize="10" Foreground="#AAAAAA" Margin="0,2,0,10" TextWrapping="Wrap"/>
@@ -202,7 +204,7 @@
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
             <TextBlock Text="{StaticResource Str_Dlg_Pad_Volume}" Grid.Column="0"/>
-            <TextBox x:Name="TbPadGain" Grid.Column="1"
+            <TextBox InputMethod.IsInputMethodEnabled="False" x:Name="TbPadGain" Grid.Column="1"
                      KeyDown="NumericBox_KeyDown"
                      LostFocus="GainBox_LostFocus"
                      PreviewMouseDown="NumericBox_MouseDown"
@@ -222,7 +224,7 @@
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
             <TextBlock Text="{StaticResource Str_Dlg_Pad_StartPos}" Grid.Column="0"/>
-            <TextBox x:Name="TbStartPos" Grid.Column="1"
+            <TextBox InputMethod.IsInputMethodEnabled="False" x:Name="TbStartPos" Grid.Column="1"
                      KeyDown="NumericBox_KeyDown"
                      LostFocus="PosBox_LostFocus"
                      PreviewMouseDown="NumericBox_MouseDown"
@@ -240,7 +242,7 @@
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
             <TextBlock Text="{StaticResource Str_Dlg_Pad_EndPos}" Grid.Column="0"/>
-            <TextBox x:Name="TbEndPos" Grid.Column="1"
+            <TextBox InputMethod.IsInputMethodEnabled="False" x:Name="TbEndPos" Grid.Column="1"
                      KeyDown="NumericBox_KeyDown"
                      LostFocus="PosBox_LostFocus"
                      PreviewMouseDown="NumericBox_MouseDown"
@@ -258,7 +260,7 @@
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
             <TextBlock x:Name="LblLoopStart" Text="{StaticResource Str_Dlg_Pad_LoopStart}" Grid.Column="0"/>
-            <TextBox x:Name="TbLoopStart" Grid.Column="1"
+            <TextBox InputMethod.IsInputMethodEnabled="False" x:Name="TbLoopStart" Grid.Column="1"
                      KeyDown="NumericBox_KeyDown"
                      LostFocus="PosBox_LostFocus"
                      PreviewMouseDown="NumericBox_MouseDown"
@@ -324,11 +326,11 @@
         <!-- OK / キャンセル -->
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
             <Button x:Name="BtnOk" Content="{StaticResource Str_Btn_OK}" Width="80" Margin="0,0,8,0"
-                    Click="BtnOk_Click"
+                    Click="BtnOk_Click" IsDefault="True"
                     Background="#1C446E" BorderBrush="#3A9FFF" Foreground="White"
                     Padding="0,4" Cursor="Hand"/>
             <Button x:Name="BtnCancel" Content="{StaticResource Str_Btn_Cancel}" Width="80"
-                    Click="BtnCancel_Click"
+                    Click="BtnCancel_Click" IsCancel="True"
                     Background="#3C3C3C" BorderBrush="#555" Foreground="#CCC"
                     Padding="0,4" Cursor="Hand"/>
         </StackPanel>

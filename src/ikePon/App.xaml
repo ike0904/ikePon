@@ -17,6 +17,39 @@
                 <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
             </Style>
 
+            <!-- キーパッドの ＜ ＞ バッジと同じ見た目の小ボタン（設定画面の × など、v2.9.6〜）。
+                 #444 の塗り・角丸 2（枠も #444 にして入力欄と同じ高さに見せる）、マウスオーバーでうっすら白い枠。大きさは入力欄の高さ（24）に合わせた正方形 -->
+            <Style x:Key="BadgeButton" TargetType="Button">
+                <Setter Property="OverridesDefaultStyle" Value="True"/>
+                <Setter Property="Width" Value="24"/>
+                <Setter Property="Height" Value="24"/>
+                <Setter Property="FontSize" Value="13"/>
+                <Setter Property="FontWeight" Value="SemiBold"/>
+                <Setter Property="Foreground" Value="#AAAAAA"/>
+                <Setter Property="Cursor" Value="Hand"/>
+                <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="Bd" Background="#444" BorderBrush="#444" BorderThickness="1" CornerRadius="2">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-1,0,0"/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Bd" Property="BorderBrush" Value="#80FFFFFF"/>
+                                </Trigger>
+                                <Trigger Property="IsPressed" Value="True">
+                                    <Setter TargetName="Bd" Property="Background" Value="#555"/>
+                                </Trigger>
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter Property="Opacity" Value="0.4"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
             <!-- テーマ描画によるフォーカス枠を除去するTextBox用スタイル -->
             <Style x:Key="NoBorderTextBox" TargetType="TextBox">
                 <Setter Property="FocusVisualStyle" Value="{x:Null}"/>

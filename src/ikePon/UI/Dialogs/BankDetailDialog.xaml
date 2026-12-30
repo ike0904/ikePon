@@ -4,6 +4,7 @@
         Title="{StaticResource Str_Dlg_Bank_Title}" Width="400" SizeToContent="Height"
         WindowStyle="ToolWindow" ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner"
+        UseLayoutRounding="True"
         Background="#212121" Foreground="White"
         MouseDown="Window_MouseDown">
 
@@ -12,7 +13,10 @@
             <Setter Property="Foreground" Value="White"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
+        <!-- 文字入力欄・プルダウンの高さは設定画面すべてで 24（v2.9.6〜） -->
         <Style TargetType="TextBox">
+            <Setter Property="Height" Value="24"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
             <Setter Property="Background" Value="#2E2E2E"/>
             <Setter Property="Foreground" Value="#EEEEEE"/>
             <Setter Property="BorderBrush" Value="#555"/>
@@ -48,11 +52,11 @@
         <!-- OK / キャンセル -->
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
             <Button x:Name="BtnOk" Content="{StaticResource Str_Btn_OK}" Width="80" Margin="0,0,8,0"
-                    Click="BtnOk_Click"
+                    Click="BtnOk_Click" IsDefault="True"
                     Background="#1C446E" BorderBrush="#3A9FFF" Foreground="White"
                     Padding="0,4" Cursor="Hand"/>
             <Button x:Name="BtnCancel" Content="{StaticResource Str_Btn_Cancel}" Width="80"
-                    Click="BtnCancel_Click"
+                    Click="BtnCancel_Click" IsCancel="True"
                     Background="#3C3C3C" BorderBrush="#555" Foreground="#CCC"
                     Padding="0,4" Cursor="Hand"/>
         </StackPanel>

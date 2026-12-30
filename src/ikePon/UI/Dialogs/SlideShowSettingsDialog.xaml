@@ -4,6 +4,7 @@
         Title="{StaticResource Str_SlideShow_Title}" Width="540" SizeToContent="Height"
         WindowStyle="ToolWindow" ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner"
+        UseLayoutRounding="True"
         Background="#1E1E1E" Foreground="#CCCCCC"
         MouseDown="Window_MouseDown">
 
@@ -12,7 +13,10 @@
             <Setter Property="Foreground" Value="#CCCCCC"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
+        <!-- 文字入力欄・プルダウンの高さは設定画面すべてで 24（v2.9.6〜） -->
         <Style TargetType="TextBox">
+            <Setter Property="Height" Value="24"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
             <Setter Property="Background" Value="#2E2E2E"/>
             <Setter Property="Foreground" Value="#EEEEEE"/>
             <Setter Property="BorderBrush" Value="#555"/>
@@ -54,7 +58,7 @@
 
             <TextBlock Grid.Row="0" Text="{StaticResource Str_SlideShow_Seconds}"/>
             <StackPanel Grid.Row="0" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" VerticalAlignment="Center">
-                <TextBox x:Name="TbSeconds"
+                <TextBox InputMethod.IsInputMethodEnabled="False" x:Name="TbSeconds"
                          KeyDown="NumericBox_KeyDown" LostFocus="NumericBox_LostFocus"
                          PreviewMouseDown="NumericBox_MouseDown" PreviewMouseMove="NumericBox_MouseMove"
                          PreviewMouseUp="NumericBox_MouseUp" MouseWheel="NumericBox_MouseWheel"/>
@@ -62,7 +66,7 @@
             </StackPanel>
 
             <TextBlock Grid.Row="1" Text="{StaticResource Str_SlideShow_Motion}"/>
-            <TextBox x:Name="TbMotion" Grid.Row="1" Grid.Column="1" VerticalAlignment="Center"
+            <TextBox InputMethod.IsInputMethodEnabled="False" x:Name="TbMotion" Grid.Row="1" Grid.Column="1" VerticalAlignment="Center"
                      KeyDown="NumericBox_KeyDown" LostFocus="NumericBox_LostFocus"
                      PreviewMouseDown="NumericBox_MouseDown" PreviewMouseMove="NumericBox_MouseMove"
                      PreviewMouseUp="NumericBox_MouseUp" MouseWheel="NumericBox_MouseWheel"/>
@@ -107,11 +111,11 @@
         <Separator Background="#383838" Margin="0,12"/>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
             <Button x:Name="BtnOk" Content="{StaticResource Str_Btn_OK}" Width="80" Margin="0,0,8,0"
-                    Click="BtnOk_Click"
+                    Click="BtnOk_Click" IsDefault="True"
                     Background="#1C446E" BorderBrush="#3A9FFF" Foreground="White"
                     Padding="0,4" Cursor="Hand"/>
             <Button x:Name="BtnCancel" Content="{StaticResource Str_Btn_Cancel}" Width="80"
-                    Click="BtnCancel_Click"
+                    Click="BtnCancel_Click" IsCancel="True"
                     Background="#3C3C3C" BorderBrush="#555" Foreground="#CCC"
                     Padding="0,4" Cursor="Hand"/>
         </StackPanel>
