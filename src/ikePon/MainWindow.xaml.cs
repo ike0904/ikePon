@@ -1064,8 +1064,10 @@ public partial class MainWindow : Window
         if (movieKey >= 0 && _movieSecTick >= 0)
         {
             var mpad = PadAt(movieKey);
-            // FreezeLastFrame 遷移検出: 動画パッドが再生中→Idle に変化したとき
-            if (StateAt(movieKey) == PadPlayState.Idle && IsVideoPad(mpad))
+            // FreezeLastFrame 遷移検出: 動画パッドが再生中→Idle に変化したとき。
+            // 音声が最初の映像を待っている間（_pendingAudioKey）も Idle なので、終わったと見なさない（v3.0.6〜。
+            // 2 回目以降の再生で前の時計が残っていると、ここで再生中の動画の記録が消え、映像のシーク・回転が効かなくなっていた）
+            if (StateAt(movieKey) == PadPlayState.Idle && IsVideoPad(mpad) && movieKey != _pendingAudioKey)
             {
                 if (mpad!.AfterPlayback == AfterPlaybackBehavior.FreezeLastFrame)
                 {
@@ -2045,6 +2047,7 @@ public partial class MainWindow : Window
             _pendingAudioEndFadeSec   = _playback.EndFadeSecOf(pad);
             _freezeLastFrameKey  = -1;
             CancelVideoLoop(); _currentMovieKey = key;
+            _movieSecTick = -1; // 前の再生の時計を止める（最初の映像が出たら StartMovieWallClock で始める、v3.0.6〜）
             _currentVideoIsPic = pad.Category == AudioCategory.Picture;
             if (_movieCtrl.DisplayActive)
             {
@@ -2582,6 +2585,7 @@ public partial class MainWindow : Window
     {
         var src = SrcAt(key);
         src.SeekToFraction(fraction);
+        Logger.Log($"[Main] Seek key={key} fraction={fraction:F3} video={(IsVideoPad(PadAt(key)) && key == _currentMovieKey)} (currentMovieKey={_currentMovieKey})");
         if (IsVideoPad(PadAt(key)) && key == _currentMovieKey)
         {
             _movieCtrl.SeekVideo(fraction);

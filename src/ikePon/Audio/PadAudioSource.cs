@@ -24,8 +24,6 @@ public sealed class PadAudioSource : ISampleProvider, IDisposable
     private int _loadGen; // 読み込み直し・解放で裏の読み込みを止めるための世代
     private int _readPos;
 
-    // 裏の読み込みは全パッドで 1 本ずつ（同時に読んで重くならないように）
-    private static readonly SemaphoreSlim BackgroundDecodeGate = new(1, 1);
 
     // State
     private volatile int _stateInt; // PadPlayState
@@ -144,46 +142,120 @@ public sealed class PadAudioSource : ISampleProvider, IDisposable
         }
         if (job.Done) { reader.Dispose(); return true; }
 
-        // 残りは裏で読む（全パッドで 1 本ずつ）
-        Task.Run(async () =>
+        // 残りは裏で読む（専用スレッドが、待っているパッドを交代で少しずつ読む。再生中で残りが少ないパッドを先に、v3.0.6〜）
+        BackgroundDecoder.Enqueue(new BackgroundDecoder.Item(this, job, reader, gen, filePath));
+        return true;
+    }
+
+    /// <summary>裏で読み進めた分を、再生できるようにする（読み終えたら後処理）。読み込み直し・解放されていたら false</summary>
+    private bool CommitDecoded(DecodeJob job, int gen, bool failed = false)
+    {
+        lock (_lock)
         {
-            await BackgroundDecodeGate.WaitAsync();
-            try
+            if (Volatile.Read(ref _loadGen) != gen) return false;
+            if (!ReferenceEquals(_preloaded, job.Buffer))
             {
-                bool Cancelled() => Volatile.Read(ref _loadGen) != gen;
-                while (!job.Done && !Cancelled())
+                // 見積もりより長かった（配列を広げた）
+                _preloaded    = job.Buffer;
+                _preloadTotal = job.Buffer.Length;
+            }
+            if (job.Done || failed) FinishLocked(job, failed);
+            else _decoded = job.Total;
+            return true;
+        }
+    }
+
+    /// <summary>再生中（一時停止中を含む）で、読み終えた残りが headroomSamples より少ないか（裏の読み込みで先に読む）</summary>
+    private bool NeedsDecodeSoon(int headroomSamples)
+    {
+        var st = (PadPlayState)_stateInt;
+        if (st == PadPlayState.Idle) return false;
+        return _decoded - _readPos < headroomSamples;
+    }
+
+    /// <summary>
+    /// 裏の読み込み（v3.0.6〜）。専用のスレッド 1 本で、待っているパッドを 5 秒ずつ交代で読む（短い曲はすぐ読み終わり、
+    /// 長い動画が他を待たせない）。再生中で読み終えた残りが 30 秒を切ったパッドは先に読む（再生が読み込みに追いつかないように）。
+    /// v3.0.4〜v3.0.5 は 1 ファイルずつ最後まで読んでいたため、長い動画の後ろの短い曲が先頭しか読めず、シーク先が無音になっていた
+    /// </summary>
+    private static class BackgroundDecoder
+    {
+        public sealed record Item(PadAudioSource Src, DecodeJob Job, AudioFileReader Reader, int Gen, string Path);
+
+        private static readonly List<Item> Queue = new();
+        private static readonly AutoResetEvent Signal = new(false);
+        private static Thread? _worker;
+        private static int _next;
+
+        public static void Enqueue(Item item)
+        {
+            lock (Queue)
+            {
+                Queue.Add(item);
+                if (_worker == null)
                 {
-                    // 1 秒ずつ読み、読んだところまで再生できるようにする
-                    int before = job.Buffer.Length;
-                    job.DecodeUntil(job.Total + (long)sr * ch, Cancelled);
-                    lock (_lock)
+                    _worker = new Thread(Run) { IsBackground = true, Name = "ikePon background decode", Priority = ThreadPriority.BelowNormal };
+                    _worker.Start();
+                }
+            }
+            Signal.Set();
+        }
+
+        private static void Run()
+        {
+            while (true)
+            {
+                Item? item = null;
+                lock (Queue)
+                {
+                    // 読み込み直し・解放されたものは捨てる
+                    for (int k = Queue.Count - 1; k >= 0; k--)
                     {
-                        if (Cancelled()) break;
-                        if (!ReferenceEquals(_preloaded, job.Buffer))
+                        var q = Queue[k];
+                        if (Volatile.Read(ref q.Src._loadGen) != q.Gen) { Queue.RemoveAt(k); q.Reader.Dispose(); }
+                    }
+                    if (Queue.Count > 0)
+                    {
+                        // 再生中で残りが少ないものを先に。なければ交代で
+                        item = Queue.FirstOrDefault(q => q.Src.NeedsDecodeSoon(30 * q.Src._format.SampleRate * q.Src._format.Channels));
+                        if (item == null)
                         {
-                            // 見積もりより長かった（配列を広げた）
-                            _preloaded    = job.Buffer;
-                            _preloadTotal = job.Buffer.Length;
+                            _next %= Queue.Count;
+                            item = Queue[_next++];
                         }
-                        if (job.Done) FinishLocked(job);
-                        else _decoded = job.Total;
                     }
                 }
-                if (job.Done && !Cancelled())
-                    ikePon.Logger.Log($"[Load] background done: {System.IO.Path.GetFileName(filePath)} {FileTotalSec:F1}s");
+                if (item == null) { Signal.WaitOne(); continue; }
+
+                var src = item.Src;
+                int perSec = src._format.SampleRate * src._format.Channels;
+                bool Cancelled() => Volatile.Read(ref src._loadGen) != item.Gen;
+                bool finished = false;
+                try
+                {
+                    // 5 秒ぶん、1 秒ずつ読んでは再生できるようにする
+                    for (int step = 0; step < 5 && !item.Job.Done && !Cancelled(); step++)
+                    {
+                        item.Job.DecodeUntil(item.Job.Total + (long)perSec, Cancelled);
+                        if (!src.CommitDecoded(item.Job, item.Gen)) break;
+                    }
+                    finished = item.Job.Done || Cancelled();
+                    if (item.Job.Done && !Cancelled())
+                        ikePon.Logger.Log($"[Load] background done: {System.IO.Path.GetFileName(item.Path)} {src.FileTotalSec:F1}s");
+                }
+                catch (Exception ex)
+                {
+                    ikePon.Logger.Log($"[Load] background decode failed: {item.Path} {ex.Message}");
+                    src.CommitDecoded(item.Job, item.Gen, failed: true);
+                    finished = true;
+                }
+                if (finished)
+                {
+                    lock (Queue) Queue.Remove(item);
+                    item.Reader.Dispose();
+                }
             }
-            catch (Exception ex)
-            {
-                ikePon.Logger.Log($"[Load] background decode failed: {filePath} {ex.Message}");
-                lock (_lock) { if (Volatile.Read(ref _loadGen) == gen) FinishLocked(job, failed: true); }
-            }
-            finally
-            {
-                reader.Dispose();
-                BackgroundDecodeGate.Release();
-            }
-        });
-        return true;
+        }
     }
 
     /// <summary>読み終えた（または途中で読めなくなった）ときの後処理（_lock の中で呼ぶ）</summary>
