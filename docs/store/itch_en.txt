@@ -1,6 +1,9 @@
 ■ Page URL
 https://ike0904.itch.io/ikepon
 
+■ Profile URL (my itch.io home page)
+https://ike0904.itch.io
+
 ■ Title
 ikePon - Cue Player for Events
 
