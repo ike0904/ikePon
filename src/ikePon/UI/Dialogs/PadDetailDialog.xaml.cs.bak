@@ -87,6 +87,8 @@ public partial class PadDetailDialog : Window
         UpdateStillFrameState();
         TbFilePath.TextChanged += (_, _) => UpdateStillFrameState();
         TbStartPos.TextChanged += (_, _) => MirrorStillFrameEnd();
+        UpdatePreviewState();
+        TbFilePath.TextChanged += (_, _) => UpdatePreviewState();
         _valuesLoaded = true;
 
         SetResetMenu(TbDisplayName, () =>
@@ -267,10 +269,16 @@ public partial class PadDetailDialog : Window
 
     private void BtnOk_Click(object sender, RoutedEventArgs e)
     {
+        if (ReadInputs()) DialogResult = true;
+    }
+
+    /// <summary>入力を確かめて Result* に入れる（OK と試聴で使う、v3.0.13〜）。入力に誤りがあれば知らせて false</summary>
+    private bool ReadInputs()
+    {
         var cat = SelectedCategory();
 
         if (!TryParseGainInt(TbPadGain.Text, out int padGainInt))
-        { ShowError(TbPadGain, L.S("Str_Dlg_Pad_GainError")); return; }
+        { ShowError(TbPadGain, L.S("Str_Dlg_Pad_GainError")); return false; }
 
         CommitPosBox(TbStartPos);
         CommitPosBox(TbEndPos);
@@ -296,12 +304,12 @@ public partial class PadDetailDialog : Window
             if (parsed) endSec = StillEndAtZero(startSec, endSec);
             if (!parsed
                 || (endSec <= startSec && !(CanUseStillFrame() && PadSettings.IsStillFramePos(startSec, endSec))))
-            { ShowError(TbEndPos, L.S("Str_Dlg_Pad_PosError")); return; }
+            { ShowError(TbEndPos, L.S("Str_Dlg_Pad_PosError")); return false; }
         }
 
         // 開始・終了位置を変えた結果、フェードアウトが開始位置・フェードインと重なる場合は確定させない
         if (EndFadeActive() && !FadeOutFitsNow(CkFadeIn.IsChecked == true))
-        { ShowError(TbEndPos, L.S("Str_Dlg_Pad_FadeOutOverlap")); return; }
+        { ShowError(TbEndPos, L.S("Str_Dlg_Pad_FadeOutOverlap")); return false; }
 
         float loopStartSec = -1f;
         bool isLoop = CbAfterPlayback.SelectedIndex == AfterLoop;
@@ -332,10 +340,46 @@ public partial class PadDetailDialog : Window
             ? TapBehavior.PauseResume : TapBehavior.Stop;
         ResultLoopStartSec  = loopStartSec;
 
-        DialogResult = true;
+        return true;
     }
 
     private void BtnCancel_Click(object sender, RoutedEventArgs e) => DialogResult = false;
+
+    // ------------------------------------------------------------------
+    // 試聴（v3.0.13〜）: 入力中の値でこのパッドを鳴らす（MOV は DISPLAY にも出す）。値はメイン画面が仮に入れ、閉じたら元に戻す
+    // ------------------------------------------------------------------
+    /// <summary>試聴を始める（引数は再生を始める秒）。Result* は入力中の値</summary>
+    public event Action<float>? PreviewRequested;
+    /// <summary>試聴を止める</summary>
+    public event Action? PreviewStopRequested;
+
+    private const float PreviewBeforeEndSec = 5f; // 「終了 5 秒前から」
+
+    /// <summary>試聴できるのは、ファイルを変えていない（読み込み済みの）ときだけ。終了前からは静止画・スライドショー以外</summary>
+    private void UpdatePreviewState()
+    {
+        if (BtnPreviewStart == null) return;
+        string path = TbFilePath.Text.Trim();
+        bool can = path.Length > 0 && path == (_padSettings.FilePath ?? "");
+        BtnPreviewStart.IsEnabled = can;
+        BtnPreviewEnd.IsEnabled   = can && !IsImageFileSelected();
+        BtnPreviewStop.IsEnabled  = can;
+    }
+
+    private void BtnPreviewStart_Click(object sender, RoutedEventArgs e)
+    {
+        if (!ReadInputs()) return;
+        PreviewRequested?.Invoke(ResultStartSec);
+    }
+
+    private void BtnPreviewEnd_Click(object sender, RoutedEventArgs e)
+    {
+        if (!ReadInputs()) return;
+        float end = ResultEndSec > 0 ? ResultEndSec : _fileTotalSec;
+        PreviewRequested?.Invoke(Math.Max(ResultStartSec, end - PreviewBeforeEndSec));
+    }
+
+    private void BtnPreviewStop_Click(object sender, RoutedEventArgs e) => PreviewStopRequested?.Invoke();
 
     private void CbCategory_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {

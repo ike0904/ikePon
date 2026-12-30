@@ -83,7 +83,7 @@ public partial class PadDetailDialog : Window
         UpdateRotationState();
         TbFilePath.TextChanged += (_, _) => UpdateRotationState();
         // 動画を静止画にする（v3.0.11〜）: 開いたときは、PIC の動画で開始位置＝終了位置なら ON
-        CkStillFrame.IsChecked = CanUseStillFrameCheck() && IsStillFrameNow();
+        CkStillFrame.IsChecked = SelectedCategory() == AudioCategory.Picture && CanUseStillFrameCheck() && IsStillFrameNow(); // MOV はそのまま（押したら PIC になる）
         UpdateStillFrameState();
         TbFilePath.TextChanged += (_, _) => UpdateStillFrameState();
         TbStartPos.TextChanged += (_, _) => MirrorStillFrameEnd();
@@ -409,10 +409,12 @@ public partial class PadDetailDialog : Window
     }
 
     // ------------------------------------------------------------------
-    // 動画を静止画にする（v3.0.11〜）。PIC の動画だけ選べる。ON のあいだは終了位置を開始位置と同じにして入力できなくする
+    // 動画を静止画にする（v3.0.11〜）。MOV・PIC の動画で選べ、ON にすると PIC にする（v3.0.14〜。v3.0.11〜v3.0.13 は PIC だけ）。
+    // ON のあいだは終了位置を開始位置と同じにして入力できなくする
     // （開始位置＝終了位置の動画は、開始位置のフレームで止める静止画。MOV は今までどおり開始位置と終了位置を同じにすれば静止画になる）
     // ------------------------------------------------------------------
-    private bool CanUseStillFrameCheck() => SelectedCategory() == AudioCategory.Picture && IsVideoFileSelected();
+    private bool CanUseStillFrameCheck() =>
+        SelectedCategory() is AudioCategory.Picture or AudioCategory.Movie && IsVideoFileSelected();
 
     private bool StillFrameChecked => CkStillFrame?.IsChecked == true;
 
@@ -420,7 +422,8 @@ public partial class PadDetailDialog : Window
     {
         if (CkStillFrame == null) return;
         bool can = CanUseStillFrameCheck();
-        if (!can && StillFrameChecked) CkStillFrame.IsChecked = false; // 終了位置は空欄に戻る（CkStillFrame_Changed）
+        // PIC 以外にしたら外す（終了位置は空欄に戻る、CkStillFrame_Changed）
+        if (StillFrameChecked && SelectedCategory() != AudioCategory.Picture) CkStillFrame.IsChecked = false;
         CkStillFrame.IsEnabled    = can;
         TxtStillFrame.Opacity     = can ? 1.0 : 0.4;
         LblStillFrameHint.Opacity = can ? 1.0 : 0.4;
@@ -430,6 +433,7 @@ public partial class PadDetailDialog : Window
     {
         if (TbEndPos == null) return;
         bool on = StillFrameChecked;
+        if (on && SelectedCategory() != AudioCategory.Picture) CbCategory.SelectedIndex = 3; // MOV なら PIC にする（v3.0.14〜）
         TbEndPos.IsEnabled = on ? false : !PadSettings.IsSlideShowPath(TbFilePath.Text.Trim());
         TbEndPos.Opacity   = TbEndPos.IsEnabled ? 1.0 : 0.4;
         if (on) MirrorStillFrameEnd();

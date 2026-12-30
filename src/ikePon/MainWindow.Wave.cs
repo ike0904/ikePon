@@ -384,6 +384,18 @@ public partial class MainWindow
         Item("Str_Wave_SetStart", WaveformView.Marker.Start);
         Item("Str_Wave_SetEnd",   WaveformView.Marker.End);
         Item("Str_Wave_SetLoop",  WaveformView.Marker.Loop, pad.AfterPlayback == AfterPlaybackBehavior.Loop);
+        // リセット（v3.0.14〜）: 開始位置 = 0:00、終了位置 = なし（ファイルの最後）、ループ開始 = 開始位置から
+        cm.Items.Add(new System.Windows.Controls.Separator());
+        void Reset(string key, WaveformView.Marker m, bool enabled)
+        {
+            var mi = new System.Windows.Controls.MenuItem { Header = L.S(key), IsEnabled = enabled };
+            mi.Click += (_, _) => ResetWaveMarker(m);
+            cm.Items.Add(mi);
+        }
+        Reset("Str_Wave_ResetStart", WaveformView.Marker.Start, pad.StartPositionSec > 0f);
+        Reset("Str_Wave_ResetEnd",   WaveformView.Marker.End,   pad.EndPositionSec > 0f);
+        Reset("Str_Wave_ResetLoop",  WaveformView.Marker.Loop,
+              pad.AfterPlayback == AfterPlaybackBehavior.Loop && pad.LoopStartSec >= 0f);
         cm.Closed += (_, _) => WaveView.SetMenuLine(double.NaN);
         cm.Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint;
         WaveView.SetMenuLine(sec);
@@ -419,6 +431,34 @@ public partial class MainWindow
                 l = Math.Abs(v - s) < 0.01f ? -1f : v; break;
             default: return;
         }
+        SetWaveMarkers(pad, total, s, e, l, $"{m} -> {v:F2}s");
+    }
+
+    /// <summary>開始・終了・ループ開始を既定に戻す（波形の右クリック、v3.0.14〜。Undo 可）。開始 = 0:00、終了 = なし、ループ開始 = 開始位置から</summary>
+    private void ResetWaveMarker(WaveformView.Marker m)
+    {
+        if (_isLocked || _waveKey < 0) return;
+        var pad = PadAt(_waveKey);
+        if (pad == null) return;
+        float total = SrcAt(_waveKey).FileTotalSec;
+        if (total <= 0) return;
+        float s = pad.StartPositionSec, e = pad.EndPositionSec, l = pad.LoopStartSec;
+        switch (m)
+        {
+            case WaveformView.Marker.Start:
+                s = 0f;
+                if (l >= 0f && l <= s) l = -1f;
+                break;
+            case WaveformView.Marker.End:   e = -1f; break;
+            case WaveformView.Marker.Loop:  l = -1f; break;
+            default: return;
+        }
+        SetWaveMarkers(pad, total, s, e, l, $"{m} reset");
+    }
+
+    /// <summary>開始・終了・ループ開始を入れる（フェードアウトが重なるなら変えない）</summary>
+    private void SetWaveMarkers(PadSettings pad, float total, float s, float e, float l, string what)
+    {
         // 「そのまま終了」でのフェードアウトが開始位置・フェードインと重なるなら変えない（バッジの ON と同じ判定）
         var tmp = pad.Clone();
         tmp.StartPositionSec = s; tmp.EndPositionSec = e; tmp.LoopStartSec = l;
@@ -436,7 +476,7 @@ public partial class MainWindow
         if (bank == _playback.ActiveBank) ApplyAfterPlaybackToSource(padIdx, pad); // 終了位置のフェードアウトを反映
         MarkDirty();
         UpdateWave();
-        Logger.Log($"[MW] Wave marker {m} -> {v:F2}s (key={_waveKey})");
+        Logger.Log($"[MW] Wave marker {what} (key={_waveKey})");
     }
 
     /// <summary>波形のクリック（再生中だけ）: その位置へシーク。</summary>

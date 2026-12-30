@@ -170,6 +170,9 @@
     <sys:String x:Key="Str_Wave_SetStart">Set start here</sys:String>
     <sys:String x:Key="Str_Wave_SetEnd">Set end here</sys:String>
     <sys:String x:Key="Str_Wave_SetLoop">Set loop start here</sys:String>
+    <sys:String x:Key="Str_Wave_ResetStart">Reset start</sys:String> <!-- v3.0.14〜 -->
+    <sys:String x:Key="Str_Wave_ResetEnd">Reset end</sys:String>
+    <sys:String x:Key="Str_Wave_ResetLoop">Reset loop start</sys:String>
     <sys:String x:Key="Str_Info_WaveStartAfterEnd">The start must be at least 0.1 s before the end</sys:String>
     <sys:String x:Key="Str_Info_WaveLoopAfterEnd">The loop start must be before the end</sys:String>
     <sys:String x:Key="Str_Wave_Remain">Left</sys:String>

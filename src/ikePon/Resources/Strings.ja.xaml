@@ -170,6 +170,9 @@
     <sys:String x:Key="Str_Wave_SetStart">開始位置をここに</sys:String>
     <sys:String x:Key="Str_Wave_SetEnd">終了位置をここに</sys:String>
     <sys:String x:Key="Str_Wave_SetLoop">ループ開始位置をここに</sys:String>
+    <sys:String x:Key="Str_Wave_ResetStart">開始位置をリセット</sys:String> <!-- v3.0.14〜 -->
+    <sys:String x:Key="Str_Wave_ResetEnd">終了位置をリセット</sys:String>
+    <sys:String x:Key="Str_Wave_ResetLoop">ループ開始位置をリセット</sys:String>
     <sys:String x:Key="Str_Info_WaveStartAfterEnd">開始位置は終了位置より 0.1 秒以上前にしてください</sys:String>
     <sys:String x:Key="Str_Info_WaveLoopAfterEnd">ループ開始位置は終了位置より前にしてください</sys:String>
     <sys:String x:Key="Str_Wave_Remain">残り</sys:String>
