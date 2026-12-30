@@ -156,6 +156,7 @@
     <sys:String x:Key="Str_Hint_PlayPos">再生位置：{0}</sys:String>
     <sys:String x:Key="Str_Hint_Seek">再生位置（クリック・ドラッグで移動）</sys:String>
     <sys:String x:Key="Str_Wave_Loading">読み込み中…</sys:String>
+    <sys:String x:Key="Str_Keypad_BgLoad">裏で読み込み中 {0} 件（{1}%）</sys:String> <!-- v3.0.7〜 KEYPAD の見出しの右 -->
     <sys:String x:Key="Str_Wave_NoAudio">音声なし</sys:String>
     <sys:String x:Key="Str_Hint_Wave">波形 {0}（ホイール・上下ドラッグ・↑↓ で拡大縮小 / 左右ドラッグ・←→ で移動）</sys:String>
     <sys:String x:Key="Str_Wave_SetStart">開始位置をここに</sys:String>

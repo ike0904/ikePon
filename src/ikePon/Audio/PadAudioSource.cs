@@ -147,6 +147,9 @@ public sealed class PadAudioSource : ISampleProvider, IDisposable
         return true;
     }
 
+    /// <summary>裏で読み込み中のファイル数と、その全体の読み終えた割合（0〜1、v3.0.7〜）</summary>
+    public static (int Count, double Progress) BackgroundStatus() => BackgroundDecoder.Status();
+
     /// <summary>裏で読み進めた分を、再生できるようにする（読み終えたら後処理）。読み込み直し・解放されていたら false</summary>
     private bool CommitDecoded(DecodeJob job, int gen, bool failed = false)
     {
@@ -186,6 +189,24 @@ public sealed class PadAudioSource : ISampleProvider, IDisposable
         private static readonly AutoResetEvent Signal = new(false);
         private static Thread? _worker;
         private static int _next;
+
+        /// <summary>裏で読み込み中のファイル数と、その全体の読み終えた割合（0〜1）。KEYPAD の見出しの表示用（v3.0.7〜）</summary>
+        public static (int Count, double Progress) Status()
+        {
+            lock (Queue)
+            {
+                int count = 0;
+                long done = 0, total = 0;
+                foreach (var q in Queue)
+                {
+                    if (Volatile.Read(ref q.Src._loadGen) != q.Gen) continue;
+                    count++;
+                    done  += q.Src._decoded;
+                    total += Math.Max(q.Src._decoded, q.Src._preloadTotal);
+                }
+                return (count, total > 0 ? (double)done / total : 0);
+            }
+        }
 
         public static void Enqueue(Item item)
         {
