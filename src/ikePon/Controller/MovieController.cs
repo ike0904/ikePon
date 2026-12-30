@@ -28,7 +28,8 @@ public sealed class MovieController : IDisposable
         {
             if (!_rotLibVLC.TryGetValue(rot, out var lib))
             {
-                lib = new LibVLC("--no-audio", "--aout=none", "--no-video-title-show",
+                // ハードウェアデコードの映像（iPhone の HDR・HEVC 10bit など）には回転フィルターが掛からないので、CPU でデコードする
+                lib = new LibVLC("--no-audio", "--aout=none", "--no-video-title-show", "--avcodec-hw=none",
                                  "--video-filter=transform", $"--transform-type={rot}");
                 _rotLibVLC[rot] = lib;
             }
@@ -206,7 +207,7 @@ public sealed class MovieController : IDisposable
     public void SetImageRotation(string path, int rotationDeg) => _window?.SetImageRotation(path, rotationDeg);
 
     /// <summary>再生中の動画の回転を変える（今の位置から出し直す、v3.0.2〜）</summary>
-    public void SetVideoRotation(int rotationDeg) => _window?.SetVideoRotation(rotationDeg);
+    public void SetVideoRotation(string path, int rotationDeg) => _window?.SetVideoRotation(path, rotationDeg);
 
     public void StopVideo()
     {

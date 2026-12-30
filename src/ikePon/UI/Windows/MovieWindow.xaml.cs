@@ -566,9 +566,11 @@ public partial class MovieWindow : Window
     /// 再生中の動画の回転を変える（v3.0.2〜）。VLC は再生中に回せないので、今の再生位置から新しい回転で映像だけを出し直す
     /// （一瞬黒くなる。音声は止めない。一時停止中なら出し直したあとも一時停止）
     /// </summary>
-    public void SetVideoRotation(int rotationDeg)
+    public void SetVideoRotation(string path, int rotationDeg)
     {
-        if (!_videoVisible || _imageShown || _currentFilePath == null)
+        // 今出している動画のパッドのときだけ（どのパッドかはファイルで見る）
+        if (!_videoVisible || _imageShown || _currentFilePath == null
+            || !string.Equals(_currentFilePath, path, StringComparison.OrdinalIgnoreCase))
         {
             Logger.Log($"[MW] SetVideoRotation: skip (videoVisible={_videoVisible} imageShown={_imageShown} file={_currentFilePath != null})");
             return;

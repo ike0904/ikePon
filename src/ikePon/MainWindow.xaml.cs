@@ -2660,7 +2660,7 @@ public partial class MainWindow : Window
     {
         if (string.IsNullOrEmpty(pad.FilePath)) return;
         if (key == _imageDisplayingKey) _movieCtrl.SetImageRotation(pad.FilePath, pad.RotationDeg);
-        else if (key == _currentMovieKey && IsVideoPad(pad)) _movieCtrl.SetVideoRotation(pad.RotationDeg);
+        else if (IsVideoPad(pad)) _movieCtrl.SetVideoRotation(pad.FilePath, pad.RotationDeg); // 出している動画かは DISPLAY 側でファイルを見て決める
     }
 
     private void OpenPadDetail(int padIndex)
