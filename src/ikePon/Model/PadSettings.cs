@@ -68,8 +68,12 @@ public class PadSettings
         !IsImagePath(FilePath) && (Category == AudioCategory.Movie || Category == AudioCategory.Picture);
 
     /// <summary>開始位置と終了位置が同じ動画（MOV / PIC 動画）＝そのフレームで止めて静止画のように見せる。
-    /// 「最後まで再生した後」は最終フレームで止める固定。終了位置 0 は「終了位置なし」と区別できないため対象外。</summary>
+    /// 「最後まで再生した後」は最終フレームで止める固定。先頭（0:00.00）で止めるときは、終了位置を StillFrameAtZeroEndSec で持つ
+    /// （終了位置 0 は「終了位置なし」と同じ扱いのため、v3.0.9〜）。</summary>
     public bool IsStillFrame => IsStillFramePos(StartPositionSec, EndPositionSec) && IsVideo;
+
+    /// <summary>先頭（0:00.00）で止める静止画の終了位置（v3.0.9〜）。表示は 0:00.00</summary>
+    public const float StillFrameAtZeroEndSec = 0.001f;
 
     public static bool IsStillFramePos(float startSec, float endSec) =>
         endSec > 0f && Math.Abs(endSec - startSec) < 0.005f;

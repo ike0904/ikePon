@@ -287,7 +287,9 @@ public partial class PadDetailDialog : Window
         }
         else if (!string.IsNullOrWhiteSpace(TbEndPos.Text))
         {
-            if (!TryParseTimestampLenient(TbEndPos.Text, out endSec)
+            bool parsed = TryParseTimestampLenient(TbEndPos.Text, out endSec);
+            if (parsed) endSec = StillEndAtZero(startSec, endSec);
+            if (!parsed
                 || (endSec <= startSec && !(CanUseStillFrame() && PadSettings.IsStillFramePos(startSec, endSec))))
             { ShowError(TbEndPos, L.S("Str_Dlg_Pad_PosError")); return; }
         }
@@ -552,7 +554,7 @@ public partial class PadDetailDialog : Window
         {
             if (!string.IsNullOrWhiteSpace(TbEndPos.Text) &&
                 TryParseTimestampLenient(ToHalfWidth(TbEndPos.Text), out float endSec) &&
-                secs >= endSec && !(CanUseStillFrame() && PadSettings.IsStillFramePos(secs, endSec)))
+                secs >= endSec && !(CanUseStillFrame() && PadSettings.IsStillFramePos(secs, StillEndAtZero(secs, endSec))))
             {
                 tb.Text = _savedTexts.TryGetValue(tb, out var saved) ? saved : "";
                 return;
@@ -562,7 +564,7 @@ public partial class PadDetailDialog : Window
         {
             if (!string.IsNullOrWhiteSpace(TbStartPos.Text) &&
                 TryParseTimestampLenient(ToHalfWidth(TbStartPos.Text), out float startSec) &&
-                secs <= startSec && !(CanUseStillFrame() && PadSettings.IsStillFramePos(startSec, secs)))
+                secs <= startSec && !(CanUseStillFrame() && PadSettings.IsStillFramePos(startSec, StillEndAtZero(startSec, secs))))
             {
                 tb.Text = _savedTexts.TryGetValue(tb, out var saved) ? saved : "";
                 return;
@@ -613,8 +615,13 @@ public partial class PadDetailDialog : Window
         float startSec = 0f;
         if (!string.IsNullOrWhiteSpace(TbStartPos.Text) && TryParseTimestampLenient(ToHalfWidth(TbStartPos.Text), out float s))
             startSec = s;
-        return PadSettings.IsStillFramePos(startSec, endSec);
+        return PadSettings.IsStillFramePos(startSec, StillEndAtZero(startSec, endSec));
     }
+
+    /// <summary>動画で開始位置・終了位置がどちらも 0:00.00 なら、先頭で止める静止画の終了位置にする（v3.0.9〜。
+    /// 終了位置の空欄は「終了位置なし」、0:00.00 は先頭で止める静止画）</summary>
+    private float StillEndAtZero(float startSec, float endSec) =>
+        CanUseStillFrame() && startSec < 0.005f && endSec >= 0f && endSec < 0.005f ? PadSettings.StillFrameAtZeroEndSec : endSec;
 
     private static string ToHalfWidth(string s)
     {

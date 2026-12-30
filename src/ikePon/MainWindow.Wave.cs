@@ -21,6 +21,7 @@ public partial class MainWindow
     private int _waveKey = -1;              // 波形に出しているパッド（全バンク通しの key）。-1 = なし
     private float[]? _waveSamples;          // 出しているサンプル（読み直し・ファイルの入れ替えを見分ける）
     private bool _waveShown;                // _waveSamples に合わせて表示したか（読み込み中＝null でも「読み込み中」を出すため、v3.0.5〜）
+    private string? _waveStillText;         // 静止画の動画で出している文字（v3.0.9〜。null なら波形を出している）
     private string? _waveTitleKey;          // タイトルの描き直しを減らす
     private int _waveReturnKey = -1;        // SE を出す前に出していた BGM / MOV（SE が鳴り終わったら戻す）。-1 = なし
     private bool _waveWasPlaying;           // 前回 UpdateWave したとき鳴っていたか（SE の鳴り終わりを見分ける）
@@ -88,6 +89,7 @@ public partial class MainWindow
         _waveWasPlaying = false;
         _waveSamples = null;
         _waveShown = false;
+        _waveStillText = null;
         _waveTitleKey = null;
         UpdateWave();
     }
@@ -133,6 +135,26 @@ public partial class MainWindow
 
         var src = SrcAt(_waveKey);
         UpdateWaveTitle(pad!);
+
+        // 開始位置＝終了位置の動画（静止画として出す）は波形の代わりに止める位置を書く（v3.0.9〜。先頭で止めるのと終了位置なしを見分けるため）
+        if (pad!.IsStillFrame)
+        {
+            float at = pad.StartPositionSec;
+            int m = (int)(at / 60), cs = (int)Math.Round((at - m * 60) * 100);
+            string text = string.Format(L.S("Str_Wave_StillFrame"), $"{m}:{cs / 100:00}.{cs % 100:00}");
+            if (text != _waveStillText)
+            {
+                _waveStillText = text;
+                WaveView.SetData(null, 0, text, true);
+                WaveView.SetPlayhead(double.NaN, false);
+                WaveRemainPanel.Visibility = Visibility.Hidden;
+                SetWaveButtons(false);
+                WaveView.CanSeek = false;
+            }
+            _waveWasPlaying = src.State != PadPlayState.Idle;
+            return;
+        }
+        if (_waveStillText != null) { _waveStillText = null; _waveShown = false; } // 静止画をやめたら波形を出し直す
 
         var samples = src.Samples;
         if (!_waveShown || !ReferenceEquals(samples, _waveSamples))

@@ -158,6 +158,7 @@
     <sys:String x:Key="Str_Wave_Loading">Loading…</sys:String>
     <sys:String x:Key="Str_Keypad_BgLoad">Loading {0} / {1} files</sys:String> <!-- v3.0.7〜 KEYPAD の見出しの右 -->
     <sys:String x:Key="Str_Wave_NoAudio">No audio</sys:String>
+    <sys:String x:Key="Str_Wave_StillFrame">Still frame (stops at {0})</sys:String> <!-- v3.0.9〜 開始位置＝終了位置の動画 -->
     <sys:String x:Key="Str_Hint_Wave">Waveform {0} (wheel / drag up-down / ↑↓ to zoom, drag left-right / ←→ to scroll)</sys:String>
     <sys:String x:Key="Str_Wave_SetStart">Set start here</sys:String>
     <sys:String x:Key="Str_Wave_SetEnd">Set end here</sys:String>
