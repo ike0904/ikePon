@@ -20,6 +20,7 @@ public partial class MainWindow
 {
     private int _waveKey = -1;              // 波形に出しているパッド（全バンク通しの key）。-1 = なし
     private float[]? _waveSamples;          // 出しているサンプル（読み直し・ファイルの入れ替えを見分ける）
+    private bool _waveShown;                // _waveSamples に合わせて表示したか（読み込み中＝null でも「読み込み中」を出すため、v3.0.5〜）
     private string? _waveTitleKey;          // タイトルの描き直しを減らす
     private int _waveReturnKey = -1;        // SE を出す前に出していた BGM / MOV（SE が鳴り終わったら戻す）。-1 = なし
     private bool _waveWasPlaying;           // 前回 UpdateWave したとき鳴っていたか（SE の鳴り終わりを見分ける）
@@ -86,6 +87,7 @@ public partial class MainWindow
         _waveKey = key;
         _waveWasPlaying = false;
         _waveSamples = null;
+        _waveShown = false;
         _waveTitleKey = null;
         UpdateWave();
     }
@@ -98,6 +100,7 @@ public partial class MainWindow
         _waveReturnKey = -1;
         _waveWasPlaying = false;
         _waveSamples = null;
+        _waveShown = false;
         _waveTitleKey = null;
         WaveView.SetData(null, 0, null, true);
         WaveView.SetPlayhead(double.NaN, false);
@@ -132,8 +135,9 @@ public partial class MainWindow
         UpdateWaveTitle(pad!);
 
         var samples = src.Samples;
-        if (!ReferenceEquals(samples, _waveSamples))
+        if (!_waveShown || !ReferenceEquals(samples, _waveSamples))
         {
+            _waveShown = true;
             _waveSamples = samples;
             if (samples == null)
                 WaveView.SetData(null, 0, L.S("Str_Wave_Loading"), true);
