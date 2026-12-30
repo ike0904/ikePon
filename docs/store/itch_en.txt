@@ -99,6 +99,6 @@ Free.
 
 [Update History]
 
-v2.8.0 (2026-12-29) The picture area of the video window is now always 16:9
+v2.9.0 (2026-12-30) The picture area of the video window is now always 16:9 (also when maximized), and other fixes
 v2.7.0 (2026-12-29) Added "Save with Media", waveform display for SE, and more
 ------------------------------------------------------------
