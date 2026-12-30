@@ -17,6 +17,12 @@ public partial class MovieWindow
     private readonly List<string> _slideShowRecent = new(); // 古い順
     private SlideShowView? _slide;
     private string? _slideFolder;
+    private bool _slideLoop = true;
+    // 1 周で終わった（ループしないパッドで最後まで出した）フォルダ。次に出すときは「続きから」でも最初から（v2.9.5〜）
+    private readonly HashSet<string> _slideShowsLapEnded = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>ループしないスライドショー（パッド）が 1 周したとき（フォルダ）。消すのは呼び出し側（v2.9.5〜）</summary>
+    public event Action<string>? SlideShowLapEnded;
 
     /// <summary>表示中のスライドショーの番目が変わった（フォルダ, 番目, 枚数）。表示をやめたときは (null, 0, 0)</summary>
     public event Action<string?, int, int>? SlideShowPositionChanged;
@@ -30,20 +36,27 @@ public partial class MovieWindow
 
     /// <summary>
     /// フォルダのスライドショーを表示する。「続きから」なら前回の続き、「最初から」なら 1 枚目から。
-    /// 写真・動画が 1 つもなければ false
+    /// loop が false（パッドの「そのまま終了」「次のPICを再生」）なら、1 周したら最後の 1 枚を出したまま SlideShowLapEnded を呼ぶ。
+    /// スタンバイ画像は常にループ。写真・動画が 1 つもなければ false
     /// </summary>
-    private bool ShowSlideShow(string folder)
+    private bool ShowSlideShow(string folder, bool loop = true)
     {
+        _slideLoop = loop;
         StandbyImage.Source = null;
         if (_fgStandbyImage != null) _fgStandbyImage.Source = null;
 
         // 同じフォルダを表示中ならそのまま（スタンバイ画像の読み直しなど）
-        if (_slide != null && string.Equals(_slideFolder, folder, StringComparison.OrdinalIgnoreCase))
+        if (_slide != null && string.Equals(_slideFolder, folder, StringComparison.OrdinalIgnoreCase)
+            && !_slideShowsLapEnded.Contains(folder))
         {
+            _slide.StopAtLapEnd = !loop;
             _slide.Resume();
             return true;
         }
         HideSlideShow();
+
+        // 1 周で終わったものは「続きから」でも最初から
+        if (_slideShowsLapEnded.Remove(folder)) DropSlideShow(folder);
 
         if (!_settings.SlideShow.Resume || !_slideShows.TryGetValue(folder, out var view))
         {
@@ -63,6 +76,13 @@ public partial class MovieWindow
             {
                 if (_slide == v) SlideShowPositionChanged?.Invoke(_slideFolder, pos, v.Count);
             };
+            v.LapEnded += () =>
+            {
+                if (_slide != v || v.StopAtLapEnd == false) return;
+                _slideShowsLapEnded.Add(folder);
+                Logger.Log($"[SlideShow] lap ended: {folder}");
+                SlideShowLapEnded?.Invoke(folder);
+            };
             _slideShows[folder] = view;
             Logger.Log($"[SlideShow] new: {folder} items={items.Count} shuffle={_settings.SlideShow.Shuffle}");
         }
@@ -72,6 +92,7 @@ public partial class MovieWindow
 
         _slide = view;
         _slideFolder = folder;
+        view.StopAtLapEnd = !loop;
         view.Opacity = _fgStandbyImage?.Opacity ?? StandbyImage.Opacity;
         if (view.Parent is Panel old && old != SlideShowHost) old.Children.Remove(view);
         if (view.Parent == null) SlideShowHost.Children.Insert(0, view); // 静止画（_fgStandbyImage）より下
@@ -95,6 +116,7 @@ public partial class MovieWindow
     private void DropSlideShow(string folder)
     {
         _slideShowRecent.Remove(folder);
+        _slideShowsLapEnded.Remove(folder);
         if (!_slideShows.Remove(folder, out var view)) return;
         if (view == _slide) HideSlideShow();
         view.Stop();
@@ -109,7 +131,14 @@ public partial class MovieWindow
     {
         string? showing = _slideFolder;
         foreach (var folder in _slideShows.Keys.ToList()) DropSlideShow(folder);
-        if (reshow && showing != null && IsLoaded) ShowSlideShow(showing);
+        if (reshow && showing != null && IsLoaded) ShowSlideShow(showing, _slideLoop);
+    }
+
+    /// <summary>表示中のスライドショーをループする / 1 周で終わる に切り替える（パッドの ＞ バッジ・詳細設定、v2.9.5〜）</summary>
+    public void SetSlideShowLoop(bool loop)
+    {
+        _slideLoop = loop;
+        if (_slide != null) _slide.StopAtLapEnd = !loop;
     }
 
     /// <summary>表示中のスライドショーを index 番目（1〜）から再生する</summary>

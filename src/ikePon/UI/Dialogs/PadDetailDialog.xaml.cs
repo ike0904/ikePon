@@ -403,11 +403,12 @@ public partial class PadDetailDialog : Window
         var cat = SelectedCategory();
         bool picVideo = cat == AudioCategory.Picture && IsVideoFileSelected();
         CbAfterFreeze.IsEnabled = cat == AudioCategory.Movie || picVideo;
-        CbAfterLoop.IsEnabled   = cat != AudioCategory.SE && (cat != AudioCategory.Picture || picVideo);
+        bool slideShow = PadSettings.IsSlideShowPath(TbFilePath?.Text.Trim()); // スライドショーはループ・次のPICを再生ができる（v2.9.5〜）
+        CbAfterLoop.IsEnabled   = cat != AudioCategory.SE && (cat != AudioCategory.Picture || picVideo || slideShow);
         // 次の同じカテゴリを再生: SE は不可。表示時間（終了位置）が空欄の静止画は終わらないので不可
         string kind = cat switch { AudioCategory.Movie => "MOV", AudioCategory.Picture => "PIC", AudioCategory.SE => "SE", _ => "BGM" };
         CbAfterNext.Content   = L.F("Str_Dlg_Pad_AfterNext", kind);
-        CbAfterNext.IsEnabled = cat != AudioCategory.SE && !(IsImageFileSelected() && !ImageHasEndNow());
+        CbAfterNext.IsEnabled = cat != AudioCategory.SE && !(IsImageFileSelected() && !slideShow && !ImageHasEndNow());
         if (!CbAfterNext.IsEnabled && CbAfterPlayback.SelectedIndex == AfterNext)
             CbAfterPlayback.SelectedIndex = AfterStop;
 

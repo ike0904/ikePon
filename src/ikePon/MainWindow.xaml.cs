@@ -292,6 +292,7 @@ public partial class MainWindow : Window
             _slideShowCount  = count;
             if (folder != null && count > 0) _slideShowCounts[folder] = count; // 読み直しで増減した枚数も反映
         };
+        _movieCtrl.SlideShowLapEnded += OnSlideShowLapEnded;
 
         WireMidi();
         ApplyMidiSettings();
@@ -2132,6 +2133,20 @@ public partial class MainWindow : Window
         _imageDisplayingKey = -1;
     }
 
+    /// <summary>
+    /// ループしないスライドショーのパッドが 1 周した（v2.9.5〜）。静止画の表示時間が来たときと同じく、
+    /// フェードアウト ON ならフェードアウト、OFF なら消す。「次のPICを再生」なら消えたあと次へ進む
+    /// </summary>
+    private void OnSlideShowLapEnded(string folder)
+    {
+        if (_imageDisplayingKey < 0) return;
+        var pad = PadAt(_imageDisplayingKey);
+        if (pad == null || !string.Equals(pad.FilePath, folder, StringComparison.OrdinalIgnoreCase)) return;
+        Logger.Log($"[MW] Slideshow lap ended: key={_imageDisplayingKey} fade={pad.FadeOut}");
+        if (pad.FadeOut) FadeOutImage();
+        else             StopImage();
+    }
+
     // 静止画の再生終了位置（表示時間、v2.1.2〜）。空欄・0 なら出しっぱなし
     private DispatcherTimer? _imageEndTimer;
 
@@ -2568,6 +2583,9 @@ public partial class MainWindow : Window
         src.SetEndFade(_playback.EndFadeSecOf(pad));
         if (IsVideoPad(pad) && ViewKey(padIndex) == _currentMovieKey)
             _movieCtrl.UpdateAfterPlayback(PlaybackController.VideoAfterOf(pad));
+        // 出しているスライドショーのパッドなら、ループする・1 周で終わるを今の再生にも効かせる（v2.9.5〜）
+        if (ViewKey(padIndex) == _imageDisplayingKey && PadSettings.IsSlideShowPath(pad.FilePath))
+            _movieCtrl.SetSlideShowLoop(pad.AfterPlayback == AfterPlaybackBehavior.Loop);
     }
 
     private void CyclePadCategory(int padIndex)
@@ -2823,6 +2841,8 @@ public partial class MainWindow : Window
         else if (pad.Category == AudioCategory.Picture)
             pad.Category = AudioCategory.BGM;
         pad.NormalizeCategory();
+        if (PadSettings.IsSlideShowPath(filePath))
+            pad.AfterPlayback = AfterPlaybackBehavior.Loop; // スライドショーは止めるまで繰り返すのが初期値（v2.9.5〜）
         pad.FixForCategory(); // 入れたファイルで使えない設定を補正（静止画のループなど）
         _missingPads[_playback.ActiveBank, padIndex] = false;
         string? resDir = System.IO.Path.GetDirectoryName(filePath);

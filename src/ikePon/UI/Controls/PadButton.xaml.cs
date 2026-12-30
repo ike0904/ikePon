@@ -783,10 +783,11 @@ public partial class PadButton : UserControl
         bool isVideo = !_isImagePad && (_category == AudioCategory.Movie || _category == AudioCategory.Picture);
         if (next == AfterPlaybackBehavior.FreezeLastFrame && !isVideo)
             return GetNextAfterPlayback(next);
-        if (next == AfterPlaybackBehavior.Loop && (_category == AudioCategory.SE || _isImagePad))
+        // スライドショーはループできる（v2.9.5〜。ループしなければ 1 周で終わる）
+        if (next == AfterPlaybackBehavior.Loop && (_category == AudioCategory.SE || (_isImagePad && !_isSlideShowPad)))
             return GetNextAfterPlayback(next);
-        // 次の同じカテゴリを再生: SE は不可。表示時間（終了位置）が空欄の静止画は終わらないので不可
-        if (next == AfterPlaybackBehavior.PlayNext && (_category == AudioCategory.SE || (_isImagePad && _endSec <= 0f)))
+        // 次の同じカテゴリを再生: SE は不可。表示時間（終了位置）が空欄の静止画は終わらないので不可（スライドショーは 1 周で終わるので可）
+        if (next == AfterPlaybackBehavior.PlayNext && (_category == AudioCategory.SE || (_isImagePad && !_isSlideShowPad && _endSec <= 0f)))
             return GetNextAfterPlayback(next);
         return next;
     }

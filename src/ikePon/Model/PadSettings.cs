@@ -81,12 +81,12 @@ public class PadSettings
         if (IsImagePath(FilePath))
         {
             Category = AudioCategory.Picture;
-            // スライドショーには開始位置・表示時間がない（v2.9.4〜）。表示時間がないので「次のPICを再生」もない
+            // スライドショーには開始位置・表示時間がない（v2.9.4〜）。終わり方は「再生終了位置での挙動」で決まる（v2.9.5〜）
+            // （ループ＝止めるまで繰り返す、そのまま終了・次のPICを再生＝1 周で終わる）
             if (IsSlideShowPath(FilePath))
             {
                 StartPositionSec = 0f;
                 EndPositionSec   = -1f;
-                if (AfterPlayback == AfterPlaybackBehavior.PlayNext) AfterPlayback = AfterPlaybackBehavior.Stop;
             }
         }
         else if (Category == AudioCategory.Picture && !string.IsNullOrEmpty(FilePath) && !IsVideoPath(FilePath))
@@ -135,7 +135,7 @@ public class PadSettings
         if (AfterPlayback == AfterPlaybackBehavior.FreezeLastFrame && !isVideo)
             AfterPlayback = AfterPlaybackBehavior.Stop;
         // 静止画にループはない（v2.3.16〜。空の PIC パッドに静止画を入れたときなど）
-        if (AfterPlayback == AfterPlaybackBehavior.Loop && IsImagePath(FilePath))
+        if (AfterPlayback == AfterPlaybackBehavior.Loop && IsImagePath(FilePath) && !IsSlideShowPath(FilePath))
             AfterPlayback = AfterPlaybackBehavior.Stop;
         if ((AfterPlayback is AfterPlaybackBehavior.Loop or AfterPlaybackBehavior.PlayNext) && Category == AudioCategory.SE)
             AfterPlayback = AfterPlaybackBehavior.Stop;

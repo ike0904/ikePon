@@ -520,7 +520,7 @@ public partial class MovieWindow : Window
         {
             if (isFolder)
             {
-                ShowSlideShow(filePath);
+                ShowSlideShow(filePath, loop: afterPlayback == AfterPlaybackBehavior.Loop); // ループ以外は 1 周で終わる（v2.9.5〜）
             }
             else
             {

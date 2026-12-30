@@ -46,6 +46,9 @@ public sealed class MovieController : IDisposable
     /// <summary>表示中のスライドショーの番目が変わった（フォルダ, 番目, 枚数）。表示をやめたときは (null, 0, 0)（v2.9.2〜）</summary>
     public event Action<string?, int, int>? SlideShowPositionChanged;
 
+    /// <summary>ループしないスライドショーのパッドが 1 周した（フォルダ）。v2.9.5〜</summary>
+    public event Action<string>? SlideShowLapEnded;
+
     public MovieController(AppSettings settings)
     {
         _settings     = settings;
@@ -99,6 +102,7 @@ public sealed class MovieController : IDisposable
             _window.VideoFreezeAtEnd      += OnWindowVideoFreezeAtEnd;
             _window.VideoEndedWhileFading += OnWindowVideoEndedWhileFading;
             _window.SlideShowPositionChanged += OnWindowSlideShowPositionChanged;
+            _window.SlideShowLapEnded        += OnWindowSlideShowLapEnded;
             _window.Closed += OnWindowClosed;
             _window.Show();
             _window.ShowStandby(immediate: true); // 初期スタンバイを即時表示（フェードインさせるとVLC初期化中の白が透けて見える）
@@ -126,6 +130,7 @@ public sealed class MovieController : IDisposable
             w.VideoFreezeAtEnd      -= OnWindowVideoFreezeAtEnd;
             w.VideoEndedWhileFading -= OnWindowVideoEndedWhileFading;
             w.SlideShowPositionChanged -= OnWindowSlideShowPositionChanged;
+            w.SlideShowLapEnded        -= OnWindowSlideShowLapEnded;
             w.Closed -= OnWindowClosed;
             SlideShowPositionChanged?.Invoke(null, 0, 0);
             w.StoreWindowBounds(); // Close は遅れるので、アプリ終了時の設定保存に間に合うよう先に書き込む
@@ -176,6 +181,9 @@ public sealed class MovieController : IDisposable
     {
         _window?.FadeVideo(durationSec);
     }
+
+    /// <summary>出しているスライドショー（パッド）をループする / 1 周で終わる に切り替える（v2.9.5〜）</summary>
+    public void SetSlideShowLoop(bool loop) => _window?.SetSlideShowLoop(loop);
 
     public void CompleteFade()
     {
@@ -246,6 +254,7 @@ public sealed class MovieController : IDisposable
     private void OnWindowVideoFreezeAtEnd() => VideoFreezeAtEnd?.Invoke();
     private void OnWindowVideoEndedWhileFading() => VideoEndedWhileFading?.Invoke();
     private void OnWindowSlideShowPositionChanged(string? folder, int pos, int count) => SlideShowPositionChanged?.Invoke(folder, pos, count);
+    private void OnWindowSlideShowLapEnded(string folder) => SlideShowLapEnded?.Invoke(folder);
 
     private void OnWindowClosed(object? sender, EventArgs e)
     {
