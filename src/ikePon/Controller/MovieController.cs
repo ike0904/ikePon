@@ -32,6 +32,8 @@ public sealed class MovieController : IDisposable
     public event Action<long>? VideoShown;
     public event Action? VideoFreezeAtEnd;
     public event Action? VideoEndedWhileFading;
+    /// <summary>表示中のスライドショーの番目が変わった（フォルダ, 番目, 枚数）。表示をやめたときは (null, 0, 0)（v2.9.2〜）</summary>
+    public event Action<string?, int, int>? SlideShowPositionChanged;
 
     public MovieController(AppSettings settings)
     {
@@ -84,6 +86,7 @@ public sealed class MovieController : IDisposable
             _window.VideoShown            += OnWindowVideoShown;
             _window.VideoFreezeAtEnd      += OnWindowVideoFreezeAtEnd;
             _window.VideoEndedWhileFading += OnWindowVideoEndedWhileFading;
+            _window.SlideShowPositionChanged += OnWindowSlideShowPositionChanged;
             _window.Closed += OnWindowClosed;
             _window.Show();
             _window.ShowStandby(immediate: true); // 初期スタンバイを即時表示（フェードインさせるとVLC初期化中の白が透けて見える）
@@ -110,7 +113,9 @@ public sealed class MovieController : IDisposable
             w.VideoShown            -= OnWindowVideoShown;
             w.VideoFreezeAtEnd      -= OnWindowVideoFreezeAtEnd;
             w.VideoEndedWhileFading -= OnWindowVideoEndedWhileFading;
+            w.SlideShowPositionChanged -= OnWindowSlideShowPositionChanged;
             w.Closed -= OnWindowClosed;
+            SlideShowPositionChanged?.Invoke(null, 0, 0);
             w.StoreWindowBounds(); // Close は遅れるので、アプリ終了時の設定保存に間に合うよう先に書き込む
             w.StopVideo(); // VLC を非同期停止 + スタンバイ表示
             Logger.Log("[MC] CloseDisplay: scheduling window.Close() in 150ms");
@@ -202,6 +207,15 @@ public sealed class MovieController : IDisposable
         _window?.LoadStandbyImage(_settings.MovieStandbyImagePath);
     }
 
+    /// <summary>スライドショーの設定を変えたとき: 取っておいたスライドショーを捨て、表示中なら新しい設定で出し直す</summary>
+    public void ResetSlideShows() => _window?.ResetSlideShows();
+
+    /// <summary>表示中のスライドショーを index 番目（1〜）から再生する</summary>
+    public void SlideShowJumpTo(int index) => _window?.SlideShowJumpTo(index);
+
+    /// <summary>表示中のスライドショーのフォルダ（DISPLAY OFF・表示していなければ null）</summary>
+    public string? CurrentSlideShowFolder => _window?.CurrentSlideShowFolder;
+
     public void Dispose()
     {
         CloseDisplay();
@@ -219,6 +233,7 @@ public sealed class MovieController : IDisposable
     private void OnWindowVideoShown(long ms) => VideoShown?.Invoke(ms);
     private void OnWindowVideoFreezeAtEnd() => VideoFreezeAtEnd?.Invoke();
     private void OnWindowVideoEndedWhileFading() => VideoEndedWhileFading?.Invoke();
+    private void OnWindowSlideShowPositionChanged(string? folder, int pos, int count) => SlideShowPositionChanged?.Invoke(folder, pos, count);
 
     private void OnWindowClosed(object? sender, EventArgs e)
     {

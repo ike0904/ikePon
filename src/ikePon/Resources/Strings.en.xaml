@@ -30,7 +30,7 @@
     <sys:String x:Key="Str_Dlg_Settings_FadeOutTime">Fade Out Duration</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_Sec">sec</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_StandbyImage">Standby Image</sys:String>
-    <sys:String x:Key="Str_Dlg_Settings_StandbyHint">Change file: Drag &amp; drop here</sys:String>
+    <sys:String x:Key="Str_Dlg_Settings_StandbyHint">Change image or folder: Drag &amp; drop here (a folder plays as a slideshow)</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_FadeInTime">Fade In Duration</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_StandbyFadeIn">Fade In</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_PaSeparate">PA Separate Mode</sys:String>
@@ -140,6 +140,7 @@
     <sys:String x:Key="Str_Hint_FadeOut">Fade out: {0}</sys:String>
     <sys:String x:Key="Str_Hint_After">At end position: {0}</sys:String>
     <sys:String x:Key="Str_Hint_Volume">Volume: {0}%</sys:String>
+    <sys:String x:Key="Str_Hint_SlideShowPos">Slideshow: {0} of {1} (change the number to play from there)</sys:String>
     <sys:String x:Key="Str_Hint_StartPos">Start position: {0}</sys:String>
     <sys:String x:Key="Str_Hint_PlayPos">Position: {0}</sys:String>
     <sys:String x:Key="Str_Hint_Seek">Position (click or drag to seek)</sys:String>
@@ -250,5 +251,36 @@
     <sys:String x:Key="Str_Ctrl_RelocateDone">Auto-repaired {0} missing file(s).</sys:String>
     <sys:String x:Key="Str_Ctrl_RelocateMissing">{0} file(s) not found. Check the pads.</sys:String>
     <sys:String x:Key="Str_Ctrl_MovieInit">Initializing video engine...</sys:String>
+
+    <!-- Slideshow (v2.9.2+) -->
+    <sys:String x:Key="Str_Dlg_Settings_SlideShow">Slideshow</sys:String>
+    <sys:String x:Key="Str_Dlg_Settings_SlideShowBtn">Settings...</sys:String>
+    <sys:String x:Key="Str_SlideShow_SumSeconds">{0}s</sys:String>
+    <sys:String x:Key="Str_SlideShow_SumMotion">motion {0}</sys:String>
+    <sys:String x:Key="Str_SlideShow_SumRotate">auto-rotate</sys:String>
+    <sys:String x:Key="Str_SlideShow_SumRotateAi">auto-rotate (AI)</sys:String>
+    <sys:String x:Key="Str_SlideShow_SumSep"> / </sys:String>
+    <sys:String x:Key="Str_SlideShow_Title">Slideshow Settings</sys:String>
+    <sys:String x:Key="Str_SlideShow_Hint">Shared by the standby image folder and folder pads</sys:String>
+    <sys:String x:Key="Str_SlideShow_Seconds">Display time</sys:String>
+    <sys:String x:Key="Str_SlideShow_Motion">Motion strength (0–10)</sys:String>
+    <sys:String x:Key="Str_SlideShow_Order">Order</sys:String>
+    <sys:String x:Key="Str_SlideShow_NameOrder">By name</sys:String>
+    <sys:String x:Key="Str_SlideShow_Shuffle">Shuffle</sys:String>
+    <sys:String x:Key="Str_SlideShow_VideoLength">Video length</sys:String>
+    <sys:String x:Key="Str_SlideShow_VideoFull">Full length</sys:String>
+    <sys:String x:Key="Str_SlideShow_VideoSeconds">Display time</sys:String>
+    <sys:String x:Key="Str_SlideShow_Next">Next time shown</sys:String>
+    <sys:String x:Key="Str_SlideShow_Resume">Continue</sys:String>
+    <sys:String x:Key="Str_SlideShow_Restart">From start</sys:String>
+    <sys:String x:Key="Str_SlideShow_Subfolders">Include subfolders</sys:String>
+    <sys:String x:Key="Str_SlideShow_RotateHead">Auto-rotate</sys:String>
+    <sys:String x:Key="Str_SlideShow_Rotate">Auto-rotate sideways photos (faces / text)</sys:String>
+    <sys:String x:Key="Str_SlideShow_Ai">Also use the AI model (experimental)</sys:String>
+    <sys:String x:Key="Str_SlideShow_AiHint">The AI model (about 80 MB) is downloaded the first time</sys:String>
+    <sys:String x:Key="Str_SlideShow_AiDownloading">Downloading the AI model... {0}</sys:String>
+    <sys:String x:Key="Str_SlideShow_AiFailed">Could not download the AI model. Please check your internet connection.</sys:String>
+    <sys:String x:Key="Str_Info_SlideShowEmpty">No photos or videos in folder "{0}"</sys:String>
+    <sys:String x:Key="Str_Info_PackageFolderSkipped">{0} slideshow folder(s) were not copied by Save with Media (they stay in place)</sys:String>
 
 </ResourceDictionary>

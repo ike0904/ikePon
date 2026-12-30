@@ -1,0 +1,122 @@
+<Window x:Class="ikePon.UI.Dialogs.SlideShowSettingsDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="{StaticResource Str_SlideShow_Title}" Width="480" SizeToContent="Height"
+        WindowStyle="ToolWindow" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner"
+        Background="#1E1E1E" Foreground="#CCCCCC"
+        MouseDown="Window_MouseDown">
+
+    <Window.Resources>
+        <Style TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#CCCCCC"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style TargetType="TextBox">
+            <Setter Property="Background" Value="#2E2E2E"/>
+            <Setter Property="Foreground" Value="#EEEEEE"/>
+            <Setter Property="BorderBrush" Value="#555"/>
+            <Setter Property="Padding" Value="4,2"/>
+            <Setter Property="Width" Value="56"/>
+            <Setter Property="HorizontalAlignment" Value="Left"/>
+        </Style>
+        <Style TargetType="Label">
+            <Setter Property="Foreground" Value="#AAAAAA"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style TargetType="RadioButton">
+            <Setter Property="Foreground" Value="#CCCCCC"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style TargetType="CheckBox">
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+    </Window.Resources>
+
+    <StackPanel Margin="16">
+        <TextBlock Text="{StaticResource Str_SlideShow_Hint}" FontSize="10" Foreground="#AAAAAA" Margin="0,0,0,8"/>
+
+        <!-- 項目名 | 1 つ目の選択肢 | 2 つ目の選択肢。ラジオボタン・チェックボックスはどの行も同じ列にそろえる -->
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="100"/>
+                <ColumnDefinition Width="110"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="30"/>
+                <RowDefinition Height="30"/>
+                <RowDefinition Height="30"/>
+                <RowDefinition Height="30"/>
+                <RowDefinition Height="30"/>
+                <RowDefinition Height="30"/>
+            </Grid.RowDefinitions>
+
+            <TextBlock Grid.Row="0" Text="{StaticResource Str_SlideShow_Seconds}"/>
+            <StackPanel Grid.Row="0" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBox x:Name="TbSeconds"
+                         KeyDown="NumericBox_KeyDown" LostFocus="NumericBox_LostFocus"
+                         PreviewMouseDown="NumericBox_MouseDown" PreviewMouseMove="NumericBox_MouseMove"
+                         PreviewMouseUp="NumericBox_MouseUp" MouseWheel="NumericBox_MouseWheel"/>
+                <Label Content="{StaticResource Str_Dlg_Settings_Sec}" Margin="4,0,0,0"/>
+            </StackPanel>
+
+            <TextBlock Grid.Row="1" Text="{StaticResource Str_SlideShow_Motion}"/>
+            <TextBox x:Name="TbMotion" Grid.Row="1" Grid.Column="1" VerticalAlignment="Center"
+                     KeyDown="NumericBox_KeyDown" LostFocus="NumericBox_LostFocus"
+                     PreviewMouseDown="NumericBox_MouseDown" PreviewMouseMove="NumericBox_MouseMove"
+                     PreviewMouseUp="NumericBox_MouseUp" MouseWheel="NumericBox_MouseWheel"/>
+
+            <TextBlock Grid.Row="2" Text="{StaticResource Str_SlideShow_Order}"/>
+            <RadioButton x:Name="RbNameOrder" Grid.Row="2" Grid.Column="1" GroupName="Order" Content="{StaticResource Str_SlideShow_NameOrder}"/>
+            <RadioButton x:Name="RbShuffle"   Grid.Row="2" Grid.Column="2" GroupName="Order" Content="{StaticResource Str_SlideShow_Shuffle}"/>
+
+            <TextBlock Grid.Row="3" Text="{StaticResource Str_SlideShow_VideoLength}"/>
+            <RadioButton x:Name="RbVideoFull"    Grid.Row="3" Grid.Column="1" GroupName="Video" Content="{StaticResource Str_SlideShow_VideoFull}"/>
+            <RadioButton x:Name="RbVideoSeconds" Grid.Row="3" Grid.Column="2" GroupName="Video" Content="{StaticResource Str_SlideShow_VideoSeconds}"/>
+
+            <TextBlock Grid.Row="4" Text="{StaticResource Str_SlideShow_Next}"/>
+            <RadioButton x:Name="RbResume"  Grid.Row="4" Grid.Column="1" GroupName="Next" Content="{StaticResource Str_SlideShow_Resume}"/>
+            <RadioButton x:Name="RbRestart" Grid.Row="4" Grid.Column="2" GroupName="Next" Content="{StaticResource Str_SlideShow_Restart}"/>
+
+            <TextBlock Grid.Row="5" Text="{StaticResource Str_SlideShow_Subfolders}"/>
+            <CheckBox x:Name="CkSubfolders" Grid.Row="5" Grid.Column="1"/>
+        </Grid>
+
+        <Separator Background="#383838" Margin="0,8"/>
+
+        <TextBlock Text="{StaticResource Str_SlideShow_RotateHead}" FontWeight="Bold" FontSize="12" Foreground="#AAAAAA" Margin="0,0,0,4"/>
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="100"/>
+                <ColumnDefinition Width="110"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="30"/>
+                <RowDefinition Height="30"/>
+            </Grid.RowDefinitions>
+            <TextBlock Grid.Row="0" Text="{StaticResource Str_SlideShow_Rotate}"/>
+            <CheckBox x:Name="CkRotate" Grid.Row="0" Grid.Column="1" Checked="CkRotate_Changed" Unchecked="CkRotate_Changed"/>
+            <TextBlock x:Name="TxtAi" Grid.Row="1" Text="{StaticResource Str_SlideShow_Ai}"/>
+            <CheckBox x:Name="CkAi" Grid.Row="1" Grid.Column="1" Checked="CkAi_Checked"/>
+        </Grid>
+        <TextBlock x:Name="TxtAiStatus" Text="{StaticResource Str_SlideShow_AiHint}"
+                   FontSize="10" Foreground="#AAAAAA" Margin="0,2,0,0" TextWrapping="Wrap"/>
+
+        <Separator Background="#383838" Margin="0,12"/>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button x:Name="BtnOk" Content="{StaticResource Str_Btn_OK}" Width="80" Margin="0,0,8,0"
+                    Click="BtnOk_Click"
+                    Background="#1C446E" BorderBrush="#3A9FFF" Foreground="White"
+                    Padding="0,4" Cursor="Hand"/>
+            <Button x:Name="BtnCancel" Content="{StaticResource Str_Btn_Cancel}" Width="80"
+                    Click="BtnCancel_Click"
+                    Background="#3C3C3C" BorderBrush="#555" Foreground="#CCC"
+                    Padding="0,4" Cursor="Hand"/>
+        </StackPanel>
+    </StackPanel>
+</Window>

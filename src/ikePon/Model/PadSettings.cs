@@ -48,8 +48,17 @@ public class PadSettings
         return end - fadeOutSec >= minStart - 0.001f;
     }
 
+    /// <summary>静止画ファイル、またはスライドショーのフォルダ（v2.9.2〜。PIC 扱い）なら true</summary>
     public static bool IsImagePath(string? path) =>
-        !string.IsNullOrEmpty(path) && ImageExts.Contains(System.IO.Path.GetExtension(path));
+        !string.IsNullOrEmpty(path) && (ImageExts.Contains(System.IO.Path.GetExtension(path)) || IsSlideShowPath(path));
+
+    /// <summary>スライドショーのフォルダ（パッドにフォルダを入れたとき、v2.9.2〜）なら true</summary>
+    public static bool IsSlideShowPath(string? path) =>
+        !string.IsNullOrEmpty(path) && System.IO.Directory.Exists(path);
+
+    /// <summary>パッドのファイル（またはスライドショーのフォルダ）があるか</summary>
+    public static bool PathExists(string? path) =>
+        !string.IsNullOrEmpty(path) && (System.IO.File.Exists(path) || System.IO.Directory.Exists(path));
 
     public static bool IsVideoPath(string? path) =>
         !string.IsNullOrEmpty(path) && VideoExts.Contains(System.IO.Path.GetExtension(path));

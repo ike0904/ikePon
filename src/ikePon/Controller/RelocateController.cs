@@ -137,7 +137,7 @@ public sealed class RelocateController
             for (int p = 0; p < project.Banks[b].Pads.Length; p++)
             {
                 string? fp = project.Banks[b].Pads[p].FilePath;
-                if (!string.IsNullOrEmpty(fp) && !File.Exists(fp))
+                if (!string.IsNullOrEmpty(fp) && !PadSettings.PathExists(fp))
                     finalMissing.Add((b, p));
             }
 
@@ -159,7 +159,7 @@ public sealed class RelocateController
             for (int p = 0; p < project.Banks[b].Pads.Length; p++)
             {
                 string? fp = project.Banks[b].Pads[p].FilePath;
-                if (!string.IsNullOrEmpty(fp) && !File.Exists(fp))
+                if (!string.IsNullOrEmpty(fp) && !PadSettings.PathExists(fp))
                     result.Add((b, p, fp));
             }
         return result;

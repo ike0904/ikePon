@@ -89,7 +89,7 @@ public partial class MovieWindow : Window
     /// DISPが点灯中にスタンバイ画像なし・映像なし・バッファ中でもない = 黒画面状態
     /// </summary>
     public bool IsBlackScreen =>
-        !IsBuffering && !_videoVisible && (_fgStandbyImage?.Source ?? StandbyImage.Source) == null;
+        !IsBuffering && !_videoVisible && (_fgStandbyImage?.Source ?? StandbyImage.Source) == null && _slide == null;
 
     // WH_MOUSE_LL フック（ダブルクリック検出）
     private IntPtr _mouseHook = IntPtr.Zero;
@@ -373,6 +373,13 @@ public partial class MovieWindow : Window
 
     public void LoadStandbyImage(string? path)
     {
+        // フォルダならスライドショー（v2.9.2〜）
+        if (IsSlideShowFolder(path))
+        {
+            ShowSlideShow(path!);
+            return;
+        }
+        HideSlideShow();
         BitmapImage? bmp = null;
         if (!string.IsNullOrEmpty(path) && System.IO.File.Exists(path))
         {
@@ -405,6 +412,7 @@ public partial class MovieWindow : Window
         _imageShown          = false;
         StandbyImage.Source = null;
         if (_fgStandbyImage != null) _fgStandbyImage.Source = null;
+        HideSlideShow();
         ShowFgStandby(1.0); // 黒画面で即時覆う（スタンバイ画像なし）
         Logger.Log($"[MW] PrepareForPlay: session={_playSession}");
     }
@@ -418,18 +426,26 @@ public partial class MovieWindow : Window
         PrepareForPlay(); // ShowStandby の代わりに黒画面で待機（スタンバイ画像フラッシュ防止）
         _pendingFadeInSec = fadeInSec;
 
-        string ext     = System.IO.Path.GetExtension(filePath);
-        bool   isVideo = VideoExts.Contains(ext);
-        bool   isImage = ImageExts.Contains(ext);
-        Logger.Log($"[MW] PlayVideo ext={ext} video={isVideo} image={isImage} start={startSec:F2} end={endSec:F2}");
+        string ext      = System.IO.Path.GetExtension(filePath);
+        bool   isFolder = IsSlideShowFolder(filePath); // フォルダのパッド＝スライドショー（v2.9.2〜）
+        bool   isVideo  = !isFolder && VideoExts.Contains(ext);
+        bool   isImage  = isFolder || ImageExts.Contains(ext);
+        Logger.Log($"[MW] PlayVideo ext={ext} video={isVideo} image={isImage} folder={isFolder} start={startSec:F2} end={endSec:F2}");
 
         if (isImage)
         {
-            BitmapImage? bmp = null;
-            try { bmp = new BitmapImage(new Uri(filePath, UriKind.Absolute)); }
-            catch { }
-            StandbyImage.Source = bmp;
-            if (_fgStandbyImage != null) _fgStandbyImage.Source = bmp;
+            if (isFolder)
+            {
+                ShowSlideShow(filePath);
+            }
+            else
+            {
+                BitmapImage? bmp = null;
+                try { bmp = new BitmapImage(new Uri(filePath, UriKind.Absolute)); }
+                catch { }
+                StandbyImage.Source = bmp;
+                if (_fgStandbyImage != null) _fgStandbyImage.Source = bmp;
+            }
             ShowFgStandby(1.0);
             _afterPlayback = afterPlayback;
             _videoVisible  = true;
@@ -661,6 +677,7 @@ public partial class MovieWindow : Window
     {
         if (_fgStandbyImage != null) _fgStandbyImage.Opacity = opacity;
         else StandbyImage.Opacity = opacity;
+        if (_slide != null) _slide.Opacity = opacity; // スライドショーも静止画と同じくフェードする
     }
 
     // 映像を停止してスタンバイ画像を表示する（MovieController からも呼び出し可）
@@ -976,6 +993,7 @@ public partial class MovieWindow : Window
             }
             // WPF 側 StandbyLayer は _fgStandbyLayer が引き継ぐため非表示にする
             StandbyLayer.Visibility = Visibility.Collapsed;
+            MoveSlideShowToFgLayer();
         }
         catch (Exception ex) { Logger.Log($"[BG] CacheFgWin: {ex.Message}"); }
     }
@@ -1195,6 +1213,7 @@ public partial class MovieWindow : Window
         StopFadeTimer();
         StopStandbyFadeIn();
         StopContentFadeIn();
+        ResetSlideShows(reshow: false);
 
         StoreWindowBounds();
 

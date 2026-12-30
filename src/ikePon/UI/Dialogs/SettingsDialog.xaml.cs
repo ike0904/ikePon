@@ -11,6 +11,7 @@ namespace ikePon.UI.Dialogs;
 public partial class SettingsDialog : Window
 {
     private readonly AppSettings _settings;
+    private SlideShowSettings _slideShow;   // OK まで AppSettings には書かない
 
     // マウスドラッグ状態
     private TextBox? _dragBox;
@@ -21,7 +22,9 @@ public partial class SettingsDialog : Window
     public SettingsDialog(AppSettings settings)
     {
         _settings = settings;
+        _slideShow = settings.SlideShow.Clone();
         InitializeComponent();
+        TxtSlideShowSummary.Text = _slideShow.Summary();
         CkPaSeparate.IsChecked = settings.PaSeparateMode;
         TbFadeIn.Text = settings.FadeInDuration.ToString("F1");
         CkStandbyFadeIn.IsChecked = settings.StandbyFadeIn;
@@ -72,11 +75,20 @@ public partial class SettingsDialog : Window
         if (!e.Data.GetDataPresent(DataFormats.FileDrop)) return;
         if (e.Data.GetData(DataFormats.FileDrop) is not string[] files) return;
         var imageExts = new[] { ".png", ".jpg", ".jpeg", ".bmp", ".gif", ".tiff", ".tif" };
-        string? file = files.FirstOrDefault(f => imageExts.Contains(
-            Path.GetExtension(f), StringComparer.OrdinalIgnoreCase));
+        // フォルダならスライドショー（v2.9.2〜）
+        string? file = files.FirstOrDefault(Directory.Exists)
+                    ?? files.FirstOrDefault(f => imageExts.Contains(Path.GetExtension(f), StringComparer.OrdinalIgnoreCase));
         if (file == null) return;
         TbMovieStandby.Text = file;
         e.Handled = true;
+    }
+
+    private void BtnSlideShow_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new SlideShowSettingsDialog(_slideShow) { Owner = this };
+        if (dlg.ShowDialog() != true) return;
+        _slideShow = dlg.Result;
+        TxtSlideShowSummary.Text = _slideShow.Summary();
     }
 
     private void BtnClearMovieStandby_Click(object sender, RoutedEventArgs e)
@@ -98,6 +110,7 @@ public partial class SettingsDialog : Window
         _settings.InterLockMs             = interlock;
         _settings.PreloadThresholdSeconds = preload;
         _settings.MovieStandbyImagePath   = TbMovieStandby.Text;
+        _settings.SlideShow               = _slideShow;
         _settings.SelectedMidiDeviceName  = CbMidiDevice.SelectedIndex > 0
             ? (CbMidiDevice.SelectedItem as string ?? "")
             : "";

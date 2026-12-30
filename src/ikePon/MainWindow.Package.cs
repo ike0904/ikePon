@@ -44,11 +44,14 @@ public partial class MainWindow
         var used    = new HashSet<string>(StringComparer.OrdinalIgnoreCase);              // Media の中の名前
         var missing = new List<string>();
         var jobs    = new List<(string src, string dst, long size)>();
+        var folders = new HashSet<string>(StringComparer.OrdinalIgnoreCase); // スライドショーのフォルダ（コピーしない）
         foreach (var bank in copy.Banks)
             foreach (var pad in bank.Pads)
             {
                 if (string.IsNullOrEmpty(pad.FilePath)) continue;
                 string src = Path.GetFullPath(pad.FilePath);
+                // スライドショーのフォルダは大きくなりがちなのでコピーせず、元のフォルダのまま（v2.9.2〜）
+                if (Directory.Exists(src)) { folders.Add(src); pad.FilePath = src; continue; }
                 if (!map.TryGetValue(src, out string? dst))
                 {
                     if (!File.Exists(src)) { if (!missing.Contains(src)) missing.Add(src); continue; }
@@ -79,6 +82,7 @@ public partial class MainWindow
         // 文は行ごとにつなぐ（リソースの文字列の中の改行は、長いパスのあとで消えることがあるため）
         var lines = new List<string> { L.S("Str_Msg_PackageConfirm"), root, "", L.F("Str_Msg_PackageCount", map.Count, FormatBytes(total)) };
         if (map.Count > jobs.Count) lines.Add(L.F("Str_Msg_PackageSkip", map.Count - jobs.Count));
+        if (folders.Count > 0) lines.Add(L.F("Str_Info_PackageFolderSkipped", folders.Count));
         if (missing.Count > 0)
         {
             lines.Add("");

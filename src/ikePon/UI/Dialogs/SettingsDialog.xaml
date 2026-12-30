@@ -187,6 +187,22 @@
 
         <Separator Background="#383838" Margin="0,8,0,8"/>
 
+        <!-- スライドショー（スタンバイ画像のフォルダ・フォルダのパッドで共通、v2.9.2〜）。中身は別の画面で設定する -->
+        <Grid Margin="0,0,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="{StaticResource Str_Dlg_Settings_SlideShow}" Grid.Column="0" FontWeight="Bold" FontSize="12" Foreground="#AAAAAA"/>
+            <TextBlock x:Name="TxtSlideShowSummary" Grid.Column="1" Margin="10,0,8,0" Foreground="#9FB7C9" TextTrimming="CharacterEllipsis"/>
+            <Button x:Name="BtnSlideShow" Grid.Column="2" Content="{StaticResource Str_Dlg_Settings_SlideShowBtn}"
+                    Click="BtnSlideShow_Click" Height="22" Padding="8,0"
+                    Background="#3C3C3C" BorderBrush="#555" Foreground="#CCC" Cursor="Hand"/>
+        </Grid>
+
+        <Separator Background="#383838" Margin="0,8,0,8"/>
+
         <!-- PAセパレートモード -->
         <Grid Margin="0,0,0,6">
             <Grid.ColumnDefinitions>

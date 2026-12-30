@@ -30,7 +30,7 @@
     <sys:String x:Key="Str_Dlg_Settings_FadeOutTime">フェードアウト時間</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_Sec">秒</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_StandbyImage">スタンバイ画像</sys:String>
-    <sys:String x:Key="Str_Dlg_Settings_StandbyHint">別ファイルに変更：ここへドラッグ＆ドロップ</sys:String>
+    <sys:String x:Key="Str_Dlg_Settings_StandbyHint">別の画像・フォルダに変更：ここへドラッグ＆ドロップ（フォルダならスライドショー）</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_FadeInTime">フェードイン時間</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_StandbyFadeIn">フェードイン</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_PaSeparate">PAセパレートモード</sys:String>
@@ -140,6 +140,7 @@
     <sys:String x:Key="Str_Hint_FadeOut">フェードアウト：{0}</sys:String>
     <sys:String x:Key="Str_Hint_After">再生終了位置での挙動：{0}</sys:String>
     <sys:String x:Key="Str_Hint_Volume">音量：{0}%</sys:String>
+    <sys:String x:Key="Str_Hint_SlideShowPos">スライドショー：{0} / {1} 枚目（数字を変えるとそこから再生）</sys:String>
     <sys:String x:Key="Str_Hint_StartPos">再生開始位置：{0}</sys:String>
     <sys:String x:Key="Str_Hint_PlayPos">再生位置：{0}</sys:String>
     <sys:String x:Key="Str_Hint_Seek">再生位置（クリック・ドラッグで移動）</sys:String>
@@ -250,5 +251,36 @@
     <sys:String x:Key="Str_Ctrl_RelocateDone">{0}本の行方不明ファイルを自動修復しました。</sys:String>
     <sys:String x:Key="Str_Ctrl_RelocateMissing">{0}本のファイルが見つかりません。パッドを確認してください。</sys:String>
     <sys:String x:Key="Str_Ctrl_MovieInit">映像エンジン初期化中...</sys:String>
+
+    <!-- スライドショー（v2.9.2〜） -->
+    <sys:String x:Key="Str_Dlg_Settings_SlideShow">スライドショー</sys:String>
+    <sys:String x:Key="Str_Dlg_Settings_SlideShowBtn">設定...</sys:String>
+    <sys:String x:Key="Str_SlideShow_SumSeconds">{0}秒</sys:String>
+    <sys:String x:Key="Str_SlideShow_SumMotion">動き{0}</sys:String>
+    <sys:String x:Key="Str_SlideShow_SumRotate">自動回転</sys:String>
+    <sys:String x:Key="Str_SlideShow_SumRotateAi">自動回転(AI)</sys:String>
+    <sys:String x:Key="Str_SlideShow_SumSep">・</sys:String>
+    <sys:String x:Key="Str_SlideShow_Title">スライドショー設定</sys:String>
+    <sys:String x:Key="Str_SlideShow_Hint">スタンバイ画像のフォルダ・フォルダのパッドで共通</sys:String>
+    <sys:String x:Key="Str_SlideShow_Seconds">表示秒数</sys:String>
+    <sys:String x:Key="Str_SlideShow_Motion">動きの強さ（0〜10）</sys:String>
+    <sys:String x:Key="Str_SlideShow_Order">順番</sys:String>
+    <sys:String x:Key="Str_SlideShow_NameOrder">名前順</sys:String>
+    <sys:String x:Key="Str_SlideShow_Shuffle">シャッフル</sys:String>
+    <sys:String x:Key="Str_SlideShow_VideoLength">動画の長さ</sys:String>
+    <sys:String x:Key="Str_SlideShow_VideoFull">最後まで</sys:String>
+    <sys:String x:Key="Str_SlideShow_VideoSeconds">表示秒数だけ</sys:String>
+    <sys:String x:Key="Str_SlideShow_Next">次に出すとき</sys:String>
+    <sys:String x:Key="Str_SlideShow_Resume">続きから</sys:String>
+    <sys:String x:Key="Str_SlideShow_Restart">最初から</sys:String>
+    <sys:String x:Key="Str_SlideShow_Subfolders">サブフォルダも含める</sys:String>
+    <sys:String x:Key="Str_SlideShow_RotateHead">自動回転</sys:String>
+    <sys:String x:Key="Str_SlideShow_Rotate">横倒しの写真を自動回転（顔・文字）</sys:String>
+    <sys:String x:Key="Str_SlideShow_Ai">AIモデルでも向きを判定（試験的）</sys:String>
+    <sys:String x:Key="Str_SlideShow_AiHint">AIモデルは初回のみ約80MBをダウンロード</sys:String>
+    <sys:String x:Key="Str_SlideShow_AiDownloading">AIモデルをダウンロード中... {0}</sys:String>
+    <sys:String x:Key="Str_SlideShow_AiFailed">AIモデルをダウンロードできませんでした。インターネットにつながっているか確認してください。</sys:String>
+    <sys:String x:Key="Str_Info_SlideShowEmpty">フォルダ「{0}」に写真・動画がありません</sys:String>
+    <sys:String x:Key="Str_Info_PackageFolderSkipped">スライドショーのフォルダ {0} 個は、まとめて保存の対象外です（元のフォルダのまま）</sys:String>
 
 </ResourceDictionary>

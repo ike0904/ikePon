@@ -42,6 +42,9 @@ public partial class App : Application
         Resources.MergedDictionaries.Add(langDict);
         L.Load(Resources);
 
+        // イケスライドショーの再生部品のログは ikePon のログに出す（v2.9.2〜）
+        IkeSlideShow.AppLog.Sink = msg => Logger.Log("[SlideShow] " + msg);
+
         base.OnStartup(e);
 
         // 未処理例外をキャッチしてクラッシュを防ぐ

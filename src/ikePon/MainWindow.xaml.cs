@@ -55,11 +55,16 @@ public partial class MainWindow : Window
     private static readonly HashSet<string> ImageExtensions = new(StringComparer.OrdinalIgnoreCase)
         { ".jpg", ".jpeg", ".png", ".bmp", ".gif", ".webp", ".tiff", ".tif" };
 
+    // 静止画ファイル、またはスライドショーのフォルダ（v2.9.2〜。静止画パッドと同じく音声なし・映像のみ）
     private static bool IsImageFile(string? path) =>
-        !string.IsNullOrEmpty(path) && ImageExtensions.Contains(System.IO.Path.GetExtension(path));
+        !string.IsNullOrEmpty(path) && (ImageExtensions.Contains(System.IO.Path.GetExtension(path)) || PadSettings.IsSlideShowPath(path));
 
     // 動画パッド（MOV、または PIC＝音無し動画）。静止画は含まない
     private static bool IsVideoPad(PadSettings? pad) => pad?.IsVideo == true;
+
+    // DISPLAY に出しているスライドショー（フォルダ・番目・枚数。出していなければ null, 0, 0）。v2.9.2〜
+    private string? _slideShowFolder;
+    private int _slideShowPos, _slideShowCount;
 
     // 現在映像面に出ている（または最後に出した）動画が PIC（音無し動画）なら true。
     // PIC 動画は BGM と共存するため、BGM 再生時の MOV 停止判定から除外する
@@ -255,6 +260,12 @@ public partial class MainWindow : Window
         _movieCtrl.VideoShown            += OnMovieVideoShown;
         _movieCtrl.VideoFreezeAtEnd      += OnVideoFreezeAtEnd;
         _movieCtrl.VideoEndedWhileFading += OnVideoEndedWhileFading;
+        _movieCtrl.SlideShowPositionChanged += (folder, pos, count) =>
+        {
+            _slideShowFolder = folder;
+            _slideShowPos    = pos;
+            _slideShowCount  = count;
+        };
 
         WireMidi();
         ApplyMidiSettings();
@@ -354,6 +365,8 @@ public partial class MainWindow : Window
                 MarkDirty();
             };
             pad.SeekRequested += (_, fraction) => SeekPad(captured, fraction);
+            // スライドショー表示中に音量の欄の番目を変えた → その番目から再生（v2.9.2〜）
+            pad.SlideShowJumpRequested += (_, index) => _movieCtrl.SlideShowJumpTo(index);
             pad.PadVolumeChanged += (_, gainInt) =>
             {
                 var padSettings = _playback.GetPadSettings(captured);
@@ -1062,6 +1075,10 @@ public partial class MainWindow : Window
                     : 1.0f;
             }
             _padButtons[i].UpdateState(state, pos, pad, fadeGain, totalSec, imageDisplaying, iGain, isMissing, isPreparingVideo);
+            // スライドショーのパッドを表示中なら、音量の欄に「番目/枚数」を出す（v2.9.2〜）
+            bool slideHere = imageDisplaying && _slideShowCount > 0
+                             && string.Equals(pad?.FilePath, _slideShowFolder, StringComparison.OrdinalIgnoreCase);
+            _padButtons[i].SetSlideShowCounter(slideHere ? _slideShowPos : 0, slideHere ? _slideShowCount : 0);
         }
         UpdateActionButtons();
         UpdateBankBlink();
@@ -2636,9 +2653,10 @@ public partial class MainWindow : Window
     {
         if (!e.Data.GetDataPresent(DataFormats.FileDrop)) return;
         if (e.Data.GetData(DataFormats.FileDrop) is not string[] files) return;
+        // パッドへのフォルダ＝スライドショーのパッド（v2.9.2〜。v2.3.4〜v2.9.1 はそのパッドから連続配置。連続配置はバンクへのドロップのみに）
         if (DroppedFolder(e) is { } folder)
         {
-            FillBankFromFolder(_playback.ActiveBank, folder, renameBank: false, startPad: padIndex);
+            AssignFileToPad(padIndex, folder);
             e.Handled = true;
             return;
         }
@@ -4512,11 +4530,15 @@ public partial class MainWindow : Window
     private void Menu_Settings(object sender, RoutedEventArgs e)
     {
         int    prevPreload = _settings.PreloadThresholdSeconds;
+        string prevSlideShow = System.Text.Json.JsonSerializer.Serialize(_settings.SlideShow);
 
         var dlg = new ikePon.UI.Dialogs.SettingsDialog(_settings) { Owner = this };
         if (dlg.ShowDialog() == true)
         {
             _engine.PaSeparate = _settings.PaSeparateMode;
+            // スライドショーの設定が変わったら、取っておいたスライドショーを新しい設定で作り直す
+            if (System.Text.Json.JsonSerializer.Serialize(_settings.SlideShow) != prevSlideShow)
+                _movieCtrl.ResetSlideShows();
             _movieCtrl.ReloadStandbyImage();
             ApplyMidiSettings();
             _midi.SetDevice(_settings.SelectedMidiDeviceName);
