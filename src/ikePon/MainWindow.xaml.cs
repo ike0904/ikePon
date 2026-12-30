@@ -1471,6 +1471,9 @@ public partial class MainWindow : Window
 
         // Y/N 確認中（インフォメーションの Y・N ボタンと同じ。v2.5.6〜 AnswerConfirm にまとめた）
         if (key is Key.Y or Key.N && AnswerConfirm(key == Key.Y)) return true;
+        // 確認中の ESC は N と同じ（キャンセルして元に戻る。v2.9.8〜）。この 1 回は ALL CUT にならない（もう一度押せば ALL CUT）。
+        // MIDI・画面のボタンの ALL CUT はいつでも効く
+        if (key == Key.Escape && AnyConfirmPending && AnswerConfirm(false)) return true;
 
         // カット・コピー・ペースト（Ctrl+X / C / V）・削除（Del）: マウスが乗っているパッド・バンク（v2.3.9〜）
         // パッドキー（X・C・V）より先に受ける。音量などの入力中は文字の編集に使う
