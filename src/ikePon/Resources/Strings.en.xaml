@@ -216,6 +216,8 @@
     <!-- Context menus -->
     <sys:String x:Key="Str_CM_FadeOut">Fade Out</sys:String>
     <sys:String x:Key="Str_CM_CutOut">Cut Out</sys:String>
+    <sys:String x:Key="Str_CM_CutIn">Cut In</sys:String>
+    <sys:String x:Key="Str_CM_FadeIn">Fade In</sys:String>
     <sys:String x:Key="Str_CM_PauseResume">Pause/Resume</sys:String>
     <sys:String x:Key="Str_CM_Detail">Details...</sys:String>
     <sys:String x:Key="Str_CM_Rename">Rename</sys:String>

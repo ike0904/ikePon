@@ -3720,6 +3720,31 @@ public partial class MainWindow : Window
 
     private void StandbyButton_Click(object sender, RoutedEventArgs e) => ToggleStandbyPic();
 
+    /// <summary>
+    /// 右クリックで、全体設定にかかわらずカット／フェードを選んで切り替える（v3.0.1〜）。
+    /// ON のときは カットアウト / フェードアウト、OFF のときは カットイン / フェードイン。LOCK 中も使える
+    /// </summary>
+    private void StandbyButton_RightClick(object sender, MouseButtonEventArgs e)
+    {
+        e.Handled = true;
+        bool on = _movieCtrl.StandbyEnabled;
+        var cm = new ContextMenu { PlacementTarget = StandbyButton };
+        var cut  = new MenuItem { Header = L.S(on ? "Str_CM_CutOut"  : "Str_CM_CutIn") };
+        var fade = new MenuItem { Header = L.S(on ? "Str_CM_FadeOut" : "Str_CM_FadeIn") };
+        cut.Click  += (_, _) => SetStandbyPic(!on, fade: false);
+        fade.Click += (_, _) => SetStandbyPic(!on, fade: true);
+        cm.Items.Add(cut);
+        cm.Items.Add(fade);
+        ikePon.UI.MenuCancel.Add(cm);
+        cm.IsOpen = true;
+    }
+
+    private void SetStandbyPic(bool on, bool fade)
+    {
+        _movieCtrl.SetStandby(on, fade);
+        Logger.Log($"[Main] STANDBY PIC -> {(on ? "ON" : "OFF")} ({(fade ? "fade" : "cut")})");
+    }
+
     /// <summary>STANDBY PIC の ON/OFF（ボタン・[0] キー・MIDI）。OFF でスタンバイ画像を消して真っ黒に</summary>
     private void ToggleStandbyPic()
     {

@@ -23,11 +23,18 @@ public sealed class MovieController : IDisposable
     public bool StandbyEnabled { get; private set; } = true;
     public event Action<bool>? StandbyEnabledChanged;
 
-    public void ToggleStandby()
+    public void ToggleStandby() => SetStandby(!StandbyEnabled);
+
+    /// <summary>
+    /// STANDBY PIC を ON/OFF する。fade が null なら全体設定のスタンバイ画像のフェードイン／フェードアウトに従う。
+    /// true / false なら設定にかかわらずフェード／カット（ボタンの右クリックのメニュー、v3.0.1〜）
+    /// </summary>
+    public void SetStandby(bool on, bool? fade = null)
     {
-        StandbyEnabled = !StandbyEnabled;
-        _window?.SetStandbyEnabled(StandbyEnabled);
-        StandbyEnabledChanged?.Invoke(StandbyEnabled);
+        if (StandbyEnabled == on) return;
+        StandbyEnabled = on;
+        _window?.SetStandbyEnabled(on, fade);
+        StandbyEnabledChanged?.Invoke(on);
     }
     public bool IsFullScreen   => _settings.MovieMode == MovieDisplayMode.FullScreen;
     public bool IsBuffering    => _window?.IsBuffering ?? false;

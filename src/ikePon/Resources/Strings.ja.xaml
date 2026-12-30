@@ -216,6 +216,8 @@
     <!-- 右クリックメニュー -->
     <sys:String x:Key="Str_CM_FadeOut">フェードアウト</sys:String>
     <sys:String x:Key="Str_CM_CutOut">カットアウト</sys:String>
+    <sys:String x:Key="Str_CM_CutIn">カットイン</sys:String>
+    <sys:String x:Key="Str_CM_FadeIn">フェードイン</sys:String>
     <sys:String x:Key="Str_CM_PauseResume">一時停止／再開</sys:String>
     <sys:String x:Key="Str_CM_Detail">詳細設定...</sys:String>
     <sys:String x:Key="Str_CM_Rename">名前を変更</sys:String>

@@ -395,7 +395,8 @@
                             Margin="0,0,4,0"
                             Cursor="Hand"
                             Focusable="False"
-                            Click="StandbyButton_Click">
+                            Click="StandbyButton_Click"
+                            MouseRightButtonUp="StandbyButton_RightClick">
                         <Button.Style>
                             <Style TargetType="Button">
                                 <Setter Property="Template">

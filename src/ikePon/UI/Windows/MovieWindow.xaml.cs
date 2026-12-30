@@ -387,9 +387,10 @@ public partial class MovieWindow : Window
 
     /// <summary>
     /// STANDBY PIC の ON/OFF。スタンバイ表示中ならその場で反映し、全体設定のスタンバイ画像の
-    /// フェードイン／フェードアウトの設定に従う。映像・静止画を出しているときは、スタンバイに戻るときから反映
+    /// フェードイン／フェードアウトの設定に従う（fade を指定したら設定にかかわらずフェード／カット、v3.0.1〜）。
+    /// 映像・静止画を出しているときは、スタンバイに戻るときから反映（そのときは全体設定に従う）
     /// </summary>
-    public void SetStandbyEnabled(bool on)
+    public void SetStandbyEnabled(bool on, bool? fade = null)
     {
         if (StandbyEnabled == on) return;
         StandbyEnabled = on;
@@ -412,9 +413,9 @@ public partial class MovieWindow : Window
         {
             LoadStandbyImage(_settings.MovieStandbyImagePath);
             SetStandbyImageOpacity(0.0);
-            StartStandbyFadeIn();
+            StartStandbyFadeIn(fade);
         }
-        else if (_settings.StandbyFadeOut && _settings.LongFadeDuration > 0.02f && cur > 0.01)
+        else if ((fade ?? _settings.StandbyFadeOut) && _settings.LongFadeDuration > 0.02f && cur > 0.01)
         {
             _standbyFadeOutFrom      = cur;
             _standbyFadeOutStartTick = Environment.TickCount64;
@@ -679,10 +680,11 @@ public partial class MovieWindow : Window
         Debug.WriteLine("[MW] StopFadeTimer: interrupted");
     }
 
-    private void StartStandbyFadeIn()
+    /// <summary>スタンバイ画像をフェードインする。fade が null なら全体設定の「フェードイン」に従う</summary>
+    private void StartStandbyFadeIn(bool? fade = null)
     {
         float duration = _settings.FadeInDuration;
-        if (!_settings.StandbyFadeIn || duration <= 0.02f)
+        if (!(fade ?? _settings.StandbyFadeIn) || duration <= 0.02f)
         {
             SetStandbyImageOpacity(1.0);
             return;
