@@ -255,6 +255,7 @@ public partial class MainWindow : Window
             if (Dispatcher.CheckAccess()) UpdateFullButton(on);
             else Dispatcher.Invoke(() => UpdateFullButton(on));
         };
+        _movieCtrl.StandbyEnabledChanged += UpdateStandbyButton;
         _movieCtrl.StatusMessage        += msg => Dispatcher.Invoke(() => SetInfo2(msg));
         _movieCtrl.VideoLoopEndReached   += OnVideoLoopEndReached;
         _movieCtrl.VideoShown            += OnMovieVideoShown;
@@ -288,6 +289,7 @@ public partial class MainWindow : Window
             // テンプレートパーツはLoaded後に確実に取得できる
             UpdateFullButton(_movieCtrl.IsFullScreen);
             UpdateDispButton(_movieCtrl.DisplayActive);
+            UpdateStandbyButton(_movieCtrl.StandbyEnabled);
             _initComplete = true;
             if (_assocFilePath != null) await LoadProjectAsync(_assocFilePath);
         };
@@ -1382,7 +1384,7 @@ public partial class MainWindow : Window
         // （他アプリでの自由なタイピングを妨げないため）
         if (!IsActive)
         {
-            bool isOurKey = key == Key.Escape || key == Key.D8 || key == Key.D9 || key == Key.D0 ||
+            bool isOurKey = key == Key.Escape || key == Key.D7 || key == Key.D8 || key == Key.D9 || key == Key.D0 ||
                             key == Key.Space || key == Key.Return || key == Key.M ||
                             key == Key.Y || key == Key.N || key == Key.Z ||
                             _keyMapper.GetPadIndex(key).HasValue ||
@@ -1498,15 +1500,15 @@ public partial class MainWindow : Window
             return true;
         }
 
-        // LOCK ボタン（[8]キー。v2.5.1 までは 9）
-        if (key == Key.D8)
+        // LOCK ボタン（[7]キー。v2.9.3〜。v2.5.2〜v2.9.2 は 8、v2.5.1 までは 9）
+        if (key == Key.D7)
         {
             SetLocked(!_isLocked);
             return true;
         }
 
-        // FULL ボタン（[9]キー。v2.5.1 までは 0）
-        if (key == Key.D9)
+        // FULL ボタン（[8]キー。v2.9.3〜。v2.5.2〜v2.9.2 は 9、v2.5.1 までは 0）
+        if (key == Key.D8)
         {
             if (_isLocked) return true;
             _fullBd ??= FullButton.Template.FindName("FullBd", FullButton) as System.Windows.Controls.Border;
@@ -1516,8 +1518,15 @@ public partial class MainWindow : Window
             return true;
         }
 
-        // DISPLAY ボタン（[0]キー。v2.5.1 までは -）
+        // STANDBY PIC ボタン（[0]キー、v2.9.3〜）。本番中に使う操作なので LOCK 中も受け付ける
         if (key == Key.D0)
+        {
+            ToggleStandbyPic();
+            return true;
+        }
+
+        // DISPLAY ボタン（[9]キー。v2.9.3〜。v2.5.2〜v2.9.2 は 0、v2.5.1 までは -）
+        if (key == Key.D9)
         {
             if (_isLocked) return true;
             _dispBd ??= DispButton.Template.FindName("DispBd", DispButton) as System.Windows.Controls.Border;
@@ -2994,6 +3003,7 @@ public partial class MainWindow : Window
         _midi.MemTriggered     += (idx, slot) => _faders[idx].TriggerMemory(slot);
         _midi.FaderCCReceived  += OnFaderCC;
         _midi.TalkTriggered    += () => _faders[TalkFaderIndex].ToggleTalk();
+        _midi.StandbyTriggered += ToggleStandbyPic;
         _midi.FootSwitchChanged += OnFootSwitch;
         _midi.MessageMonitored  += ShowMidiMonitor;
         _midi.BankStepTriggered += delta =>
@@ -3651,6 +3661,30 @@ public partial class MainWindow : Window
             _movieCtrl.PlayVideo(pad.FilePath, startSec, pad.EndPositionSec, PlaybackController.VideoAfterOf(pad));
             break;
         }
+    }
+
+    // ─── STANDBY PIC（スタンバイ画像の ON/OFF、v2.9.3〜） ───────────────────────
+    private System.Windows.Controls.Border? _standbyBd;
+
+    private void StandbyButton_Click(object sender, RoutedEventArgs e) => ToggleStandbyPic();
+
+    /// <summary>STANDBY PIC の ON/OFF（ボタン・[0] キー・MIDI）。OFF でスタンバイ画像を消して真っ黒に</summary>
+    private void ToggleStandbyPic()
+    {
+        _movieCtrl.ToggleStandby();
+        Logger.Log($"[Main] STANDBY PIC -> {(_movieCtrl.StandbyEnabled ? "ON" : "OFF")}");
+    }
+
+    // 色は TALK と同じ: 紺地、ON は黄枠（太）、OFF は青枠。OFF のあいだは右に「スタンバイ画像消去中」
+    private void UpdateStandbyButton(bool isOn)
+    {
+        _standbyBd ??= StandbyButton.Template.FindName("StandbyBd", StandbyButton) as System.Windows.Controls.Border;
+        if (_standbyBd != null)
+        {
+            _standbyBd.BorderBrush     = isOn ? new SolidColorBrush(Color.FromRgb(0xFF, 0xD7, 0x00)) : new SolidColorBrush(Color.FromRgb(0x2A, 0x4A, 0x7A));
+            _standbyBd.BorderThickness = new Thickness(isOn ? 2.5 : 2);
+        }
+        StandbyOffBadge.Visibility = isOn ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void UpdateFullButton(bool isOn)

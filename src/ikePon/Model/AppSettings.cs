@@ -26,6 +26,8 @@ public class AppSettings
     [System.Text.Json.Serialization.JsonPropertyName("StandbyFadeInDuration")]
     public float FadeInDuration { get; set; } = 1.0f;
     public bool StandbyFadeIn { get; set; } = true;
+    // STANDBY PIC を OFF にしたとき、スタンバイ画像をフェードアウトで消す（時間は全体設定のフェードアウト時間、v2.9.3〜）
+    public bool StandbyFadeOut { get; set; } = true;
     // スライドショー（スタンバイ画像のフォルダ・フォルダのパッドで共通、v2.9.2〜）
     public SlideShowSettings SlideShow { get; set; } = new();
     public double? MovieWindowX { get; set; }

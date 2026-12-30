@@ -292,7 +292,7 @@
                                                         <TextBlock x:Name="LockIcon" Text="&#xE72E;" FontFamily="Segoe MDL2 Assets" FontSize="13" Foreground="White" VerticalAlignment="Center"/>
                                                         <Border Style="{StaticResource KeyBadge}" Height="18" MinWidth="18" Margin="6,0,0,0"
                                                                 VerticalAlignment="Center" HorizontalAlignment="Left">
-                                                            <TextBlock Text="8" Style="{StaticResource KeyBadgeText}" FontSize="11"/>
+                                                            <TextBlock Text="7" Style="{StaticResource KeyBadgeText}" FontSize="11"/>
                                                         </Border>
                                                     </StackPanel>
                                                 </Grid>
@@ -313,7 +313,7 @@
                     </Button>
                     <!-- FullButton（v2.5.2〜 メニューバーの行へ。最初に設定したら本番中はほとんど押さないため小さく） -->
                     <Button x:Name="FullButton"
-                            Height="26"
+                            Height="26" Width="120"
                             Margin="0,0,4,0"
                             Cursor="Hand"
                             Focusable="False"
@@ -327,13 +327,13 @@
                                                     BorderBrush="#2A7A2A" BorderThickness="2" CornerRadius="4" Padding="8,0,2,0">
                                                 <Grid>
                                                     <Border x:Name="Hover" Background="#18FFFFFF" CornerRadius="2" Margin="-8,0,-2,0" Visibility="Collapsed" IsHitTestVisible="False"/>
-                                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                        <TextBlock x:Name="FullText" Text="FULL SCR" FontSize="11" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
+                                                    <DockPanel VerticalAlignment="Center" LastChildFill="True">
                                                         <Border Style="{StaticResource KeyBadge}" Height="18" MinWidth="18" Margin="6,0,0,0"
-                                                                VerticalAlignment="Center" HorizontalAlignment="Left">
-                                                            <TextBlock Text="9" Style="{StaticResource KeyBadgeText}" FontSize="11"/>
+                                                                DockPanel.Dock="Right" VerticalAlignment="Center" HorizontalAlignment="Left">
+                                                            <TextBlock Text="8" Style="{StaticResource KeyBadgeText}" FontSize="11"/>
                                                         </Border>
-                                                    </StackPanel>
+                                                        <TextBlock x:Name="FullText" HorizontalAlignment="Center" Text="FULL SCR" FontSize="11" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
+                                                    </DockPanel>
                                                 </Grid>
                                             </Border>
                                             <ControlTemplate.Triggers>
@@ -352,7 +352,7 @@
                     </Button>
                     <!-- DispButton（v2.5.2〜 メニューバーの行へ。最初に設定したら本番中はほとんど押さないため小さく） -->
                     <Button x:Name="DispButton"
-                            Height="26"
+                            Height="26" Width="120"
                             Margin="0,0,4,0"
                             Cursor="Hand"
                             Focusable="False"
@@ -366,13 +366,13 @@
                                                     BorderBrush="#2A7A2A" BorderThickness="2" CornerRadius="4" Padding="8,0,2,0">
                                                 <Grid>
                                                     <Border x:Name="Hover" Background="#18FFFFFF" CornerRadius="2" Margin="-8,0,-2,0" Visibility="Collapsed" IsHitTestVisible="False"/>
-                                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                        <TextBlock x:Name="DispText" Text="DISPLAY" FontSize="11" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
+                                                    <DockPanel VerticalAlignment="Center" LastChildFill="True">
                                                         <Border Style="{StaticResource KeyBadge}" Height="18" MinWidth="18" Margin="6,0,0,0"
-                                                                VerticalAlignment="Center" HorizontalAlignment="Left">
-                                                            <TextBlock Text="0" Style="{StaticResource KeyBadgeText}" FontSize="11"/>
+                                                                DockPanel.Dock="Right" VerticalAlignment="Center" HorizontalAlignment="Left">
+                                                            <TextBlock Text="9" Style="{StaticResource KeyBadgeText}" FontSize="11"/>
                                                         </Border>
-                                                    </StackPanel>
+                                                        <TextBlock x:Name="DispText" HorizontalAlignment="Center" Text="DISPLAY" FontSize="11" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
+                                                    </DockPanel>
                                                 </Grid>
                                             </Border>
                                             <ControlTemplate.Triggers>
@@ -389,6 +389,50 @@
                             </Style>
                         </Button.Style>
                     </Button>
+                    <!-- StandbyButton（STANDBY PIC。スタンバイ画像の ON/OFF、v2.9.3〜）。色は TALK と同じ（紺地・青枠、ON で黄枠） -->
+                    <Button x:Name="StandbyButton"
+                            Height="26" Width="120"
+                            Margin="0,0,4,0"
+                            Cursor="Hand"
+                            Focusable="False"
+                            Click="StandbyButton_Click">
+                        <Button.Style>
+                            <Style TargetType="Button">
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="StandbyBd" Background="#0E1E3A"
+                                                    BorderBrush="#FFD700" BorderThickness="2.5" CornerRadius="4" Padding="8,0,2,0">
+                                                <Grid>
+                                                    <Border x:Name="Hover" Background="#18FFFFFF" CornerRadius="2" Margin="-8,0,-2,0" Visibility="Collapsed" IsHitTestVisible="False"/>
+                                                    <DockPanel VerticalAlignment="Center" LastChildFill="True">
+                                                        <Border Style="{StaticResource KeyBadge}" Height="18" MinWidth="18" Margin="6,0,0,0"
+                                                                DockPanel.Dock="Right" VerticalAlignment="Center" HorizontalAlignment="Left">
+                                                            <TextBlock Text="0" Style="{StaticResource KeyBadgeText}" FontSize="11"/>
+                                                        </Border>
+                                                        <TextBlock x:Name="StandbyText" HorizontalAlignment="Center" Text="STANDBY PIC" FontSize="11" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
+                                                    </DockPanel>
+                                                </Grid>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="Hover" Property="Visibility" Value="Visible"/>
+                                                </Trigger>
+                                                <Trigger Property="IsPressed" Value="True">
+                                                    <Setter TargetName="Hover" Property="Background" Value="#30FFFFFF"/>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <!-- STANDBY PIC OFF のあいだ「スタンバイ画像消去中」をインフォメーションの警告色で出す（v2.9.3〜） -->
+                    <Border x:Name="StandbyOffBadge" Background="#442200" CornerRadius="3" Padding="8,2"
+                            Margin="4,0,0,0" VerticalAlignment="Center" Visibility="Collapsed" IsHitTestVisible="False">
+                        <TextBlock Text="{StaticResource Str_Info_StandbyOff}" FontSize="12" FontWeight="Bold" Foreground="#FFDD00"/>
+                    </Border>
                 </StackPanel>
 
                 <!-- MIDI モニター（メニューバー右端。受信したノート/CC と割り当て機能を 5 秒表示） -->

@@ -89,7 +89,8 @@ public partial class MovieWindow : Window
     /// DISPが点灯中にスタンバイ画像なし・映像なし・バッファ中でもない = 黒画面状態
     /// </summary>
     public bool IsBlackScreen =>
-        !IsBuffering && !_videoVisible && (_fgStandbyImage?.Source ?? StandbyImage.Source) == null && _slide == null;
+        !IsBuffering && !_videoVisible && (_fgStandbyImage?.Source ?? StandbyImage.Source) == null && _slide == null
+        && StandbyEnabled; // STANDBY PIC OFF でわざと黒にしているときは警告しない
 
     // WH_MOUSE_LL フック（ダブルクリック検出）
     private IntPtr _mouseHook = IntPtr.Zero;
@@ -371,8 +372,91 @@ public partial class MovieWindow : Window
 
     // ───────────────────────── 映像制御 ─────────────────────────
 
+    // ───────────────────────── STANDBY PIC（v2.9.3〜） ─────────────────────────
+    // OFF のあいだはスタンバイ画像（スライドショーを含む）を出さず黒にする。パッドの映像・静止画は関係なく出る
+
+    /// <summary>スタンバイ画像を出すか（STANDBY PIC ボタン）</summary>
+    public bool StandbyEnabled { get; private set; } = true;
+
+    private DispatcherTimer? _standbyFadeOutTimer;
+    private long   _standbyFadeOutStartTick;
+    private double _standbyFadeOutFrom;
+
+    /// <summary>窓を作った直後に、MovieController が覚えている ON/OFF を反映する（フェードなし）</summary>
+    public void InitStandbyEnabled(bool on) => StandbyEnabled = on;
+
+    /// <summary>
+    /// STANDBY PIC の ON/OFF。スタンバイ表示中ならその場で反映し、全体設定のスタンバイ画像の
+    /// フェードイン／フェードアウトの設定に従う。映像・静止画を出しているときは、スタンバイに戻るときから反映
+    /// </summary>
+    public void SetStandbyEnabled(bool on)
+    {
+        if (StandbyEnabled == on) return;
+        StandbyEnabled = on;
+        bool showingStandby = !_videoVisible && !_imageShown && !IsBuffering && _fadeTimer == null && _contentFadeInTimer == null;
+        Logger.Log($"[MW] SetStandbyEnabled: {on} showingStandby={showingStandby}");
+        if (!showingStandby) return;
+
+        // 途中のフェードは今の見え方から続ける
+        double cur = _fgStandbyImage?.Opacity ?? StandbyImage.Opacity;
+        StopStandbyFadeOut();
+        if (_standbyFadeInTimer != null)
+        {
+            _standbyFadeInTimer.Stop();
+            _standbyFadeInTimer.Tick -= StandbyFadeIn_Tick;
+            _standbyFadeInTimer = null;
+        }
+        ShowFgStandby(1.0);
+
+        if (on)
+        {
+            LoadStandbyImage(_settings.MovieStandbyImagePath);
+            SetStandbyImageOpacity(0.0);
+            StartStandbyFadeIn();
+        }
+        else if (_settings.StandbyFadeOut && _settings.LongFadeDuration > 0.02f && cur > 0.01)
+        {
+            _standbyFadeOutFrom      = cur;
+            _standbyFadeOutStartTick = Environment.TickCount64;
+            _standbyFadeOutTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
+            _standbyFadeOutTimer.Tick += StandbyFadeOut_Tick;
+            _standbyFadeOutTimer.Start();
+        }
+        else
+        {
+            ClearStandbyContent();
+        }
+    }
+
+    private void StandbyFadeOut_Tick(object? sender, EventArgs e)
+    {
+        double p = (Environment.TickCount64 - _standbyFadeOutStartTick) / 1000.0 / Math.Max(_settings.LongFadeDuration, 0.01f);
+        SetStandbyImageOpacity(_standbyFadeOutFrom * (1.0 - Math.Min(p, 1.0)));
+        if (p < 1.0) return;
+        StopStandbyFadeOut();
+        ClearStandbyContent();
+    }
+
+    private void StopStandbyFadeOut()
+    {
+        if (_standbyFadeOutTimer == null) return;
+        _standbyFadeOutTimer.Stop();
+        _standbyFadeOutTimer.Tick -= StandbyFadeOut_Tick;
+        _standbyFadeOutTimer = null;
+    }
+
+    /// <summary>スタンバイ画像・スライドショーを外して黒にする（不透明度は次に出すものに備えて 1 に戻す）</summary>
+    private void ClearStandbyContent()
+    {
+        StandbyImage.Source = null;
+        if (_fgStandbyImage != null) _fgStandbyImage.Source = null;
+        HideSlideShow();
+        SetStandbyImageOpacity(1.0);
+    }
+
     public void LoadStandbyImage(string? path)
     {
+        if (!StandbyEnabled) path = null; // STANDBY PIC が OFF なら黒（v2.9.3〜）
         // フォルダならスライドショー（v2.9.2〜）
         if (IsSlideShowFolder(path))
         {
@@ -624,6 +708,7 @@ public partial class MovieWindow : Window
 
     private void StopStandbyFadeIn()
     {
+        StopStandbyFadeOut(); // STANDBY PIC OFF のフェードアウト中に別の表示が始まったら打ち切る
         if (_standbyFadeInTimer == null) return;
         _standbyFadeInTimer.Stop();
         _standbyFadeInTimer.Tick -= StandbyFadeIn_Tick;

@@ -33,6 +33,8 @@
     <sys:String x:Key="Str_Dlg_Settings_StandbyHint">Change image or folder: Drag &amp; drop here (a folder plays as a slideshow)</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_FadeInTime">Fade In Duration</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_StandbyFadeIn">Fade In</sys:String>
+    <sys:String x:Key="Str_Dlg_Settings_StandbyFadeOut">Fade Out (when STANDBY PIC is turned off)</sys:String>
+    <sys:String x:Key="Str_Info_StandbyOff">Standby image OFF</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_PaSeparate">PA Separate Mode</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_MidiDevice">MIDI Input Device</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_Interlock">Interlock</sys:String>

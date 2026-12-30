@@ -28,6 +28,7 @@ public partial class SettingsDialog : Window
         CkPaSeparate.IsChecked = settings.PaSeparateMode;
         TbFadeIn.Text = settings.FadeInDuration.ToString("F1");
         CkStandbyFadeIn.IsChecked = settings.StandbyFadeIn;
+        CkStandbyFadeOut.IsChecked = settings.StandbyFadeOut;
         TbLongFade.Text  = settings.LongFadeDuration.ToString("F1");
         TbInterlock.Text = settings.InterLockMs.ToString();
         TbPreload.Text   = settings.PreloadThresholdSeconds.ToString();
@@ -106,6 +107,7 @@ public partial class SettingsDialog : Window
         _settings.PaSeparateMode          = CkPaSeparate.IsChecked == true;
         _settings.FadeInDuration          = fadeIn;
         _settings.StandbyFadeIn           = CkStandbyFadeIn.IsChecked == true;
+        _settings.StandbyFadeOut          = CkStandbyFadeOut.IsChecked == true;
         _settings.LongFadeDuration        = longFade;
         _settings.InterLockMs             = interlock;
         _settings.PreloadThresholdSeconds = preload;

@@ -18,6 +18,17 @@ public sealed class MovieController : IDisposable
     private volatile bool _pendingOpen;
 
     public bool DisplayActive  { get; private set; }
+
+    /// <summary>STANDBY PIC（スタンバイ画像を出すか）。起動時は ON。DISPLAY を閉じても覚えておく（v2.9.3〜）</summary>
+    public bool StandbyEnabled { get; private set; } = true;
+    public event Action<bool>? StandbyEnabledChanged;
+
+    public void ToggleStandby()
+    {
+        StandbyEnabled = !StandbyEnabled;
+        _window?.SetStandbyEnabled(StandbyEnabled);
+        StandbyEnabledChanged?.Invoke(StandbyEnabled);
+    }
     public bool IsFullScreen   => _settings.MovieMode == MovieDisplayMode.FullScreen;
     public bool IsBuffering    => _window?.IsBuffering ?? false;
     public bool IsFading       => _window?.IsFading    ?? false;
@@ -81,6 +92,7 @@ public sealed class MovieController : IDisposable
         if (_window == null || !_window.IsVisible)
         {
             _window = new MovieWindow(_settings, _libVLC!);
+            _window.InitStandbyEnabled(StandbyEnabled);
             _window.FullScreenChanged     += OnWindowFullScreenChanged;
             _window.LoopEndReached        += OnWindowLoopEndReached;
             _window.VideoShown            += OnWindowVideoShown;
