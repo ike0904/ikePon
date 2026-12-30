@@ -33,6 +33,7 @@ C_PAUSE  = (40, 150, 75)
 C_SCREEN = (35, 95, 65)
 C_TALK   = (20, 160, 200)
 C_BANK   = (225, 135, 25)
+C_STBY   = (30, 60, 120)   # STANDBY PIC（v2.9.3〜）
 C_MOV    = (154, 74, 204)
 C_SE     = (40, 150, 75)
 C_MASTER = (120, 120, 120)
@@ -50,8 +51,8 @@ def bank_b():
     return [
         [(64 + i, ["BANK", "ABCD"[i]], C_BANK, WHITE) for i in range(4)],
         [(60 + i, ["BANK", "EFGH"[i]], C_BANK, WHITE) for i in range(4)],
-        [(56, ["\u2014"], C_NONE, (150, 150, 150)), (57, ["—"], C_NONE, (150, 150, 150)),
-         (58, ["\u2014"], C_NONE, (150, 150, 150)), (59, ["\u2014"], C_NONE, (150, 150, 150))],  # FULL SCR, DISPLAY は v2.6.0 で廃止
+        [(56, ["STANDBY", "PIC"], C_STBY, WHITE), (57, ["—"], C_NONE, (150, 150, 150)),
+         (58, ["\u2014"], C_NONE, (150, 150, 150)), (59, ["\u2014"], C_NONE, (150, 150, 150))],  # 56 は STANDBY PIC（v2.9.3〜）。58, 59 の FULL SCR, DISPLAY は v2.6.0 で廃止
         [(52, ["ALL", "CUT"], C_CUT, WHITE), (53, ["ALL", "FADE"], C_FADE, WHITE),
          (54, ["PAUSE"], C_PAUSE, WHITE), (55, ["TALK"], C_TALK, WHITE)],
     ]

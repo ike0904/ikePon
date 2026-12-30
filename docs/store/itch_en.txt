@@ -15,7 +15,7 @@ Kind of project : Downloadable
 Classification  : Tools
 Release status  : Released
 Pricing         : No payments（寄付を受けるなら $0 or donate）
-Uploads         : ikePon280.zip（Windows にチェック）
+Uploads         : ikePon300.zip（Windows にチェック）
 Custom noun     : app
 Genre           : （出なければ空欄でよい）
 Community       : Comments
@@ -47,12 +47,15 @@ Quiz shows, school events, company parties, live streams, small gigs...
 - Layer sound effects over playing BGM.
 - Show videos and still images in a separate window. Put it on a projector and go full screen.
 - Set volume, fade in, fade out and loop for each pad.
-- "Play Next" keeps BGM playing continuously, or runs a slideshow of still images.
+- "Play Next" keeps BGM playing continuously, or shows still images one after another.
+- Slideshow: plays the photos and videos in a folder with a slow zoom and pan,
+  on the standby screen or from a pad. Sideways photos are straightened automatically.
 - Adjust the start and end points of a track by dragging lines on the waveform.
 - TALK: keeps the BGM volume but lowers only the frequencies that clash with voices,
   so the MC and announcements are easy to hear.
 - ALL CUT (ESC) stops everything, ALL FADE (Space) fades everything out.
 - LOCK prevents accidental changes during the show.
+- STANDBY PIC turns the standby image off (black screen) with one touch.
 - Supports MIDI controllers (pad type and keyboard type).
 - PA Separate mode: outputs BGM/video on L and sound effects on R,
   so the PA can control their volumes separately.
@@ -63,14 +66,14 @@ Quiz shows, school events, company parties, live streams, small gigs...
 
 [Requirements]
 
-- Windows 10 / 11 (64-bit)
-- .NET 9 Desktop Runtime
+- Windows 10 (version 2004 or later) / 11 (64-bit)
+- .NET 10 Desktop Runtime
   (if it is not installed, you will be asked to install it on first launch)
 
 
 [Contents]
 
-ikePon280.zip
+ikePon300.zip
   - ikePon.exe (the app)
   - ikePon_manual.pdf (manual, Japanese / English)
   - libvlc folder (used for video playback. Do not delete it)
@@ -102,6 +105,6 @@ Free.
 
 [Update History]
 
-v2.9.0 (2026-12-30) The picture area of the video window is now always 16:9 (also when maximized), and other fixes
+v3.0.0 (2026-12-30) Added the slideshow and the STANDBY PIC button, new key assignments, the video window is now always 16:9, requires .NET 10, and more
 v2.7.0 (2026-12-29) Added "Save with Media", waveform display for SE, and more
 ------------------------------------------------------------

@@ -245,6 +245,7 @@ _row(5, 15.5, [("←", 1), ("↓", 1), ("→", 1)])
 
 C_CUT, C_FADE, C_PAUSE = (200, 40, 40), (40, 80, 200), (40, 150, 60)
 C_LOCK, C_SCR, C_TALK = (140, 30, 30), (30, 110, 60), (20, 150, 200)
+C_STBY = (30, 60, 120)  # STANDBY PIC（紺。画面のボタンと同じく TALK と同じ系統の色、v2.9.3〜）
 C_YES, C_NO = (225, 95, 95), (95, 125, 225)
 C_ARROW, C_EDIT, C_VIEW = (130, 80, 190), (90, 90, 100), (70, 110, 150)
 C_FILE, C_CTRL, C_UNDO = (55, 90, 160), (60, 60, 60), (30, 130, 130)
@@ -254,7 +255,7 @@ FULL_TEXT = {
         "font": FONT_JP_B,
         "normal": {
             "Esc": (["ALL", "CUT"], C_CUT), "Space": (["ALL FADE"], C_FADE), "Enter": (["PAUSE"], C_PAUSE),
-            "8": (["LOCK"], C_LOCK), "9": (["FULL", "SCR"], C_SCR), "0": (["DISP", "LAY"], C_SCR),
+            "7": (["LOCK"], C_LOCK), "8": (["FULL", "SCRN"], C_SCR), "9": (["DISP", "LAY"], C_SCR), "0": (["STBY", "PIC"], C_STBY),
             "M": (["TALK"], C_TALK), "Y": (["はい"], C_YES), "N": (["いいえ"], C_NO),
             "F11": (["全画面"], C_VIEW), "Del": (["削除"], C_EDIT),
             "↑": (["音量", "+"], C_ARROW), "↓": (["音量", "−"], C_ARROW),
@@ -267,7 +268,7 @@ FULL_TEXT = {
             "R": (["名前"], C_EDIT), "X": (["カット"], C_EDIT), "C": (["コピー"], C_EDIT), "V": (["ペー", "スト"], C_EDIT),
         },
         "legend_normal": [("パッド 1〜16", [C_PAD]), ("バンク A〜H", [C_BANK]),
-                          ("ALL CUT, ALL FADE, PAUSE", [C_CUT, C_FADE, C_PAUSE]), ("LOCK, FULL SCR, DISPLAY", [C_LOCK, C_SCR]),
+                          ("ALL CUT, ALL FADE, PAUSE", [C_CUT, C_FADE, C_PAUSE]), ("LOCK, FULL SCREEN, DISPLAY, STANDBY PIC", [C_LOCK, C_SCR, C_STBY]),
                           ("TALK", [C_TALK]), ("確認の Y / N", [C_YES, C_NO]), ("メイン画面の全画面", [C_VIEW]),
                           ("削除（マウスを乗せたパッド・バンク）", [C_EDIT]),
                           ("マウスを乗せたパッドの音量・再生位置（波形の上では拡大・縮小・スクロール）", [C_ARROW])],
@@ -277,7 +278,7 @@ FULL_TEXT = {
         "font": FONT_UI_B,
         "normal": {
             "Esc": (["ALL", "CUT"], C_CUT), "Space": (["ALL FADE"], C_FADE), "Enter": (["PAUSE"], C_PAUSE),
-            "8": (["LOCK"], C_LOCK), "9": (["FULL", "SCR"], C_SCR), "0": (["DISP", "LAY"], C_SCR),
+            "7": (["LOCK"], C_LOCK), "8": (["FULL", "SCRN"], C_SCR), "9": (["DISP", "LAY"], C_SCR), "0": (["STBY", "PIC"], C_STBY),
             "M": (["TALK"], C_TALK), "Y": (["YES"], C_YES), "N": (["NO"], C_NO),
             "F11": (["Full", "screen"], C_VIEW), "Del": (["Delete"], C_EDIT),
             "↑": (["Vol", "+"], C_ARROW), "↓": (["Vol", "−"], C_ARROW),
@@ -290,7 +291,7 @@ FULL_TEXT = {
             "R": (["Re-", "name"], C_EDIT), "X": (["Cut"], C_EDIT), "C": (["Copy"], C_EDIT), "V": (["Paste"], C_EDIT),
         },
         "legend_normal": [("Pads 1–16", [C_PAD]), ("Banks A–H", [C_BANK]),
-                          ("ALL CUT, ALL FADE, PAUSE", [C_CUT, C_FADE, C_PAUSE]), ("LOCK, FULL SCR, DISPLAY", [C_LOCK, C_SCR]),
+                          ("ALL CUT, ALL FADE, PAUSE", [C_CUT, C_FADE, C_PAUSE]), ("LOCK, FULL SCREEN, DISPLAY, STANDBY PIC", [C_LOCK, C_SCR, C_STBY]),
                           ("TALK", [C_TALK]), ("Y / N for confirmations", [C_YES, C_NO]), ("Main window full screen", [C_VIEW]),
                           ("Delete (pad or bank under the mouse)", [C_EDIT]),
                           ("Volume and position of the pad under the mouse (zoom and scroll over the waveform)", [C_ARROW])],

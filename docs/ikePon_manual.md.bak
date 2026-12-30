@@ -1,12 +1,12 @@
 <div style="page-break-after: always; text-align: center; padding-top: 55mm;">
 <p style="font-size: 26pt; font-weight: bold; color: #1a1a2e; margin: 0 0 24px;">ikePon</p>
 <p style="font-size: 13pt; color: #333; margin: 0 0 16px;">ユーザーマニュアル / User Manual</p>
-<p style="font-size: 11pt; color: #888; margin: 0 0 32px;">v2.8.0</p>
+<p style="font-size: 11pt; color: #888; margin: 0 0 32px;">v2.9.0</p>
 <p style="font-size: 10pt; color: #555; margin: 0;">日本語マニュアルは次のページから始まります。</p>
 <p style="font-size: 10pt; color: #555; margin: 0;">English manual starts on the second half of this document.</p>
 </div>
 
-# ikePon v2.8 ユーザーマニュアル
+# ikePon v2.9 ユーザーマニュアル
 
 ---
 
@@ -597,7 +597,8 @@ MC やアナウンスの最中に、BGM・動画の音から **声の帯域（�
 
 - ウィンドウの位置・サイズはアプリ終了時に自動保存され、次回起動時に復元されます
 - 映像が映る部分（上のタイトルバーを除く）は、常に **16:9** です。ウィンドウのサイズを変えても 16:9 を保ちます
-- 全画面にしたとき、モニターが 16:9 でない場合は、16:9 の範囲を真ん中に表示し、周りは黒になります
+- 最大化・全画面にしたとき、モニターが 16:9 でない場合は、16:9 の範囲を真ん中に表示し、周りは黒になります
+- 映像の上で **右クリック** すると、映る部分が 1280×720 のサイズに戻ります（最小は 320×180）
 - **ダブルクリック** でも全画面/ウィンドウモードのトグルができます
 
 ### 9.2 スタンバイ画像
@@ -912,7 +913,7 @@ MIDI キーボードの鍵盤に ikePon の機能を割り当てます。白鍵�
 
 | バージョン | 日付 | 内容 |
 |:---|:------|:--------------------|
-| v2.8.0 | 2026-12-29 | 動画ウィンドウの映像が映る部分（タイトルバーを除く）を、常に 16:9 にするよう変更（これまではタイトルバーを含めたウィンドウ全体が 16:9 だった）。<br>全画面でモニターが 16:9 でない場合は、16:9 の範囲を真ん中に表示するよう変更。 |
+| v2.9.0 | 2026-12-30 | 動画ウィンドウの映像が映る部分（タイトルバーを除く）を、常に 16:9 にするよう変更（これまではタイトルバーを含めたウィンドウ全体が 16:9 だった）。<br>最大化・全画面でモニターが 16:9 でない場合は、16:9 の範囲を真ん中に表示するよう変更。<br>動画ウィンドウのサイズを映る部分で扱うよう変更（初期サイズは 1280×720、最小は 320×180）。<br>DISPLAY を表示したまま終了すると、動画ウィンドウの位置・サイズが保存されない不具合を修正。 |
 | v2.7.0 | 2026-12-29 | 「素材ごとまとめて保存」を追加（フォルダに .ikp と Media フォルダを作り、使っているファイルをコピー）。<br>`.ikp` と同じフォルダより下にあるファイルは、`.ikp` から見た場所で保存するよう変更（フォルダごと別のドライブ・PC へ移しても開ける）。<br>SE のパッドも波形に表示するよう変更（SE が鳴り終わったら、まだ鳴っている BGM, MOV の波形に戻る）。<br>波形の高さをパッドの音量に合わせ、音が割れる部分をオレンジで表示。<br>その他軽微な修正（波形の ◀ ▶ −, ＋ ボタンを見出しの右端へ移し波形を横に広く、余白・高さの調整など）。 |
 | v2.6.0 | 2026-12-29 | 画面を 16:9 にして配置を変更（LOCK, FULL SCR, DISPLAY はメニューバーの行へ、バンクは横 4 × 縦 2）。<br>波形（WAVE）を追加（再生位置・残り時間の表示、クリックでシーク、拡大・縮小・スクロール）。<br>波形の上で再生開始位置・再生終了位置・ループ再生開始位置を表示し、右クリック・ドラッグで変えられるよう変更。<br>出力メーター（OUT）を追加。<br>キーの割り当てを変更（バンク `U` `I` `O` `P` / `J` `K` `L` `;`、LOCK `8`、FULL SCR `9`、DISPLAY `0`、TALK `M`）。<br>マウスを乗せたパッドの音量を `↑` `↓`、再生位置を `←` `→` で変えられるよう変更。<br>パッド・バンクの名前をその場で変えられるよう変更（`Ctrl+R`、右クリックの「名前を変更」）。<br>キーバッジのクリックで背景色を切り替えられるよう変更（`Shift`+クリックで逆順）。<br>TALK にトークボタンモードの「切替」「押す間」ボタンを追加。<br>インフォメーション欄に Y, N ボタンを追加（確認があるときだけ押せる）。<br>右クリックメニューに「キャンセル」を追加し、メニュー表示中の `ESC` はメニューを閉じるだけに変更。<br>MIDI の FULL SCR, DISPLAY（ノート 58, 59、キーボードモードの C#4, D#4）を廃止。<br>その他軽微な修正（メイン画面の最大化でモニター全体に表示、マウスを乗せた場所の説明、前のプロジェクトへ戻すときの確認、`Ctrl+Q` で終了、音量を直接入力したあとの元に戻すの不具合修正など）。 |
 | v2.4.0 | 2026-12-26 | 「再生終了位置での挙動」に「次を再生」（➾）を追加（同じバンクの同じカテゴリの次のパッドへ進む）。<br>パッド・バンクの D&D で「挿入」「入れ替え」「上書き」を選べるよう変更。<br>パッド・バンクのカット・コピー・ペースト・削除に対応（右クリック, `Ctrl+X`, `Ctrl+C`, `Ctrl+V`, `Del`）。<br>フォルダをパッド・バンクにドロップすると、空いているパッドへ自動で配置。<br>再生中でもバンクを切り替えられるよう変更（再生は止まらない）。<br>フェードアウトを独立した設定（＞ バッジ）に、再生中タップを「停止」「一時停止」（‖ バッジ）に変更。<br>再生中に次のパッドを出したとき、即座に切り替えるよう変更（BGM のフェードアウト ON → フェードイン ON はクロスフェード）。<br>静止画の「再生終了位置」を表示時間として使えるよう変更。<br>LOCK OFF なら再生中もバッジを切り替えられるよう変更（LOCK ON 中はパッドの音量も変更不可）。<br>パッドの小ボタンにマウスを乗せると、メニューバー右端に説明を表示。<br>メニューに Language を追加。<br>音声出力でブザーのような音が鳴り続けることがある不具合を修正。<br>その他軽微な修正（読み込みの高速化、アイコン・色・マウスオーバー表示の調整、ダイアログのチェックボックス化など）。 |
@@ -925,7 +926,7 @@ MIDI キーボードの鍵盤に ikePon の機能を割り当てます。白鍵�
 
 <!-- EN_START -->
 
-# ikePon v2.8 User Manual
+# ikePon v2.9 User Manual
 
 ---
 
@@ -1516,7 +1517,8 @@ Shows the L and R level of the final output (after MASTER, mute and TALK), from 
 
 - Window position and size are saved automatically when the app closes, and restored on next launch
 - The picture area (excluding the title bar at the top) is always **16:9**, and stays 16:9 when you resize the window
-- In full screen, if the monitor is not 16:9, the 16:9 area is shown in the center with black around it
+- When maximized or in full screen, if the monitor is not 16:9, the 16:9 area is shown in the center with black around it
+- **Right-click** the picture to return the picture area to 1280×720 (the minimum is 320×180)
 - **Double-click** the video window to toggle full-screen / windowed mode
 
 ### 9.2 Standby Image
@@ -1831,7 +1833,7 @@ The right end of the menu bar shows the incoming MIDI message and the function a
 
 | Version | Date | Notes |
 |:---|:------|:--------------------|
-| v2.8.0 | 2026-12-29 | The picture area of the video window (excluding the title bar) is now always 16:9 (previously the whole window including the title bar was 16:9).<br>In full screen, if the monitor is not 16:9, the 16:9 area is now shown in the center. |
+| v2.9.0 | 2026-12-30 | The picture area of the video window (excluding the title bar) is now always 16:9 (previously the whole window including the title bar was 16:9).<br>When maximized or in full screen, if the monitor is not 16:9, the 16:9 area is now shown in the center.<br>The video window size is now based on the picture area (default 1280×720, minimum 320×180).<br>Fixed the video window position and size not being saved when exiting with DISPLAY on. |
 | v2.7.0 | 2026-12-29 | Added "Save with Media" (creates a folder with the .ikp and a Media folder and copies the files in use).<br>Files in the same folder as the `.ikp` or below it are now saved relative to the `.ikp` (the folder can be moved to another drive or PC).<br>SE pads are now shown in the waveform too (when the SE finishes, it switches back to a BGM or MOV that is still playing).<br>The waveform height now follows the pad volume, and clipping parts are shown in orange.<br>Other minor fixes (the waveform ◀ ▶ −, + buttons moved to the right end of the heading to widen the waveform, margin and height adjustments, etc.). |
 | v2.6.0 | 2026-12-29 | The screen is now 16:9 with a new layout (LOCK, FULL SCR, DISPLAY moved to the menu bar row; banks are 4 across × 2 rows).<br>Added the waveform (WAVE): playback position, time left, click to seek, zoom and scroll.<br>The Start, End and Loop Start positions are shown on the waveform and can be changed by right-clicking or dragging.<br>Added the output meter (OUT).<br>Changed the key assignments (banks `U` `I` `O` `P` / `J` `K` `L` `;`, LOCK `8`, FULL SCR `9`, DISPLAY `0`, TALK `M`).<br>Point the mouse at a pad and use `↑` `↓` to change its volume or `←` `→` to change the playback position.<br>Pads and banks can be renamed in place (`Ctrl+R`, "Rename" in the right-click menu).<br>Clicking a key badge changes the background color (`Shift`+click for reverse order).<br>Added the "Tgl" and "Hold" talk button mode buttons to TALK.<br>Added Y, N buttons to the information area (available only when asked).<br>Added "Cancel" to the right-click menus; `ESC` while a menu is open only closes the menu.<br>Removed MIDI FULL SCR and DISPLAY (notes 58, 59; C#4, D#4 in Keyboard mode).<br>Other minor fixes (maximizing the main window shows it on the whole monitor, descriptions of what the mouse is over, confirmation when undoing back to the previous project, `Ctrl+Q` to exit, fixed Undo after typing a volume directly, etc.). |
 | v2.4.0 | 2026-12-26 | Added "Play Next" (➾) to "At End Position" (moves on to the next pad of the same category in the bank).<br>Pad and bank D&D now let you choose Insert, Swap or Overwrite.<br>Added Cut, Copy, Paste and Delete for pads and banks (right-click, `Ctrl+X`, `Ctrl+C`, `Ctrl+V`, `Del`).<br>Dropping a folder onto a pad or bank places its files into the empty pads automatically.<br>Banks can now be switched during playback (playback does not stop).<br>Fade Out is now a separate setting (> badge), and Tap While Playing is now "stop" or "pause" (‖ badge).<br>Starting the next pad during playback now switches immediately (BGM with Fade Out ON → BGM with Fade In ON crossfades).<br>The End Position of a still image can now be used as its display time.<br>With LOCK OFF, badges can be changed during playback (with LOCK ON, pad volume cannot be changed either).<br>Pointing the mouse at a small pad button shows its description at the right end of the menu bar.<br>Added the Language menu.<br>Fixed: a buzzing sound could continue in audio output.<br>Other minor fixes (faster loading, adjusted icons, colors and mouse-over display, check boxes in dialogs, etc.). |

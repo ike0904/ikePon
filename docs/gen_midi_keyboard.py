@@ -33,6 +33,7 @@ C_PAUSE    = (40, 150, 75)
 C_SCREEN   = (35, 95, 65)
 C_TALK     = (20, 160, 200)
 C_BANK     = (225, 135, 25)
+C_STBY     = (30, 60, 120)   # STANDBY PIC（v2.9.3〜）
 C_MOV      = (154, 74, 204)
 C_SE       = (40, 150, 75)
 C_MASTER   = (110, 110, 110)
@@ -51,7 +52,8 @@ def build_map():
     m[54] = ("ALL CUT", C_CUT, None)
     m[56] = ("ALL FADE", C_FADE, None)
     m[58] = ("PAUSE", C_PAUSE, None)
-    # 61, 63（C#4, D#4）の FULL SCR, DISPLAY は v2.6.0 で廃止
+    m[61] = ("STANDBY PIC", C_STBY, None)  # C#4（v2.9.3〜。キーボード（シンプル）は非対応）
+    # 63（D#4）の DISPLAY は v2.6.0 で廃止
     m[66] = ("TALK", C_TALK, None)
     m[76] = ("TALK", C_TALK, None)
     mixer = [77, 79, 81, 83, 84, 86, 88, 89, 91, 93, 95, 96]
