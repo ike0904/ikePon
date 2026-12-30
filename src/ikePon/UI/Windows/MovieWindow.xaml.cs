@@ -21,7 +21,9 @@ public partial class MovieWindow : Window
 {
     private readonly AppSettings _settings;
     private readonly LibVLC _libVLC;
-    private readonly LibVLCSharp.Shared.MediaPlayer _mediaPlayer;
+    private LibVLCSharp.Shared.MediaPlayer _mediaPlayer;
+    private readonly Func<int, LibVLC> _libVLCFor; // 回転ごとの VLC（v3.0.2〜）
+    private int _playerRotation;                   // 今の再生役の回転
 
     // 映像フェードアウトタイマー（_fgStandbyLayer を Opacity 0→1 でフェードイン）
     private DispatcherTimer? _fadeTimer;
@@ -101,7 +103,7 @@ public partial class MovieWindow : Window
     private static readonly HashSet<string> VideoExts =
         new(StringComparer.OrdinalIgnoreCase) { ".mp4", ".mov", ".mkv", ".avi", ".wmv" };
     private static readonly HashSet<string> ImageExts =
-        new(StringComparer.OrdinalIgnoreCase) { ".jpg", ".jpeg", ".png", ".bmp", ".gif", ".webp", ".tiff", ".tif" };
+        new(StringComparer.OrdinalIgnoreCase) { ".jpg", ".jpeg", ".png", ".bmp", ".gif", ".webp", ".tiff", ".tif", ".heic", ".heif" };
 
     // ───────────────────────── Win32 P/Invoke ─────────────────────────
 
@@ -166,10 +168,11 @@ public partial class MovieWindow : Window
     public long GetCurrentTimeMs() =>
         _mediaPlayer.State == VLCState.Playing ? _mediaPlayer.Time : -1L;
 
-    public MovieWindow(AppSettings settings, LibVLC libVLC)
+    public MovieWindow(AppSettings settings, LibVLC libVLC, Func<int, LibVLC> libVLCFor)
     {
         _settings    = settings;
         _libVLC      = libVLC;
+        _libVLCFor   = libVLCFor;
         _mediaPlayer = new LibVLCSharp.Shared.MediaPlayer(_libVLC);
 
         InitializeComponent();
@@ -184,16 +187,7 @@ public partial class MovieWindow : Window
             Debug.WriteLine("[MW] Loaded: MediaPlayer assigned");
         };
 
-        _mediaPlayer.Playing          += (_, _) => Dispatcher.BeginInvoke(OnMediaPlaying);
-        _mediaPlayer.EndReached       += (_, _) =>
-        {
-            int sess = _playSession; // volatile read: PrepareForPlay が先に走っていた場合にずれを検出
-            Logger.Log($"[MW] EndReached fired (VLC thread, session={sess})");
-            Dispatcher.BeginInvoke(() => OnMediaEnded(sess));
-        };
-        _mediaPlayer.EncounteredError += (_, _) => Dispatcher.BeginInvoke(OnMediaError);
-        // EndReached が来ない .mov 対策：位置の後半→前半ジャンプでループ終端を検出する
-        _mediaPlayer.PositionChanged  += (_, e) => CheckLoopFromPosition(e.Position);
+        WirePlayer(_mediaPlayer);
 
         if (_settings.MovieWindowX.HasValue)
         {
@@ -202,6 +196,61 @@ public partial class MovieWindow : Window
         }
         // 大きさは OnSourceInitialized で映る部分（題名の帯を除く）を基準に決める
         // 初期表示は黒（スタンバイ画像は ShowStandby() 呼び出し時にロード）
+    }
+
+    // ───────────────────────── VLC の再生役 ─────────────────────────
+
+    private void WirePlayer(LibVLCSharp.Shared.MediaPlayer mp)
+    {
+        mp.Playing          += Vlc_Playing;
+        mp.EndReached       += Vlc_EndReached;
+        mp.EncounteredError += Vlc_Error;
+        mp.PositionChanged  += Vlc_PositionChanged;
+    }
+
+    private void UnwirePlayer(LibVLCSharp.Shared.MediaPlayer mp)
+    {
+        mp.Playing          -= Vlc_Playing;
+        mp.EndReached       -= Vlc_EndReached;
+        mp.EncounteredError -= Vlc_Error;
+        mp.PositionChanged  -= Vlc_PositionChanged;
+    }
+
+    private void Vlc_Playing(object? sender, EventArgs e) => Dispatcher.BeginInvoke(OnMediaPlaying);
+
+    private void Vlc_EndReached(object? sender, EventArgs e)
+    {
+        int sess = _playSession; // volatile read: PrepareForPlay が先に走っていた場合にずれを検出
+        Logger.Log($"[MW] EndReached fired (VLC thread, session={sess})");
+        Dispatcher.BeginInvoke(() => OnMediaEnded(sess));
+    }
+
+    private void Vlc_Error(object? sender, EventArgs e) => Dispatcher.BeginInvoke(OnMediaError);
+
+    // EndReached が来ない .mov 対策：位置の後半→前半ジャンプでループ終端を検出する
+    private void Vlc_PositionChanged(object? sender, MediaPlayerPositionChangedEventArgs e) => CheckLoopFromPosition(e.Position);
+
+    /// <summary>
+    /// 再生役を、回転 rot の VLC のものに差し替える（v3.0.2〜。VLC の回転は VLC 全体の設定でしか効かないため）。
+    /// 前の再生役は裏で止めて片付ける
+    /// </summary>
+    private void UsePlayerForRotation(int rot)
+    {
+        if (rot == _playerRotation) return;
+        var old = _mediaPlayer;
+        var mp  = new LibVLCSharp.Shared.MediaPlayer(_libVLCFor(rot));
+        IntPtr hwnd = old.Hwnd; // 映像の面（ForegroundWindow 内の窓）
+        UnwirePlayer(old);
+        // 前の再生役が映像の面を手放してから渡す（止めきる前に渡すと、前の後片付けで面が消えて白くなる）
+        try { old.Stop(); } catch { }
+        WirePlayer(mp);
+        _mediaPlayer = mp;
+        _playerRotation = rot;
+        VideoView.MediaPlayer = mp;
+        // 面を受け取れていないと VLC が自分の窓を作ってそこへ映してしまうので、必ず同じ面を渡す
+        if (mp.Hwnd == IntPtr.Zero && hwnd != IntPtr.Zero) mp.Hwnd = hwnd;
+        Task.Run(() => { try { old.Dispose(); } catch { } });
+        Logger.Log($"[MW] VLC player switched: rotation={rot} hwnd={mp.Hwnd} (old {hwnd})");
     }
 
     // ───────────────────────── グローバルマウスフック ─────────────────────────
@@ -465,12 +514,7 @@ public partial class MovieWindow : Window
             return;
         }
         HideSlideShow();
-        BitmapImage? bmp = null;
-        if (!string.IsNullOrEmpty(path) && System.IO.File.Exists(path))
-        {
-            try { bmp = new BitmapImage(new Uri(path, UriKind.Absolute)); }
-            catch { }
-        }
+        var bmp = OrientedImage.Load(path); // 写真の向き（EXIF）に従う（v3.0.2〜）
         StandbyImage.Source = bmp;
         if (_fgStandbyImage != null) _fgStandbyImage.Source = bmp;
     }
@@ -503,9 +547,43 @@ public partial class MovieWindow : Window
     }
 
     /// <param name="fadeInSec">フェードイン時間（0 = なし）。ループ再開・DISPLAY 復帰では 0 を渡す</param>
-    public void PlayVideo(string filePath, double startSec, double endSec = -1,
-        AfterPlaybackBehavior afterPlayback = AfterPlaybackBehavior.Stop, double fadeInSec = 0)
+    // 出している静止画（パッドの回転ボタンで、その場で向きを変えるため。v3.0.2〜）
+    private string? _shownImagePath;
+
+    /// <summary>出している静止画パッドの回転を変える（その場で表示し直す）。動画は次の再生から</summary>
+    public void SetImageRotation(string path, int rotationDeg)
     {
+        if (!_imageShown || !string.Equals(_shownImagePath, path, StringComparison.OrdinalIgnoreCase)) return;
+        var bmp = OrientedImage.Load(path, rotationDeg);
+        StandbyImage.Source = bmp;
+        if (_fgStandbyImage != null) _fgStandbyImage.Source = bmp;
+    }
+
+    // 回転を変えるために出し直した映像が、一時停止中だった（出し直したら止める）
+    private bool _pauseAfterShow;
+
+    /// <summary>
+    /// 再生中の動画の回転を変える（v3.0.2〜）。VLC は再生中に回せないので、今の再生位置から新しい回転で映像だけを出し直す
+    /// （一瞬黒くなる。音声は止めない。一時停止中なら出し直したあとも一時停止）
+    /// </summary>
+    public void SetVideoRotation(int rotationDeg)
+    {
+        if (!_videoVisible || _imageShown || _currentFilePath == null)
+        {
+            Logger.Log($"[MW] SetVideoRotation: skip (videoVisible={_videoVisible} imageShown={_imageShown} file={_currentFilePath != null})");
+            return;
+        }
+        bool   paused = _mediaPlayer.State == VLCState.Paused;
+        double sec    = Math.Max(0, _mediaPlayer.Time / 1000.0);
+        Logger.Log($"[MW] SetVideoRotation: {rotationDeg} at {sec:F2}s paused={paused}");
+        PlayVideo(_currentFilePath, sec, _videoEndSec, _afterPlayback, 0, rotationDeg);
+        _pauseAfterShow = paused;
+    }
+
+    public void PlayVideo(string filePath, double startSec, double endSec = -1,
+        AfterPlaybackBehavior afterPlayback = AfterPlaybackBehavior.Stop, double fadeInSec = 0, int rotationDeg = 0)
+    {
+        _pauseAfterShow = false;
         StopFadeTimer();
         StopStandbyFadeIn();
         PrepareForPlay(); // ShowStandby の代わりに黒画面で待機（スタンバイ画像フラッシュ防止）
@@ -525,11 +603,11 @@ public partial class MovieWindow : Window
             }
             else
             {
-                BitmapImage? bmp = null;
-                try { bmp = new BitmapImage(new Uri(filePath, UriKind.Absolute)); }
-                catch { }
+                // 写真の向き（EXIF）に従い、パッドの回転を足す。HEIC も可（Windows の拡張機能が必要、v3.0.2〜）
+                var bmp = OrientedImage.Load(filePath, rotationDeg);
                 StandbyImage.Source = bmp;
                 if (_fgStandbyImage != null) _fgStandbyImage.Source = bmp;
+                _shownImagePath = filePath;
             }
             ShowFgStandby(1.0);
             _afterPlayback = afterPlayback;
@@ -559,7 +637,11 @@ public partial class MovieWindow : Window
                             && endSec > 0 && Math.Abs(endSec - startSec) < 0.05;
         _stillFrameSec    = startSec;
 
-        using var media = new Media(_libVLC, new Uri(filePath));
+        // パッドの映像の回転（v3.0.2〜）。回転に合った VLC の再生役で出す（動画のデータも同じ VLC で作る）
+        int rot = PadSettings.NormalizeRotation(rotationDeg);
+        UsePlayerForRotation(rot);
+        if (rot != 0) Logger.Log($"[MW]   VLC rotation={rot}");
+        using var media = new Media(_libVLCFor(rot), new Uri(filePath));
         // :start-time で VLC を指定位置から直接再生（PositionChanged で初回フレームを検知）
         if (startSec > 0)
         {
@@ -655,7 +737,8 @@ public partial class MovieWindow : Window
         StartStandbyFadeIn();
 
         // VLC停止（非同期）
-        Task.Run(() => { try { _mediaPlayer.Stop(); } catch (Exception ex) { Debug.WriteLine($"[MW] Stop error: {ex.Message}"); } });
+        var mpStop = _mediaPlayer;
+        Task.Run(() => { try { mpStop.Stop(); } catch (Exception ex) { Debug.WriteLine($"[MW] Stop error: {ex.Message}"); } });
 
         Logger.Log("[MW] FadeOut complete");
     }
@@ -786,7 +869,8 @@ public partial class MovieWindow : Window
         _videoVisible = false;
         _imageShown   = false;
         // VideoView は常に Visible（スワップチェーン維持）
-        Task.Run(() => { try { _mediaPlayer.Stop(); } catch { } });
+        var mpStop = _mediaPlayer;
+        Task.Run(() => { try { mpStop.Stop(); } catch { } });
 
         LoadStandbyImage(_settings.MovieStandbyImagePath);
         ShowFgStandby(1.0); // レイヤーは常に即時不透明（VLC白地フラッシュ防止）
@@ -896,6 +980,12 @@ public partial class MovieWindow : Window
             _mediaPlayer.SetPause(true);
             _mediaPlayer.Time = (long)(_stillFrameSec * 1000);
             Logger.Log($"[MW] Still frame: paused at {_stillFrameSec:F2}s");
+        }
+        else if (_pauseAfterShow)
+        {
+            _pauseAfterShow = false;
+            _mediaPlayer.SetPause(true);
+            Logger.Log("[MW] ShowVideoView: paused again after rotation change");
         }
         Logger.Log("[MW] ShowVideoView: _fgStandbyLayer=Collapsed → video visible");
         long vlcMs = _mediaPlayer.Time;

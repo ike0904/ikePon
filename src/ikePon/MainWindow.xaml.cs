@@ -48,12 +48,12 @@ public partial class MainWindow : Window
 
     private static readonly HashSet<string> AudioVideoExtensions = new(StringComparer.OrdinalIgnoreCase)
         { ".mp3", ".wav", ".flac", ".ogg", ".aac", ".m4a", ".mp4", ".mov", ".mkv", ".avi", ".wmv",
-          ".jpg", ".jpeg", ".png", ".bmp", ".gif", ".webp", ".tiff", ".tif" };
+          ".jpg", ".jpeg", ".png", ".bmp", ".gif", ".webp", ".tiff", ".tif", ".heic", ".heif" };
     private static readonly HashSet<string> VideoImageExtensions = new(StringComparer.OrdinalIgnoreCase)
         { ".mp4", ".mov", ".mkv", ".avi", ".wmv",
-          ".jpg", ".jpeg", ".png", ".bmp", ".gif", ".webp", ".tiff", ".tif" };
+          ".jpg", ".jpeg", ".png", ".bmp", ".gif", ".webp", ".tiff", ".tif", ".heic", ".heif" };
     private static readonly HashSet<string> ImageExtensions = new(StringComparer.OrdinalIgnoreCase)
-        { ".jpg", ".jpeg", ".png", ".bmp", ".gif", ".webp", ".tiff", ".tif" };
+        { ".jpg", ".jpeg", ".png", ".bmp", ".gif", ".webp", ".tiff", ".tif", ".heic", ".heif" };
 
     // 静止画ファイル、またはスライドショーのフォルダ（v2.9.2〜。静止画パッドと同じく音声なし・映像のみ）
     private static bool IsImageFile(string? path) =>
@@ -395,6 +395,17 @@ public partial class MainWindow : Window
             pad.SeekRequested += (_, fraction) => SeekPad(captured, fraction);
             // スライドショー表示中に音量の欄の番目を変えた → その番目から再生（v2.9.2〜）
             pad.SlideShowJumpRequested += (_, index) => _movieCtrl.SlideShowJumpTo(index);
+            // PIC の回転ボタン（音量の場所。クリックで右に 90°、Shift+クリックで左に 90°、v3.0.2〜）
+            pad.RotateRequested += (_, step) =>
+            {
+                var ps = _playback.GetPadSettings(captured);
+                if (ps == null || string.IsNullOrEmpty(ps.FilePath)) return;
+                PushUndo();
+                ps.RotationDeg = PadSettings.NormalizeRotation(ps.RotationDeg + step);
+                Logger.Log($"[Main] Pad rotation: key={ViewKey(captured)} {ps.RotationDeg}");
+                ApplyRotationNow(ViewKey(captured), ps);
+                MarkDirty();
+            };
             pad.PadVolumeChanged += (_, gainInt) =>
             {
                 var padSettings = _playback.GetPadSettings(captured);
@@ -1853,6 +1864,7 @@ public partial class MainWindow : Window
 
         string capturedPath  = pad.FilePath;
         float  capturedEnd   = pad.EndPositionSec;
+        int    capturedRot   = pad.RotationDeg;
         float  capturedLoop  = pad.LoopStartSec;
         float  capturedStart = pad.StartPositionSec;
         // LoopStartSec が設定されていればそこから、なければ StartPositionSec から再生
@@ -1883,7 +1895,7 @@ public partial class MainWindow : Window
                 {
                     ++_movieLoopSession;
                     _currentMovieKey = capturedPad;
-                    _movieCtrl.PlayVideo(capturedPath, restartSec, capturedEnd, AfterPlaybackBehavior.Loop);
+                    _movieCtrl.PlayVideo(capturedPath, restartSec, capturedEnd, AfterPlaybackBehavior.Loop, rotationDeg: capturedRot);
                     Logger.Log($"[MW] Video loop: session changed, audio+video restart (pad={capturedPad})");
                 }
                 else
@@ -1904,7 +1916,7 @@ public partial class MainWindow : Window
             _pendingAudioEndFadeSec   = 0f;
             // _videoLoopingKey は VideoShown 後に OnMovieVideoShown でクリアする
 
-            _movieCtrl.PlayVideo(capturedPath, restartSec, capturedEnd, AfterPlaybackBehavior.Loop);
+            _movieCtrl.PlayVideo(capturedPath, restartSec, capturedEnd, AfterPlaybackBehavior.Loop, rotationDeg: capturedRot);
             Logger.Log($"[MW] Video loop restart: video first, audio deferred (pad={capturedPad} restartSec={restartSec:F2})");
         };
         t.Start();
@@ -1956,7 +1968,7 @@ public partial class MainWindow : Window
                 _pendingAudioKey    = -1;
                 _currentVideoIsPic       = false;
                 _movieCtrl.PlayVideo(pad!.FilePath!, pad.StartPositionSec, pad.EndPositionSec, PlaybackController.VideoAfterOf(pad),
-                                     _playback.FadeInSecOf(pad));
+                                     _playback.FadeInSecOf(pad), pad.RotationDeg);
                 _imageDisplayingKey = key;
                 StartImageEndTimer(key, pad);
             }
@@ -2038,7 +2050,7 @@ public partial class MainWindow : Window
             {
                 // DISPLAY ON: VideoShown 発火まで音声を保留
                 _movieCtrl.PlayVideo(pad.FilePath!, startSecOverride, pad.EndPositionSec, PlaybackController.VideoAfterOf(pad),
-                                     _pendingAudioFadeInSec);
+                                     _pendingAudioFadeInSec, pad.RotationDeg);
                 _videoBufferingKey = VideoImageExtensions.Contains(System.IO.Path.GetExtension(pad.FilePath!))
                                           && !IsImageFile(pad.FilePath) ? key : -1;
             }
@@ -2536,6 +2548,7 @@ public partial class MainWindow : Window
         dest.PadBackgroundColor = _clipboardPad.PadBackgroundColor;
         dest.StartPositionSec   = _clipboardPad.StartPositionSec;
         dest.EndPositionSec     = _clipboardPad.EndPositionSec;
+        dest.RotationDeg        = _clipboardPad.RotationDeg;
         dest.AfterPlayback      = _clipboardPad.AfterPlayback;
         dest.TapBehavior        = _clipboardPad.TapBehavior;
         dest.LoopStartSec       = _clipboardPad.LoopStartSec;
@@ -2628,6 +2641,7 @@ public partial class MainWindow : Window
         pad.PadBackgroundColor = null;
         pad.StartPositionSec   = 0f;
         pad.EndPositionSec     = -1f;
+        pad.RotationDeg        = 0;
         pad.AfterPlayback      = AfterPlaybackBehavior.Stop;
         pad.TapBehavior        = TapBehavior.Stop;
         pad.LoopStartSec       = -1f;
@@ -2636,6 +2650,17 @@ public partial class MainWindow : Window
         pad.Category           = AudioCategory.BGM; // 空きパッドは全部 BGM（v2.3.5〜）
         _engine.SetPadCategory(bankIdx, padIndex, pad.Category);
         MarkDirty();
+    }
+
+    /// <summary>
+    /// 出しているパッドの回転を変えたら、今の表示にも効かせる（v3.0.2〜）。
+    /// 静止画はその場で向きを変え、動画は今の位置から新しい回転で出し直す
+    /// </summary>
+    private void ApplyRotationNow(int key, PadSettings pad)
+    {
+        if (string.IsNullOrEmpty(pad.FilePath)) return;
+        if (key == _imageDisplayingKey) _movieCtrl.SetImageRotation(pad.FilePath, pad.RotationDeg);
+        else if (key == _currentMovieKey && IsVideoPad(pad)) _movieCtrl.SetVideoRotation(pad.RotationDeg);
     }
 
     private void OpenPadDetail(int padIndex)
@@ -2664,7 +2689,10 @@ public partial class MainWindow : Window
         pad.LoopStartSec         = dlg.ResultLoopStartSec;
         pad.FadeIn               = dlg.ResultFadeIn;
         pad.FadeOut              = dlg.ResultFadeOut;
+        bool rotChanged          = pad.RotationDeg != dlg.ResultRotationDeg;
+        pad.RotationDeg          = dlg.ResultRotationDeg;
         pad.NormalizeCategory();
+        if (rotChanged && !fileChanged) ApplyRotationNow(ViewKey(padIndex), pad);
 
         _engine.SetPadCategory(_playback.ActiveBank, padIndex, pad.Category);
         ApplyAfterPlaybackToSource(padIndex, pad);
@@ -2783,6 +2811,7 @@ public partial class MainWindow : Window
             var pad = bank.Pads[p];
             pad.FilePath    = files[i];
             pad.CustomLabel = null;
+            pad.RotationDeg = 0;
             if (VideoImageExtensions.Contains(System.IO.Path.GetExtension(files[i])))
                 pad.Category = pad.Category == AudioCategory.Picture ? AudioCategory.Picture : AudioCategory.Movie; // PIC にしてあった空きパッドの動画は PIC のまま
             else
@@ -2837,6 +2866,7 @@ public partial class MainWindow : Window
         var pad = _project.Banks[_playback.ActiveBank].Pads[padIndex];
         pad.FilePath = filePath;
         pad.CustomLabel = null; // 表示名は新しいファイル名を採用（前の名前を引き継がない）
+        pad.RotationDeg = 0;    // 回転は新しいファイルでは 0 から
         // 動画ファイルは MOV、静止画ファイルは PIC カテゴリに自動設定
         // 動画は MOV（PIC にしてあったパッドなら PIC のまま。v2.3.15〜）、静止画は PIC、PIC のパッドに音声を入れたら BGM
         if (VideoImageExtensions.Contains(System.IO.Path.GetExtension(filePath)))
@@ -3664,7 +3694,7 @@ public partial class MainWindow : Window
             var imgPad = PadAt(_imageDisplayingKey);
             if (imgPad != null && !string.IsNullOrEmpty(imgPad.FilePath) && IsImageFile(imgPad.FilePath))
             {
-                _movieCtrl.PlayVideo(imgPad.FilePath, imgPad.StartPositionSec, imgPad.EndPositionSec, PlaybackController.VideoAfterOf(imgPad));
+                _movieCtrl.PlayVideo(imgPad.FilePath, imgPad.StartPositionSec, imgPad.EndPositionSec, PlaybackController.VideoAfterOf(imgPad), rotationDeg: imgPad.RotationDeg);
                 return;
             }
         }
@@ -3684,7 +3714,7 @@ public partial class MainWindow : Window
                 Logger.Log($"[Main] ResumeMovieIfPlaying: frozen pad={_freezeLastFrameKey} frozenSec={frozenSec:F1} endSec={endSec:F1} rawDisplayed={_freezeLastFrameDisplayedSec}");
                 ++_movieLoopSession;
                 _currentVideoIsPic = frozenPad.Category == AudioCategory.Picture;
-                _movieCtrl.PlayVideo(frozenPad.FilePath, frozenSec, endSec, AfterPlaybackBehavior.FreezeLastFrame);
+                _movieCtrl.PlayVideo(frozenPad.FilePath, frozenSec, endSec, AfterPlaybackBehavior.FreezeLastFrame, rotationDeg: frozenPad.RotationDeg);
             }
             return;
         }
@@ -3710,7 +3740,7 @@ public partial class MainWindow : Window
                 _movieSecPaused = true;
                 _pendingPauseAfterVideoShown = true;
             }
-            _movieCtrl.PlayVideo(pad.FilePath, startSec, pad.EndPositionSec, PlaybackController.VideoAfterOf(pad));
+            _movieCtrl.PlayVideo(pad.FilePath, startSec, pad.EndPositionSec, PlaybackController.VideoAfterOf(pad), rotationDeg: pad.RotationDeg);
             break;
         }
     }
@@ -4516,6 +4546,7 @@ public partial class MainWindow : Window
             pad.PadBackgroundColor = null;
             pad.StartPositionSec   = 0f;
             pad.EndPositionSec     = -1f;
+            pad.RotationDeg        = 0;
             pad.AfterPlayback      = AfterPlaybackBehavior.Stop;
             pad.TapBehavior        = TapBehavior.Stop;
             pad.LoopStartSec       = -1f;

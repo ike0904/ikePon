@@ -33,7 +33,7 @@ public class PadSettings
     }
 
     private static readonly HashSet<string> ImageExts = new(StringComparer.OrdinalIgnoreCase)
-        { ".jpg", ".jpeg", ".png", ".bmp", ".gif", ".webp", ".tiff", ".tif" };
+        { ".jpg", ".jpeg", ".png", ".bmp", ".gif", ".webp", ".tiff", ".tif", ".heic", ".heif" };
 
     private static readonly HashSet<string> VideoExts = new(StringComparer.OrdinalIgnoreCase)
         { ".mp4", ".mov", ".mkv", ".avi", ".wmv" };
@@ -143,6 +143,12 @@ public class PadSettings
             TapBehavior = TapBehavior.Stop;
     }
 
+    /// <summary>映像の回転（時計回り 0 / 90 / 180 / 270。MOV・PIC の動画と静止画、v3.0.2〜）。静止画は EXIF の向きを直した上に足す</summary>
+    public int RotationDeg { get; set; }
+
+    /// <summary>0 / 90 / 180 / 270 にそろえる</summary>
+    public static int NormalizeRotation(int deg) => ((int)Math.Round(deg / 90.0) * 90 % 360 + 360) % 360;
+
     public PadSettings Clone() => new()
     {
         FilePath = FilePath,
@@ -157,6 +163,7 @@ public class PadSettings
         LoopStartSec = LoopStartSec,
         FadeIn = FadeIn,
         FadeOut = FadeOut,
+        RotationDeg = RotationDeg,
         _categoryMemory = _categoryMemory == null ? null : new(_categoryMemory),
     };
 }

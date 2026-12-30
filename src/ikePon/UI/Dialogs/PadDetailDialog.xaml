@@ -194,6 +194,23 @@
                         Orientation="Horizontal"/>
         </Grid>
 
+        <!-- 映像の回転（MOV・PIC の動画と静止画、v3.0.2〜。静止画は写真の向き（EXIF）を直した上に足す） -->
+        <Grid Margin="0,0,0,8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="130"/>
+                <ColumnDefinition Width="140"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="TxtRotation" Text="{StaticResource Str_Dlg_Pad_Rotation}" Grid.Column="0"/>
+            <ComboBox x:Name="CbRotation" Grid.Column="1"
+                      ItemContainerStyle="{StaticResource DarkComboBoxItem}">
+                <ComboBoxItem Content="{StaticResource Str_Dlg_Pad_Rot0}"/>
+                <ComboBoxItem Content="{StaticResource Str_Dlg_Pad_Rot90}"/>
+                <ComboBoxItem Content="{StaticResource Str_Dlg_Pad_Rot180}"/>
+                <ComboBoxItem Content="{StaticResource Str_Dlg_Pad_Rot270}"/>
+            </ComboBox>
+        </Grid>
+
         <Separator Background="#383838" Margin="0,0,0,10"/>
 
         <!-- 音量 -->

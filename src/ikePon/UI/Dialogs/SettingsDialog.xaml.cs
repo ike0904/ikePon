@@ -75,7 +75,7 @@ public partial class SettingsDialog : Window
     {
         if (!e.Data.GetDataPresent(DataFormats.FileDrop)) return;
         if (e.Data.GetData(DataFormats.FileDrop) is not string[] files) return;
-        var imageExts = new[] { ".png", ".jpg", ".jpeg", ".bmp", ".gif", ".tiff", ".tif" };
+        var imageExts = new[] { ".png", ".jpg", ".jpeg", ".bmp", ".gif", ".webp", ".tiff", ".tif", ".heic", ".heif" };
         // フォルダならスライドショー（v2.9.2〜）
         string? file = files.FirstOrDefault(Directory.Exists)
                     ?? files.FirstOrDefault(f => imageExts.Contains(Path.GetExtension(f), StringComparer.OrdinalIgnoreCase));

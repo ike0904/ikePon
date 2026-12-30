@@ -73,6 +73,11 @@
     <sys:String x:Key="Str_Dlg_Pad_EndHint">（空欄＝ファイル終端）</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_EndHintImage">（空欄＝出しっぱなし）</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_EndHintSlideShow">（スライドショーでは使いません）</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_Rotation">映像の回転</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_Rot0">0°（そのまま）</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_Rot90">右に 90°</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_Rot180">180°</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_Rot270">左に 90°</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_LoopStart">ループ再生開始位置</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_FadeIn">フェードイン</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_FadeInHint">時間は全体設定</sys:String>
@@ -146,6 +151,7 @@
     <sys:String x:Key="Str_Hint_SlideShowPos">スライドショー：{0} / {1} 枚目（数字を変えるとそこから再生）</sys:String>
     <sys:String x:Key="Str_Hint_SlideShowCount">スライドショー：{0} 枚（表示中に数字を変えるとそこから再生）</sys:String>
     <sys:String x:Key="Str_Hint_SlideLabel">スライドショーのパッド（音は出ない）</sys:String>
+    <sys:String x:Key="Str_Hint_Rotate">映像の回転：{0}°（クリックで右に 90°、Shift+クリックで左に 90°）</sys:String>
     <sys:String x:Key="Str_Hint_StartPos">再生開始位置：{0}</sys:String>
     <sys:String x:Key="Str_Hint_PlayPos">再生位置：{0}</sys:String>
     <sys:String x:Key="Str_Hint_Seek">再生位置（クリック・ドラッグで移動）</sys:String>
@@ -233,7 +239,7 @@
     <sys:String x:Key="Str_File_SelectManual">ファイルを手動で指定してください：{0}</sys:String>
     <sys:String x:Key="Str_File_FilterProject">ikePon プロジェクト (*.ikp)|*.ikp|すべてのファイル|*.*</sys:String>
     <sys:String x:Key="Str_File_FilterFolder">フォルダ名|*.</sys:String>
-    <sys:String x:Key="Str_File_FilterMedia">音声・動画・画像ファイル|*.mp3;*.wav;*.flac;*.ogg;*.aac;*.m4a;*.mp4;*.mov;*.mkv;*.avi;*.wmv;*.jpg;*.jpeg;*.png;*.bmp;*.gif;*.webp;*.tiff;*.tif|すべてのファイル|*.*</sys:String>
+    <sys:String x:Key="Str_File_FilterMedia">音声・動画・画像ファイル|*.mp3;*.wav;*.flac;*.ogg;*.aac;*.m4a;*.mp4;*.mov;*.mkv;*.avi;*.wmv;*.jpg;*.jpeg;*.png;*.bmp;*.gif;*.webp;*.tiff;*.tif;*.heic;*.heif|すべてのファイル|*.*</sys:String>
 
     <!-- メッセージボックス -->
     <sys:String x:Key="Str_Msg_UnhandledError">予期しないエラーが発生しました:&#xA;{0}</sys:String>

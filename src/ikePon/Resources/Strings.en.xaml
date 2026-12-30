@@ -73,6 +73,11 @@
     <sys:String x:Key="Str_Dlg_Pad_EndHint">(empty=end of file)</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_EndHintImage">(empty=keep showing)</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_EndHintSlideShow">(not used for slideshows)</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_Rotation">Rotation</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_Rot0">0° (none)</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_Rot90">90° right</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_Rot180">180°</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_Rot270">90° left</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_LoopStart">Loop Start Position</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_FadeIn">Fade In</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_FadeInHint">Duration in Settings</sys:String>
@@ -146,6 +151,7 @@
     <sys:String x:Key="Str_Hint_SlideShowPos">Slideshow: {0} of {1} (change the number to play from there)</sys:String>
     <sys:String x:Key="Str_Hint_SlideShowCount">Slideshow: {0} items (while showing, change the number to play from there)</sys:String>
     <sys:String x:Key="Str_Hint_SlideLabel">Slideshow pad (no sound)</sys:String>
+    <sys:String x:Key="Str_Hint_Rotate">Rotation: {0}° (click: 90° right, Shift+click: 90° left)</sys:String>
     <sys:String x:Key="Str_Hint_StartPos">Start position: {0}</sys:String>
     <sys:String x:Key="Str_Hint_PlayPos">Position: {0}</sys:String>
     <sys:String x:Key="Str_Hint_Seek">Position (click or drag to seek)</sys:String>
@@ -233,7 +239,7 @@
     <sys:String x:Key="Str_File_SelectManual">Manually select file: {0}</sys:String>
     <sys:String x:Key="Str_File_FilterProject">ikePon Project (*.ikp)|*.ikp|All Files|*.*</sys:String>
     <sys:String x:Key="Str_File_FilterFolder">Folder name|*.</sys:String>
-    <sys:String x:Key="Str_File_FilterMedia">Audio/Video/Image Files|*.mp3;*.wav;*.flac;*.ogg;*.aac;*.m4a;*.mp4;*.mov;*.mkv;*.avi;*.wmv;*.jpg;*.jpeg;*.png;*.bmp;*.gif;*.webp;*.tiff;*.tif|All Files|*.*</sys:String>
+    <sys:String x:Key="Str_File_FilterMedia">Audio/Video/Image Files|*.mp3;*.wav;*.flac;*.ogg;*.aac;*.m4a;*.mp4;*.mov;*.mkv;*.avi;*.wmv;*.jpg;*.jpeg;*.png;*.bmp;*.gif;*.webp;*.tiff;*.tif;*.heic;*.heif|All Files|*.*</sys:String>
 
     <!-- Message boxes -->
     <sys:String x:Key="Str_Msg_UnhandledError">An unexpected error occurred:&#xA;{0}</sys:String>

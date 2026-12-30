@@ -14,7 +14,7 @@ public partial class PadButton : UserControl
     // カラー定数（参考画像に合わせたダーク系パレット）
     // ──────────────────────────────────────────────
     private static readonly HashSet<string> ImageExts = new(StringComparer.OrdinalIgnoreCase)
-        { ".jpg", ".jpeg", ".png", ".bmp", ".gif", ".webp", ".tiff", ".tif" };
+        { ".jpg", ".jpeg", ".png", ".bmp", ".gif", ".webp", ".tiff", ".tif", ".heic", ".heif" };
 
     private static readonly SolidColorBrush BrushPadDefault  = new(Color.FromRgb(0x3C, 0x3C, 0x3C));
     private static readonly SolidColorBrush BrushPadBgm      = new(Color.FromRgb(0x2A, 0x38, 0x45));
@@ -121,6 +121,8 @@ public partial class PadButton : UserControl
     public event EventHandler<int>? PadVolumeChanged;
     /// <summary>スライドショー表示中に番目を変えた（v2.9.2〜。引数は 1〜の番目）</summary>
     public event EventHandler<int>? SlideShowJumpRequested;
+    /// <summary>PIC の回転ボタンを押した（引数は +90 / -90、v3.0.2〜）</summary>
+    public event EventHandler<int>? RotateRequested;
     public event EventHandler? PadVolumeDragStarted;
 
     public PadButton()
@@ -136,6 +138,13 @@ public partial class PadButton : UserControl
         // 上部エリア全体でON/OFFを防ぐ
         TopArea.MouseLeftButtonDown += (_, e) => e.Handled = true;
 
+        RotateBadge.MouseLeftButtonDown += (s, e) =>
+        {
+            e.Handled = true;
+            if (!CanEdit) return;
+            bool shift = Keyboard.IsKeyDown(Key.LeftShift) || Keyboard.IsKeyDown(Key.RightShift);
+            RotateRequested?.Invoke(this, shift ? -90 : 90);
+        };
         CategoryBadge.MouseLeftButtonDown += (s, e) =>
         {
             if (!CanEdit || _state != PadPlayState.Idle) { e.Handled = true; return; }
@@ -270,7 +279,7 @@ public partial class PadButton : UserControl
         VolumeLabel.GotFocus += (_, _) =>
         {
             RefreshHoverFrames();
-            if (_volumeIsSlideLabel) { Keyboard.ClearFocus(); return; }
+            if (_volumeIsLabel) { Keyboard.ClearFocus(); return; }
             // フォーカス時は % を除去して数値のみ編集
             string raw = VolumeLabel.Text.TrimEnd('%').Trim();
             VolumeLabel.Text = raw;
@@ -293,7 +302,8 @@ public partial class PadButton : UserControl
         AddHoverFrame(FadeOutBadge,       b => FadeOutBadge.BorderBrush = b,       () => _canEdit);
         AddHoverFrame(AfterPlaybackBadge, b => AfterPlaybackBadge.BorderBrush = b, () => _canEdit && GetNextAfterPlayback(_afterPlayback) != _afterPlayback);
         AddHoverFrame(KeyBadge,           b => KeyBadge.BorderBrush = b == Brushes.Transparent ? BrushKeyBorder : b, () => _canEdit); // 普段の枠はグレー
-        AddHoverFrame(VolumeLabel,        b => VolumeLabel.BorderBrush = b,        () => _canEdit && !_volumeIsSlideLabel, () => VolumeLabel.IsKeyboardFocused);
+        AddHoverFrame(VolumeLabel,        b => VolumeLabel.BorderBrush = b,        () => _canEdit && !_volumeIsLabel, () => VolumeLabel.IsKeyboardFocused);
+        AddHoverFrame(RotateBadge,        b => RotateBadge.BorderBrush = b,        () => _canEdit);
         AddHoverFrame(CurrentTimeBox,     b => CurrentTimeBox.BorderBrush = b,     () => true, () => CurrentTimeBox.IsKeyboardFocused && _state == PadPlayState.Idle);
         // プログレスバーは細いので枠ではなく背景を少し明るくする（シークできる再生中だけ）
         AddHoverFrame(ProgressBorder,     b => ProgressBorder.Background = b == BrushHoverFrame ? BrushProgressBgHover : BrushProgressBg,
@@ -355,7 +365,8 @@ public partial class PadButton : UserControl
             AfterPlaybackBehavior.PlayNext        => L.F("Str_Dlg_Pad_AfterNext", CategoryName(_category)),
             _                                     => L.S("Str_Dlg_Pad_AfterStop")
         });
-        if (el == VolumeLabel)    return _volumeIsSlideLabel ? L.S("Str_Hint_SlideLabel") : L.F("Str_Hint_Volume", _padGainInt);
+        if (el == VolumeLabel)    return _volumeIsLabel ? L.S("Str_Hint_SlideLabel") : L.F("Str_Hint_Volume", _padGainInt);
+        if (el == RotateBadge)    return L.F("Str_Hint_Rotate", _rotationDeg);
         if (el == CurrentTimeBox && _isSlideShowPad)
             return _slidePos > 0 ? L.F("Str_Hint_SlideShowPos", _slidePos, _slideCount) : L.F("Str_Hint_SlideShowCount", _slideCount);
         if (el == CurrentTimeBox) return L.F(_state == PadPlayState.Idle ? "Str_Hint_StartPos" : "Str_Hint_PlayPos", CurrentTimeBox.Text);
@@ -408,13 +419,13 @@ public partial class PadButton : UserControl
     private void VolumeLabel_LostFocus(object sender, RoutedEventArgs e)
     {
         RefreshHoverFrames();
-        if (_volumeIsSlideLabel) return;
+        if (_volumeIsLabel) return;
         CommitVolumeLabel();
     }
 
     private void VolumeLabel_KeyDown(object sender, KeyEventArgs e)
     {
-        if (_volumeIsSlideLabel) { e.Handled = true; return; }
+        if (_volumeIsLabel) { e.Handled = true; return; }
         if (e.Key is Key.Return or Key.Enter)
         {
             CommitVolumeLabel();
@@ -431,7 +442,7 @@ public partial class PadButton : UserControl
 
     private void VolumeLabel_MouseDown(object sender, MouseButtonEventArgs e)
     {
-        if (_volumeIsSlideLabel) { e.Handled = true; return; }
+        if (_volumeIsLabel) { e.Handled = true; return; }
         PadVolumeDragStarted?.Invoke(this, EventArgs.Empty);
         _volumeDragStartY = e.GetPosition(this).Y;
         _volumeDragging = false;
@@ -480,7 +491,7 @@ public partial class PadButton : UserControl
     {
         bool shift = Keyboard.IsKeyDown(Key.LeftShift) || Keyboard.IsKeyDown(Key.RightShift);
         int step = e.Delta > 0 ? (shift ? 10 : 1) : (shift ? -10 : -1);
-        if (_volumeIsSlideLabel) { e.Handled = true; return; }
+        if (_volumeIsLabel) { e.Handled = true; return; }
         string raw = VolumeLabel.Text.TrimEnd('%').Trim();
         if (!int.TryParse(raw, out int val)) val = _padGainInt;
         SetVolumeStepped(val + step);
@@ -490,7 +501,7 @@ public partial class PadButton : UserControl
     /// <summary>音量を step（%）だけ変える。カーソルキー上下から呼ぶ（v2.4.1〜）。LOCK 中・ファイルなしは何もしない。</summary>
     public void StepVolume(int step)
     {
-        if (!_canEdit || !_hasFile || _volumeIsSlideLabel) return;
+        if (!_canEdit || !_hasFile || _volumeIsLabel) return;
         SetVolumeStepped(_padGainInt + step);
     }
 
@@ -837,7 +848,9 @@ public partial class PadButton : UserControl
     // スライドショーのパッドは、時間の欄に「番目/枚数」を出す（v2.9.4〜。v2.9.2〜v2.9.3 は音量の欄）。
     // スライドショーには再生時間がないため。表示中は番目を変えるとその番目から再生する。表示していないときは「-/枚数」
     private bool    _isSlideShowPad;
-    private bool    _volumeIsSlideLabel; // 音量の欄に「SLIDE」を出している（v2.9.6〜）
+    private bool    _volumeIsLabel;  // 音量の欄にスライドショーの「SLIDE」を出している（v2.9.6〜）
+    private bool    _rotateLabel;    // 音量の場所に PIC の回転ボタン（RotateBadge）を出す（v3.0.2〜）
+    private int     _rotationDeg;
     private string? _slideCheckedPath;
     private int     _slidePos, _slideCount;
 
@@ -982,17 +995,21 @@ public partial class PadButton : UserControl
 
             // 音量表示更新（入力中は上書きしない）。IsFocused は Enter で確定したあとも残るので
             // キーボードフォーカスで見る（v2.4.1〜。直打ちのあとの Undo が表示に出なかった）
-            // PIC は音が出ないので音量を出さない。スライドショーは代わりに「SLIDE」（変えられない、v2.9.6〜）
-            bool isPic = settings.Category == AudioCategory.Picture;
+            // PIC は音が出ないので音量を出さない。スライドショーは代わりに「SLIDE」（変えられない、v2.9.6〜）、
+            // 静止画・音無し動画は回転ボタン（クリックで右に 90°、Shift+クリックで左に 90°、v3.0.2〜）
+            bool isPic      = settings.Category == AudioCategory.Picture;
             bool slideLabel = isPic && _isSlideShowPad;
-            if (slideLabel != _volumeIsSlideLabel)
+            _rotateLabel    = isPic && !_isSlideShowPad;
+            int  rot        = PadSettings.NormalizeRotation(settings.RotationDeg);
+            if (slideLabel != _volumeIsLabel)
             {
-                _volumeIsSlideLabel = slideLabel;
+                _volumeIsLabel = slideLabel;
                 _hasFile = !fileExists; // 音量の表示に戻すときに書き直させる
                 VolumeLabel.IsReadOnly = slideLabel;
                 VolumeLabel.Cursor     = slideLabel ? Cursors.Arrow : Cursors.SizeNS;
                 if (slideLabel) VolumeLabel.Text = "SLIDE";
             }
+            _rotationDeg = rot; // マウスを乗せたときの説明に出す
             if (!VolumeLabel.IsKeyboardFocused && !slideLabel)
             {
                 if (_hasFile != fileExists || _padGainInt != newGainInt)
@@ -1003,12 +1020,14 @@ public partial class PadButton : UserControl
                 }
             }
             VolumeLabel.Visibility = fileExists && (!isPic || slideLabel) ? Visibility.Visible : Visibility.Collapsed;
+            RotateBadge.Visibility = fileExists && _rotateLabel ? Visibility.Visible : Visibility.Collapsed;
         }
         else
         {
             FileNameLabel.Text = "---";
             _hasFile = false;
             VolumeLabel.Visibility = Visibility.Collapsed;
+            RotateBadge.Visibility = Visibility.Collapsed;
         }
 
         if (!changed) { if (IsMouseOver) RefreshHoverFrames(); return; }
@@ -1166,6 +1185,7 @@ public partial class PadButton : UserControl
         ProgressBar.Width   = 0;
         ProgressBar.Opacity = 1.0;
         VolumeLabel.Visibility = Visibility.Collapsed;
+        RotateBadge.Visibility = Visibility.Collapsed;
         TimePanel.Visibility   = Visibility.Collapsed;
     }
 }

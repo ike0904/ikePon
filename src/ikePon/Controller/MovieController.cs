@@ -14,6 +14,27 @@ public sealed class MovieController : IDisposable
     private MovieWindow? _window;
 
     private LibVLC? _libVLC;
+
+    // 映像の回転ごとの VLC（v3.0.2〜）。VLC の回転フィルターは動画ごとの設定では効かず、VLC 全体の設定でしか効かないため、
+    // 90° / 180° / 270° それぞれの VLC を持つ（DISPLAY の窓は回転のある動画のときだけ、その VLC の再生役に差し替える）
+    private readonly Dictionary<int, LibVLC> _rotLibVLC = new();
+    private readonly object _rotLock = new();
+
+    /// <summary>回転 rot（0 / 90 / 180 / 270）の動画を出す VLC。0 はふだんの VLC</summary>
+    public LibVLC LibVLCFor(int rot)
+    {
+        if (rot == 0) return _libVLC!;
+        lock (_rotLock)
+        {
+            if (!_rotLibVLC.TryGetValue(rot, out var lib))
+            {
+                lib = new LibVLC("--no-audio", "--aout=none", "--no-video-title-show",
+                                 "--video-filter=transform", $"--transform-type={rot}");
+                _rotLibVLC[rot] = lib;
+            }
+            return lib;
+        }
+    }
     private volatile bool _vlcReady;
     private volatile bool _pendingOpen;
 
@@ -70,6 +91,8 @@ public sealed class MovieController : IDisposable
                 Core.Initialize();
                 _libVLC = new LibVLC("--no-audio", "--aout=none", "--no-video-title-show");
                 _vlcReady = true;
+                // 回転用の VLC も裏で作っておく（初めて回転のある動画を出すときに待たないよう）
+                foreach (int r in new[] { 90, 180, 270 }) LibVLCFor(r);
 
                 if (_pendingOpen)
                 {
@@ -101,7 +124,7 @@ public sealed class MovieController : IDisposable
 
         if (_window == null || !_window.IsVisible)
         {
-            _window = new MovieWindow(_settings, _libVLC!);
+            _window = new MovieWindow(_settings, _libVLC!, LibVLCFor);
             _window.InitStandbyEnabled(StandbyEnabled);
             _window.FullScreenChanged     += OnWindowFullScreenChanged;
             _window.LoopEndReached        += OnWindowLoopEndReached;
@@ -173,11 +196,17 @@ public sealed class MovieController : IDisposable
     }
 
     public void PlayVideo(string filePath, double startSec, double endSec = -1,
-        AfterPlaybackBehavior afterPlayback = AfterPlaybackBehavior.Stop, double fadeInSec = 0)
+        AfterPlaybackBehavior afterPlayback = AfterPlaybackBehavior.Stop, double fadeInSec = 0, int rotationDeg = 0)
     {
         if (!DisplayActive || _window == null) return;
-        _window.PlayVideo(filePath, startSec, endSec, afterPlayback, fadeInSec);
+        _window.PlayVideo(filePath, startSec, endSec, afterPlayback, fadeInSec, rotationDeg);
     }
+
+    /// <summary>出している静止画パッドの回転をその場で変える（v3.0.2〜）</summary>
+    public void SetImageRotation(string path, int rotationDeg) => _window?.SetImageRotation(path, rotationDeg);
+
+    /// <summary>再生中の動画の回転を変える（今の位置から出し直す、v3.0.2〜）</summary>
+    public void SetVideoRotation(int rotationDeg) => _window?.SetVideoRotation(rotationDeg);
 
     public void StopVideo()
     {
@@ -248,6 +277,11 @@ public sealed class MovieController : IDisposable
         CloseDisplay();
         _libVLC?.Dispose();
         _libVLC = null;
+        lock (_rotLock)
+        {
+            foreach (var lib in _rotLibVLC.Values) lib.Dispose();
+            _rotLibVLC.Clear();
+        }
     }
 
     private void OnWindowFullScreenChanged(bool isFullScreen)

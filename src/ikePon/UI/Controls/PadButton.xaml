@@ -93,6 +93,29 @@
                                  Visibility="Collapsed"
                                  Panel.ZIndex="2"/>
 
+                        <!-- 回転ボタン（PIC の静止画・音無し動画だけ。音量の場所に出す、v3.0.2〜）。
+                             ループの ↻ と見分けるため、iPhone の写真の回転と同じ「四角＋矢印」。角度は出さない（説明・詳細設定で分かる） -->
+                        <Border x:Name="RotateBadge"
+                                Grid.Column="1"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                Background="#444"
+                                BorderBrush="Transparent" BorderThickness="1"
+                                CornerRadius="2"
+                                Padding="3,0"
+                                Cursor="Hand"
+                                Visibility="Collapsed"
+                                Panel.ZIndex="2">
+                            <StackPanel Orientation="Horizontal" Height="14">
+                                <Canvas Width="14" Height="14" VerticalAlignment="Center">
+                                    <Rectangle Canvas.Left="0.8" Canvas.Top="5" Width="8.5" Height="8.5" RadiusX="1.2" RadiusY="1.2"
+                                               Stroke="#AAAAAA" StrokeThickness="1.4"/>
+                                    <Path Data="M 3.2 3.2 C 5.5 0.6 10.4 0.8 12.2 4.6" Stroke="#AAAAAA" StrokeThickness="1.4"/>
+                                    <Path Data="M 10 4.4 L 12.6 6.4 L 13.6 3.2 Z" Fill="#AAAAAA"/>
+                                </Canvas>
+                            </StackPanel>
+                        </Border>
+
                         <!-- 右グループ（フェードイン＜ + フェードアウト＞ + 再生後アイコン）: どう始まり、どう終わるか -->
                         <StackPanel Grid.Column="2" Orientation="Horizontal">
                         <!-- フェードインバッジ（＜ クレッシェンド。タップで ON/OFF。OFF は薄く表示） -->

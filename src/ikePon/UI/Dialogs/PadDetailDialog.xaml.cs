@@ -26,6 +26,7 @@ public partial class PadDetailDialog : Window
     public float               ResultLoopStartSec      { get; private set; }
     public bool                ResultFadeIn            { get; private set; }
     public bool                ResultFadeOut           { get; private set; }
+    public int                 ResultRotationDeg       { get; private set; }
 
     private const int AfterStop = 0, AfterFreeze = 1, AfterLoop = 2, AfterNext = 3; // CbAfterPlayback の並び
     private const int TapStop = 0, TapPause = 1;                     // 「再生中タップで一時停止」OFF / ON
@@ -55,7 +56,7 @@ public partial class PadDetailDialog : Window
     private readonly Dictionary<TextBox, string> _savedTexts = new();
 
     private static readonly HashSet<string> ImageExts = new(StringComparer.OrdinalIgnoreCase)
-        { ".jpg", ".jpeg", ".png", ".bmp", ".gif", ".webp", ".tiff", ".tif" };
+        { ".jpg", ".jpeg", ".png", ".bmp", ".gif", ".webp", ".tiff", ".tif", ".heic", ".heif" };
 
     internal static string[] BgColorPalette => ikePon.Model.BgColors.PadPalette; // v2.5.1〜 BgColors にまとめた
 
@@ -78,6 +79,9 @@ public partial class PadDetailDialog : Window
         InitializeComponent();
         Loaded += (_, _) => App.SetLightTitleBar(this);
         LoadValues();
+        CbRotation.SelectedIndex = PadSettings.NormalizeRotation(_padSettings.RotationDeg) / 90;
+        UpdateRotationState();
+        TbFilePath.TextChanged += (_, _) => UpdateRotationState();
         _valuesLoaded = true;
 
         SetResetMenu(TbDisplayName, () =>
@@ -315,6 +319,7 @@ public partial class PadDetailDialog : Window
         };
         ResultFadeIn  = CkFadeIn.IsChecked == true;
         ResultFadeOut = CkFadeOut.IsChecked == true;
+        ResultRotationDeg = CbRotation.IsEnabled ? Math.Max(0, CbRotation.SelectedIndex) * 90 : 0;
         ResultPadBackgroundColor = _selectedBgColor;
         ResultTapBehavior = TapIndex == TapPause && cat != AudioCategory.SE
             ? TapBehavior.PauseResume : TapBehavior.Stop;
@@ -713,6 +718,17 @@ public partial class PadDetailDialog : Window
         e.Handled = true;
     }
 
+    /// <summary>映像の回転は動画・静止画のときだけ（音声・スライドショー・空のパッドはグレー、v3.0.2〜）</summary>
+    private void UpdateRotationState()
+    {
+        if (CbRotation == null) return;
+        string? path = TbFilePath?.Text.Trim();
+        bool can = !PadSettings.IsSlideShowPath(path) && (PadSettings.IsVideoPath(path) || PadSettings.IsImagePath(path));
+        CbRotation.IsEnabled = can;
+        CbRotation.Opacity   = can ? 1.0 : 0.4;
+        TxtRotation.Opacity  = can ? 1.0 : 0.4;
+    }
+
     private void BtnClearFilePath_Click(object sender, RoutedEventArgs e)
     {
         TbFilePath.Text = "";
@@ -731,10 +747,10 @@ public partial class PadDetailDialog : Window
 
     private static readonly HashSet<string> AcceptedExts = new(StringComparer.OrdinalIgnoreCase)
         { ".mp3", ".wav", ".flac", ".ogg", ".aac", ".m4a", ".mp4", ".mov", ".mkv", ".avi", ".wmv",
-          ".jpg", ".jpeg", ".png", ".bmp", ".gif", ".webp", ".tiff", ".tif" };
+          ".jpg", ".jpeg", ".png", ".bmp", ".gif", ".webp", ".tiff", ".tif", ".heic", ".heif" };
     private static readonly HashSet<string> VideoImageExts = new(StringComparer.OrdinalIgnoreCase)
         { ".mp4", ".mov", ".mkv", ".avi", ".wmv",
-          ".jpg", ".jpeg", ".png", ".bmp", ".gif", ".webp", ".tiff", ".tif" };
+          ".jpg", ".jpeg", ".png", ".bmp", ".gif", ".webp", ".tiff", ".tif", ".heic", ".heif" };
 
     private void TbFilePath_Drop(object sender, DragEventArgs e)
     {
