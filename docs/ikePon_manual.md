@@ -1,12 +1,12 @@
 <div style="page-break-after: always; text-align: center; padding-top: 55mm;">
 <p style="font-size: 26pt; font-weight: bold; color: #1a1a2e; margin: 0 0 24px;">ikePon</p>
 <p style="font-size: 13pt; color: #333; margin: 0 0 16px;">ユーザーマニュアル / User Manual</p>
-<p style="font-size: 11pt; color: #888; margin: 0 0 32px;">v3.0.0</p>
+<p style="font-size: 11pt; color: #888; margin: 0 0 32px;">v3.1.0</p>
 <p style="font-size: 10pt; color: #555; margin: 0;">日本語マニュアルは次のページから始まります。</p>
 <p style="font-size: 10pt; color: #555; margin: 0;">English manual starts on the second half of this document.</p>
 </div>
 
-# ikePon v3.0 ユーザーマニュアル
+# ikePon v3.1 ユーザーマニュアル
 
 ---
 
@@ -47,7 +47,7 @@
 | メニューバー | 最上部 | ファイル操作・編集・Language と、LOCK, FULL SCREEN, DISPLAY, STANDBY PIC の 4 ボタン（6.4〜6.7 参照）。右端に MIDI モニターとマウスを乗せた場所の説明（13.8 参照） |
 | グローバルエリア | 左上 | インフォメーション表示（右下に Y, N ボタン）と ALL CUT, ALL FADE, PAUSE の 3 ボタン |
 | BANK | 右上 | バンク A〜H の切り替えボタン（横 4 × 縦 2） |
-| KEYPAD | 左下 | 4×4 パッドボタン（1 バンクあたり 16 個） |
+| KEYPAD | 左下 | 4×4 パッドボタン（1 バンクあたり 16 個）。読み込み中は見出しの右に「読み込み中 18 / 76 件」のように表示（7.2 参照） |
 | WAVE | 右中 | 最後に再生・右クリック・設定変更した BGM, MOV, SE の波形（5.5 参照） |
 | MIXER | 右下 | TALK, MOV/BGM, SE, MASTER の 4 本フェーダーと出力メーター（OUT）（8 参照） |
 
@@ -118,7 +118,9 @@
 |:---|:---|
 | 音声 | `.mp3` `.wav` `.flac` `.ogg` `.aac` `.m4a` |
 | 動画 | `.mp4` `.mov` `.mkv` `.avi` `.wmv` |
-| 静止画 | `.jpg` `.jpeg` `.png` `.bmp` `.gif` `.webp` `.tiff` `.tif` |
+| 静止画 | `.jpg` `.jpeg` `.png` `.bmp` `.gif` `.webp` `.tiff` `.tif` `.heic` `.heif` |
+
+写真は向きの情報（EXIF）に従って、まっすぐに表示します（HEIC などは Windows の拡張機能が必要）。
 
 動画ファイルを登録するとカテゴリが自動的に **MOV**（音声の入っていない動画は **PIC**）、静止画ファイルを登録すると **PIC** に設定されます。
 
@@ -136,7 +138,7 @@
 
 ### 4.2 パッド詳細設定ダイアログ
 
-パッドを **右クリック → 詳細設定...** で開きます。
+パッドを **右クリック → 詳細設定...** で開きます。パッドにマウスを乗せて `Ctrl+D` でも開けます（バンクボタンならバンク詳細設定）。
 
 ![パッド詳細設定](pic/パッド詳細設定.png)
 
@@ -146,14 +148,17 @@
 | カテゴリ | `MOV`, `BGM`, `SE`, `PIC` から選択（PIC は静止画・動画・ファイルが空のときのみ。静止画は PIC 固定）。カテゴリを切り替えて戻すと、「再生終了位置での挙動」「再生中タップで一時停止」の選択も元に戻ります |
 | 表示名 | パッド上に表示する名前（空欄ならファイル名） |
 | パッド背景色 | 8 色から選択（初期値：ダークグレー） |
+| 映像の回転 | 0°（そのまま）, 右に 90°, 180°, 左に 90°。MOV, PIC の動画と静止画で選べます（写真は向きの情報で直した上に回します）。PIC のパッドは、パッドの回転ボタンでも変えられます（4.5 参照） |
 | 音量 | このパッドのみの音量（100% = 標準、0〜500%）。PIC は音が出ないため設定不可 |
-| 再生開始位置 | 途中から再生する場合の開始タイムスタンプ。通常時は `0.00.00`  |
-| 再生終了位置 | 途中で終了する場合のタイムスタンプ（空欄 = ファイル末尾）。MOV, PIC の動画は再生開始位置と同じ値にもでき、そのフレームで止めた静止画として表示します（4.3 参照）。静止画では表示時間になります（空欄なら出しっぱなし）。スライドショーのパッドでは再生開始位置・再生終了位置は使いません（グレー表示） |
+| 動画を静止画にする | チェックすると、再生開始位置のフレームで止めた静止画として表示します（再生終了位置は再生開始位置と同じになり、変更できません）。MOV, PIC の動画で選べ、MOV でチェックすると PIC になります。止める位置は波形の欄でも変えられます（5.5 参照） |
+| 再生開始位置 | 途中から再生する場合の開始タイムスタンプ。通常時は `0:00.00`  |
+| 再生終了位置 | 途中で終了する場合のタイムスタンプ（空欄 = ファイル末尾）。MOV, PIC の動画は再生開始位置と同じ値にもでき、そのフレームで止めた静止画として表示します（4.3 参照。先頭のフレームなら両方 `0:00.00`。空欄とは別の扱いです）。静止画では表示時間になります（空欄なら出しっぱなし）。スライドショーのパッドでは再生開始位置・再生終了位置は使いません（グレー表示） |
 | ループ再生開始位置 | ループ時の折り返し先（空欄 = 先頭から） |
 | フェードイン | チェックすると、再生開始時に映像・音声をフェードインします。時間は全体設定の「フェードイン時間」で一括指定 |
 | フェードアウト | チェックすると、終わるとき（再生終了位置で終わるとき、タップで止めるとき）にフェードアウトします。時間は全体設定の「フェードアウト時間」で一括指定（4.3 参照） |
 | 再生終了位置での挙動 | `そのまま終了`, `最終フレームで停止`（MOV, PIC の動画のみ）, `ループ`（SE・静止画以外。スライドショーは可）, `次のBGMを再生`（カテゴリにより `次のMOVを再生`, `次のPICを再生`。SE・表示時間が空欄の静止画以外。スライドショーは可。7.6 参照） |
 | 再生中タップで一時停止 | チェックすると、再生中のタップで一時停止・再開します。チェックしないと停止します（5.2 参照）。SE・静止画は選択不可 |
+| 試聴 | `▶ 開始から`, `▶ 終了 5 秒前`, `■ 停止`。OK を押す前の入力中の値で、このパッドをいつもどおり再生します（MOV, PIC は DISPLAY にも出します）。再生終了位置・ループのつなぎ目などを、聞きながら・見ながら調整できます。ダイアログを閉じると止まり、キャンセルなら元の設定のままです。ファイルを変えたときは使えません |
 
 再生開始位置・再生終了位置・ループ再生開始位置は、マウスのドラッグ・ホイールで **1 秒単位**（`Shift` を押しながらで **10 秒単位**）で調整できます。
 
@@ -247,7 +252,7 @@ ON なら再生中のタップで一時停止・再開、OFF なら停止しま�
 
 **音量・時間の表示：** 上部中央にパッドの音量、左下に現在時間 / 再生終了位置（またはファイルの長さ）が表示されます。
 
-- PIC は音が出ないため、音量は表示されません
+- PIC は音が出ないため、音量は表示されません。代わりに回転ボタン（四角と矢印）があり、クリックで右に 90°、`Shift`+クリックで左に 90° 回します（表示中ならその場で回ります。スライドショーのパッドにはありません）
 - スライドショーのパッドは、音量の場所に「SLIDE」、時間の場所に「番目 / 枚数」（例：`2 / 26`。出していないときは `- / 26`）が表示されます。出している間は、番目を変える（クリックして入力・上下ドラッグ・ホイール）とその写真から流します
 
 右下の **キーバッジ** は対応する PC キーです。クリックすると背景色が次の色に、`Shift`+クリックで前の色に切り替わります（8 色。`Ctrl+Z` で元に戻せます。LOCK ON 時は無効）。
@@ -286,7 +291,7 @@ ON なら再生中のタップで一時停止・再開、OFF なら停止しま�
 
 | メニュー項目 | 動作 |
 |:---|:---------|
-| 詳細設定... | パッド詳細設定ダイアログを開く |
+| 詳細設定...（`Ctrl+D`） | パッド詳細設定ダイアログを開く |
 | 名前を変更（`Ctrl+R`） | 表示名をその場で変更（4.4 参照） |
 | カット（`Ctrl+X`） | パッドをカット（ペーストすると移動。4.4 参照） |
 | コピー（`Ctrl+C`） | パッドの全設定をコピー |
@@ -360,7 +365,7 @@ ON なら再生中のタップで一時停止・再開、OFF なら停止しま�
 
 ### 5.5 波形（WAVE）
 
-最後に再生した・右クリックした・設定を変えた **BGM, MOV, SE のパッド** の波形を表示します（PIC のパッドでは切り替わりません。起動直後・プロジェクトを開いた直後は空です）。見出しにはカテゴリと表示名、表示していないバンクのパッドなら「[A]」などのバンク名が付きます。
+最後に再生した・右クリックした・設定を変えた **BGM, MOV, SE のパッド** の波形を表示します（PIC のパッドでは切り替わりません。静止画にした動画は PIC でも表示します。起動直後・プロジェクトを開いた直後は空です）。見出しにはカテゴリと表示名、表示していないバンクのパッドなら「[A]」などのバンク名が付きます。
 
 - **SE が鳴り終わったとき：** その SE の前に表示していた BGM, MOV がまだ鳴っていれば、そちらの波形に戻ります
 - **波形の高さ：** パッドの音量に合わせて変わります。100% を超えて音が割れる部分はオレンジで表示されます
@@ -387,9 +392,11 @@ ON なら再生中のタップで一時停止・再開、OFF なら停止しま�
 | 赤い線（下に ↪） | ループ再生開始位置（「再生終了位置での挙動」がループのときだけ） |
 
 - 一度も再生されない部分は暗く表示されます（ループ再生開始位置が開始位置より前のときは、その間を半分の暗さで表示）
-- **右クリック** で、その位置を開始位置・終了位置・ループ再生開始位置にできます
+- **右クリック** で、その位置を開始位置・終了位置・ループ再生開始位置にできます。「開始位置をリセット」「終了位置をリセット」「ループ開始位置をリセット」で、`0:00`・ファイルの最後・開始位置からに戻せます
 - **線をドラッグ** して動かすこともできます
 - 変更は次に再生するときから効きます（パッド詳細設定と同じ）。`Ctrl+Z` で元に戻せます。LOCK ON 時は変更できません
+
+**静止画にした動画：** 波形の代わりに「静止画 `0:05.00` / 全体の長さ」と、止める位置が表示されます。止める位置は、上下ドラッグ・ホイールで 1 秒（`Shift` で 10 秒、`Ctrl` で 0.1 秒）ずつ、またはクリックして直接入力で変えられます。DISPLAY に出している間は、変えたその場で映像のフレームも変わるので、見ながら合わせられます。`Ctrl+Z` で元に戻せます。LOCK ON 時は変更できません
 
 <div style="page-break-before: always;"></div>
 
@@ -451,6 +458,7 @@ LOCK, FULL SCREEN, DISPLAY, STANDBY PIC は、メニューバーの行（Languag
 - **OFF** にすると、スタンバイ画像を消して動画ウィンドウを真っ黒にします。ボタンの右に「スタンバイ画像消去中」が警告色で表示されます（わざと黒にしているので、黒画面の警告は出ません）
 - 消すとき・出すときの見え方は、全体設定のスタンバイ画像の「フェードアウト」「フェードイン」に従います（11 参照）
 - パッドの映像を出している間に切り替えたときは、スタンバイに戻るときから反映されます。PIC, MOV を再生しても ON には戻りません
+- **右クリック** で、全体設定にかかわらず消し方・出し方を選べます（ON のときは「カットアウト」「フェードアウト」、OFF のときは「カットイン」「フェードイン」。時間は全体設定のフェードアウト時間・フェードイン時間）
 - 本番中に使う操作なので、LOCK ON 中も操作できます。MIDI でも操作できます（13.4, 13.6 参照）
 
 <div style="page-break-before: always;"></div>
@@ -479,6 +487,8 @@ LOCK, FULL SCREEN, DISPLAY, STANDBY PIC は、メニューバーの行（Languag
 - MOV と BGM を同時に鳴らさない・映像は 1 つ、のルールはバンクをまたいで働きます（例：Bank A の BGM の再生中に Bank B の BGM を出すと、A の BGM が止まる）
 - ALL CUT, ALL FADE, PAUSE はすべてのバンクの再生中のパッドが対象です
 - プロジェクトを開くと、表示中のバンクを先に読み込みます。読み終わればすぐ操作でき、残りのバンクは裏で読み込みます。読み込み中のバンクを表示すると、パッドがグレー表示になります
+- 長い曲・大きな動画は、先頭（全体設定のプリロード上限の秒数）を読んだらすぐ使えます。残りは再生しながら裏で読み込みます（読み終わる前に、まだ読んでいない所へシークすると、少しの間音が出ないことがあります。波形は読み終わってから表示されます）
+- 読み込み中は、KEYPAD の見出しの右に「読み込み中 18 / 76 件」（読み終えた数 / 全体の数）が表示されます。全部読み終わると消えます
 
 ### 7.3 バンクの並べ替え・カット・コピー・ペースト
 
@@ -719,7 +729,7 @@ DISPLAY ON 中に、何らかのトラブルで映像もスタンバイ画像も
 | MIDI入力モード | パッド, キーボード, キーボード（シンプル）（13.2 参照） | パッド |
 | オクターブ補正 | キーボード系モードで受信ノートをオクターブ単位でずらす（-2〜+2） | 0 |
 | 連打防止時間 | 同一パッドの連打を無視する時間 | 100 ms |
-| プリロード上限 | プリロードする最大ファイル長（変更後は再起動が必要） | 10 秒 |
+| プリロード上限 | 最初に読み込む秒数。ここまで読んだらパッドを使え、残りは再生しながら裏で読み込みます（変更後は再起動が必要） | 10 秒 |
 
 **注意：** プリロード上限を変更して OK を押すと、再起動確認が表示されます。`Y` で即座にアプリを再起動します。表示言語はメニューの Language で切り替えます（3 参照）。
 
@@ -794,6 +804,7 @@ DISPLAY ON 中に、何らかのトラブルで映像もスタンバイ画像も
 | `Ctrl+V` | ペースト（「挿入」「入れ替え」「上書き」「キャンセル」のメニュー） |
 | `Del` | 削除（バンクは確認あり） |
 | `Ctrl+R` | 名前を変更 |
+| `Ctrl+D` | 詳細設定を開く |
 
 ### マウスを乗せたパッドの操作
 
@@ -967,7 +978,7 @@ MIDI キーボードの鍵盤に ikePon の機能を割り当てます。白鍵�
 
 | バージョン | 日付 | 内容 |
 |:---|:------|:--------------------|
-| v3.0.0 | 2026-12-30 | スライドショーを追加（フォルダの写真・動画をゆっくりズーム・移動しながら流す。スタンバイ画像・パッドのどちらでも。イケスライドショーの再生部分を組み込み）。<br>スライドショー設定を追加（表示秒数, 動きの強さ, 順番, 動画の長さ, 次に出すとき, サブフォルダ, 自動回転）。<br>フォルダをパッドにドロップするとスライドショーのパッドになるよう変更（空いているパッドへの自動配置は、バンクボタンへのドロップのみ）。<br>STANDBY PIC ボタンを追加（スタンバイ画像の ON/OFF。`0` キー・MIDI でも操作でき、LOCK ON 中も使える）。<br>キーの割り当てを変更（LOCK `7`、FULL SCREEN `8`、DISPLAY `9`、STANDBY PIC `0`）。<br>動画ウィンドウの映像が映る部分（タイトルバーを除く）を、常に 16:9 にするよう変更（最大化・全画面でモニターが 16:9 でない場合は、16:9 の範囲を真ん中に表示）。<br>動画ウィンドウのサイズを映る部分で扱うよう変更（初期サイズは 1280×720、最小は 320×180）。<br>Y/N の確認が出ている間の `ESC` で、`N` と同じくキャンセルするよう変更。<br>動作環境を .NET 10 に変更。<br>その他軽微な修正（設定画面の見た目をそろえ、チェックボックスを Windows 標準の見た目に、`Enter` で OK・`Esc` でキャンセル、PIC の音量表示を消す、DISPLAY を表示したまま終了すると動画ウィンドウの位置・サイズが保存されない不具合、数値欄をドラッグしたあと OK が 1 回で押せない不具合の修正など）。 |
+| v3.1.0 | 2026-12-30 | スライドショーを追加（フォルダの写真・動画をゆっくりズーム・移動しながら流す。スタンバイ画像・パッドのどちらでも。イケスライドショーの再生部分を組み込み）。<br>スライドショー設定を追加（表示秒数, 動きの強さ, 順番, 動画の長さ, 次に出すとき, サブフォルダ, 自動回転）。<br>フォルダをパッドにドロップするとスライドショーのパッドになるよう変更（空いているパッドへの自動配置は、バンクボタンへのドロップのみ）。<br>STANDBY PIC ボタンを追加（スタンバイ画像の ON/OFF。`0` キー・MIDI でも操作でき、LOCK ON 中も使える。右クリックでカット・フェードを選べる）。<br>キーの割り当てを変更（LOCK `7`、FULL SCREEN `8`、DISPLAY `9`、STANDBY PIC `0`）。<br>映像の回転を追加（パッド詳細設定、PIC のパッドの回転ボタン）。写真を向きの情報（EXIF）に従って表示し、HEIC, HEIF に対応。<br>長い曲・大きな動画を、先頭を読んだらすぐ使えるよう変更（残りは再生しながら裏で読み込み、KEYPAD の見出しに件数を表示）。<br>「動画を静止画にする」を追加し、止める位置を波形の欄で見ながら変えられるよう変更（先頭のフレームも指定可）。<br>パッド詳細設定に試聴（開始から, 終了 5 秒前, 停止）を追加し、`Ctrl+D` で開けるよう変更。<br>波形の右クリックに、開始位置・終了位置・ループ開始位置のリセットを追加。<br>動画ウィンドウの映像が映る部分（タイトルバーを除く）を常に 16:9 にし、サイズも映る部分で扱うよう変更（初期 1280×720、最小 320×180）。<br>動作環境を .NET 10 に変更。<br>その他軽微な修正（設定画面の見た目をそろえ、チェックボックスを Windows 標準の見た目に、`Enter` で OK・`Esc` でキャンセル、Y/N 確認中の `ESC` でキャンセル、PIC の音量表示を消す、2 回目以降の動画の再生でシークが音だけになる不具合、DISPLAY を表示したまま終了すると動画ウィンドウの位置・サイズが保存されない不具合の修正など）。 |
 | v2.7.0 | 2026-12-29 | 「素材ごとまとめて保存」を追加（フォルダに .ikp と Media フォルダを作り、使っているファイルをコピー）。<br>`.ikp` と同じフォルダより下にあるファイルは、`.ikp` から見た場所で保存するよう変更（フォルダごと別のドライブ・PC へ移しても開ける）。<br>SE のパッドも波形に表示するよう変更（SE が鳴り終わったら、まだ鳴っている BGM, MOV の波形に戻る）。<br>波形の高さをパッドの音量に合わせ、音が割れる部分をオレンジで表示。<br>その他軽微な修正（波形の ◀ ▶ −, ＋ ボタンを見出しの右端へ移し波形を横に広く、余白・高さの調整など）。 |
 | v2.6.0 | 2026-12-29 | 画面を 16:9 にして配置を変更（LOCK, FULL SCR, DISPLAY はメニューバーの行へ、バンクは横 4 × 縦 2）。<br>波形（WAVE）を追加（再生位置・残り時間の表示、クリックでシーク、拡大・縮小・スクロール）。<br>波形の上で再生開始位置・再生終了位置・ループ再生開始位置を表示し、右クリック・ドラッグで変えられるよう変更。<br>出力メーター（OUT）を追加。<br>キーの割り当てを変更（バンク `U` `I` `O` `P` / `J` `K` `L` `;`、LOCK `8`、FULL SCR `9`、DISPLAY `0`、TALK `M`）。<br>マウスを乗せたパッドの音量を `↑` `↓`、再生位置を `←` `→` で変えられるよう変更。<br>パッド・バンクの名前をその場で変えられるよう変更（`Ctrl+R`、右クリックの「名前を変更」）。<br>キーバッジのクリックで背景色を切り替えられるよう変更（`Shift`+クリックで逆順）。<br>TALK にトークボタンモードの「切替」「押す間」ボタンを追加。<br>インフォメーション欄に Y, N ボタンを追加（確認があるときだけ押せる）。<br>右クリックメニューに「キャンセル」を追加し、メニュー表示中の `ESC` はメニューを閉じるだけに変更。<br>MIDI の FULL SCR, DISPLAY（ノート 58, 59、キーボードモードの C#4, D#4）を廃止。<br>その他軽微な修正（メイン画面の最大化でモニター全体に表示、マウスを乗せた場所の説明、前のプロジェクトへ戻すときの確認、`Ctrl+Q` で終了、音量を直接入力したあとの元に戻すの不具合修正など）。 |
 | v2.4.0 | 2026-12-26 | 「再生終了位置での挙動」に「次を再生」（➾）を追加（同じバンクの同じカテゴリの次のパッドへ進む）。<br>パッド・バンクの D&D で「挿入」「入れ替え」「上書き」を選べるよう変更。<br>パッド・バンクのカット・コピー・ペースト・削除に対応（右クリック, `Ctrl+X`, `Ctrl+C`, `Ctrl+V`, `Del`）。<br>フォルダをパッド・バンクにドロップすると、空いているパッドへ自動で配置。<br>再生中でもバンクを切り替えられるよう変更（再生は止まらない）。<br>フェードアウトを独立した設定（＞ バッジ）に、再生中タップを「停止」「一時停止」（‖ バッジ）に変更。<br>再生中に次のパッドを出したとき、即座に切り替えるよう変更（BGM のフェードアウト ON → フェードイン ON はクロスフェード）。<br>静止画の「再生終了位置」を表示時間として使えるよう変更。<br>LOCK OFF なら再生中もバッジを切り替えられるよう変更（LOCK ON 中はパッドの音量も変更不可）。<br>パッドの小ボタンにマウスを乗せると、メニューバー右端に説明を表示。<br>メニューに Language を追加。<br>音声出力でブザーのような音が鳴り続けることがある不具合を修正。<br>その他軽微な修正（読み込みの高速化、アイコン・色・マウスオーバー表示の調整、ダイアログのチェックボックス化など）。 |
@@ -980,7 +991,7 @@ MIDI キーボードの鍵盤に ikePon の機能を割り当てます。白鍵�
 
 <!-- EN_START -->
 
-# ikePon v3.0 User Manual
+# ikePon v3.1 User Manual
 
 ---
 
@@ -1021,7 +1032,7 @@ The screen is divided into **6 areas**. The aspect ratio is 16:9.
 | Menu Bar | Top | File, Edit, Language menus and the LOCK, FULL SCREEN, DISPLAY, STANDBY PIC buttons (see 6.4–6.7). MIDI monitor and descriptions of what the mouse is over at the right end (see 13.8) |
 | Global Area | Upper left | Information display (Y, N buttons at the bottom right) + ALL CUT, ALL FADE, PAUSE buttons |
 | BANK | Upper right | Bank A–H selection buttons (4 across × 2 rows) |
-| KEYPAD | Lower left | 4×4 pad buttons (16 pads per bank) |
+| KEYPAD | Lower left | 4×4 pad buttons (16 pads per bank). While loading, "Loading 18 / 76 files" etc. is shown to the right of the heading (see 7.2) |
 | WAVE | Middle right | Waveform of the BGM, MOV or SE pad last played, right-clicked or changed (see 5.5) |
 | MIXER | Lower right | TALK, MOV/BGM, SE, MASTER faders and the output meter (OUT) (see 8) |
 
@@ -1092,7 +1103,9 @@ Supported formats:
 |:---|:---|
 | Audio | `.mp3` `.wav` `.flac` `.ogg` `.aac` `.m4a` |
 | Video | `.mp4` `.mov` `.mkv` `.avi` `.wmv` |
-| Image | `.jpg` `.jpeg` `.png` `.bmp` `.gif` `.webp` `.tiff` `.tif` |
+| Image | `.jpg` `.jpeg` `.png` `.bmp` `.gif` `.webp` `.tiff` `.tif` `.heic` `.heif` |
+
+Photos are shown upright according to their orientation information (EXIF) (HEIC etc. require a Windows extension).
 
 When a video file is registered, the category is automatically set to **MOV** (**PIC** for video without an audio track); when a still-image file is registered, it is set to **PIC**.
 
@@ -1110,7 +1123,7 @@ When a video file is registered, the category is automatically set to **MOV** (*
 
 ### 4.2 Pad Details Dialog
 
-Open by right-clicking a pad and selecting **Details...**
+Open by right-clicking a pad and selecting **Details...**, or point the mouse at a pad and press `Ctrl+D` (on a bank button, this opens the bank details).
 
 ![Pad Details](pic/パッド詳細設定.png)
 
@@ -1120,14 +1133,17 @@ Open by right-clicking a pad and selecting **Details...**
 | Category | Select `MOV`, `BGM`, `SE`, or `PIC` (PIC is for still images, video, and empty pads only; still images are always PIC). If you switch the category and then switch back, the "At End Position" and "Pause on Tap" selections are restored |
 | Display Name | Name shown on the pad (blank = filename) |
 | Pad Color | Choose from 8 colors (default: dark gray) |
+| Rotation | 0° (none), 90° right, 180°, 90° left. Available for MOV and PIC video and still images (photos are rotated on top of the EXIF orientation correction). For PIC pads, the rotate button on the pad also changes it (see 4.5) |
 | Volume | Per-pad volume (100% = standard, 0–500%). Not available for PIC, which has no sound |
-| Start Position | Timestamp to start playback mid-file (normally `0:00:00`) |
-| End Position | Timestamp to stop playback (blank = end of file). For MOV and PIC video, it can be the same as the Start Position to show that frame as a still image (see 4.3). For still images, it is the display time (blank = shown until stopped). Slideshow pads do not use the Start and End Positions (shown grayed out) |
+| Still Frame | When checked, the pad is shown as a still image stopped at the Start Position frame (the End Position becomes the same as the Start Position and cannot be changed). Available for MOV and PIC video; checking it on a MOV pad makes it PIC. The frame position can also be changed in the waveform area (see 5.5) |
+| Start Position | Timestamp to start playback mid-file (normally `0:00.00`) |
+| End Position | Timestamp to stop playback (blank = end of file). For MOV and PIC video, it can be the same as the Start Position to show that frame as a still image (see 4.3; for the first frame, set both to `0:00.00`, which is different from blank). For still images, it is the display time (blank = shown until stopped). Slideshow pads do not use the Start and End Positions (shown grayed out) |
 | Loop Start Position | Loop return point (blank = from beginning) |
 | Fade In | When checked, fades in the picture and sound when playback starts. The duration is set by "Fade In Duration" in Settings |
 | Fade Out | When checked, fades out when the pad ends (at the End Position, or when stopped by a tap). The duration is set by "Fade Out Duration" in Settings (see 4.3) |
 | At End Position | `Stop`, `Freeze Last Frame` (MOV and PIC video only), `Loop` (not for SE or still images; available for slideshows), `Play Next BGM` (`Play Next MOV`, `Play Next PIC` by category; not for SE or still images with a blank display time; available for slideshows; see 7.6) |
 | Pause on Tap | When checked, tapping a playing pad pauses/resumes it. When unchecked, the tap stops it (see 5.2). Not available for SE or still images |
+| Preview | `▶ Start`, `▶ End −5 s`, `■ Stop`. Plays this pad as usual with the values being entered, before you press OK (MOV and PIC are also shown on DISPLAY). Use it to adjust the End Position, loop seams, etc. while listening and watching. Playback stops when the dialog closes; Cancel keeps the original settings. Not available after changing the file |
 
 Start Position, End Position, and Loop Start Position can be adjusted by mouse drag or wheel in **1-second steps** (**10-second steps** while holding `Shift`).
 
@@ -1221,7 +1237,7 @@ Click the ‖, <, > and At End Position badges to toggle them. With LOCK OFF, th
 
 **Volume and time display:** The pad volume is shown at the top center, and the current time / End Position (or file length) at the bottom left.
 
-- PIC pads have no sound, so no volume is shown
+- PIC pads have no sound, so no volume is shown. Instead there is a rotate button (a square and an arrow): click to rotate 90° right, `Shift`+click for 90° left (a shown picture rotates immediately; slideshow pads do not have it)
 - Slideshow pads show "SLIDE" in place of the volume and "position / count" in place of the time (e.g. `2 / 26`; `- / 26` when not shown). While the slideshow is shown, change the position (click and type, drag up/down or use the wheel) to play from that photo
 
 The **key badge** (bottom-right) is the matching PC key. Click it to change the background color to the next color, or `Shift`+click for the previous color (8 colors; can be undone with `Ctrl+Z`; disabled when LOCK is ON).
@@ -1260,7 +1276,7 @@ You can also point the mouse at a pad and press `↑` `↓` to change its volume
 
 | Item | Action |
 |:---|:---------|
-| Details... | Open pad details dialog |
+| Details... (`Ctrl+D`) | Open pad details dialog |
 | Rename (`Ctrl+R`) | Change the display name in place (see 4.4) |
 | Cut (`Ctrl+X`) | Cut the pad (it moves when you paste; see 4.4) |
 | Copy (`Ctrl+C`) | Copy all pad settings |
@@ -1334,7 +1350,7 @@ Rapid re-triggering of the same pad (within 100 ms by default) is ignored. This 
 
 ### 5.5 Waveform (WAVE)
 
-Shows the waveform of the **BGM, MOV or SE pad** you last played, right-clicked or changed the settings of (PIC pads do not change it; it is empty right after launch and after opening a project). The heading shows the category and display name, plus the bank such as "[A]" if the pad is in a bank that is not shown.
+Shows the waveform of the **BGM, MOV or SE pad** you last played, right-clicked or changed the settings of (PIC pads do not change it, except video set as a still frame; it is empty right after launch and after opening a project). The heading shows the category and display name, plus the bank such as "[A]" if the pad is in a bank that is not shown.
 
 - **When an SE finishes:** If the BGM or MOV shown before that SE is still playing, the waveform switches back to it
 - **Waveform height:** Follows the pad volume. Parts that clip above 100% are shown in orange
@@ -1361,9 +1377,11 @@ Shows the waveform of the **BGM, MOV or SE pad** you last played, right-clicked 
 | Red line (↪ at the bottom) | Loop Start Position (only when "At End Position" is Loop) |
 
 - Parts that are never played are shown dark (when the Loop Start Position is before the Start Position, the part between them is half dark)
-- **Right-click** to set that position as the Start, End or Loop Start Position
+- **Right-click** to set that position as the Start, End or Loop Start Position. "Reset start", "Reset end" and "Reset loop start" return them to `0:00`, the end of the file and the Start Position
 - You can also **drag a line** to move it
 - Changes take effect from the next playback (same as the pad details). Can be undone with `Ctrl+Z`. Cannot be changed when LOCK is ON
+
+**Video set as a still frame:** Instead of the waveform, "Still frame `0:05.00` / total length" shows the frame position. Change it by dragging up/down or with the wheel in 1-second steps (10 s with `Shift`, 0.1 s with `Ctrl`), or click and type it. While it is shown on DISPLAY, the frame changes immediately, so you can adjust it while watching. Can be undone with `Ctrl+Z`. Cannot be changed when LOCK is ON
 
 <div style="page-break-before: always;"></div>
 
@@ -1425,6 +1443,7 @@ Turns the standby image (including slideshows) ON / OFF. When ON, the border is 
 - When **OFF**, the standby image is removed and the video window is black. "Standby image OFF" is shown in the warning color to the right of the button (no black screen warning is shown, since it is black on purpose)
 - How it disappears and appears follows "Fade Out" and "Fade In" under Standby Image in Settings (see 11)
 - If you switch it while a pad's picture is shown, it takes effect when the window returns to standby. Playing PIC or MOV does not turn it back ON
+- **Right-click** to choose how it disappears or appears regardless of Settings ("Cut Out" or "Fade Out" when ON, "Cut In" or "Fade In" when OFF; the durations are the Fade Out and Fade In Durations in Settings)
 - It is used during the show, so it can be operated even when LOCK is ON. It can also be operated by MIDI (see 13.4, 13.6)
 
 <div style="page-break-before: always;"></div>
@@ -1453,6 +1472,8 @@ You can switch banks at any time with the bank keys (or bank buttons). Playback 
 - The rules "MOV and BGM never play together" and "only one picture" apply across banks (e.g. starting BGM in Bank B while BGM in Bank A is playing stops the BGM in Bank A)
 - ALL CUT, ALL FADE, PAUSE apply to playing pads in all banks
 - When a project is opened, the bank being shown is loaded first. You can operate it as soon as it is loaded; the other banks load in the background. Pads of a bank that is still loading are shown in gray
+- Long songs and large videos can be used as soon as their beginning (the Preload Limit seconds in Settings) is loaded. The rest is loaded in the background while playing (if you seek to a part not yet loaded, there may be no sound for a moment; the waveform is shown after loading finishes)
+- While loading, "Loading 18 / 76 files" (files finished / total) is shown to the right of the KEYPAD heading. It disappears when everything is loaded
 
 ### 7.3 Rearranging Banks, Cut, Copy and Paste
 
@@ -1693,7 +1714,7 @@ Pads that could not be re-linked are shown with a **red blinking border** and a 
 | MIDI Input Mode | Pad, Keyboard, Keyboard (Simple) (see 13.2) | Pad |
 | Octave Offset | Shifts received notes by octaves in keyboard modes (-2 to +2) | 0 |
 | Rapid Fire Prevention | Ignore interval for repeated presses on the same pad | 100 ms |
-| Preload Limit | Maximum file length to preload (restart required after change) | 10 sec |
+| Preload Limit | Seconds loaded first. A pad can be used once this much is loaded, and the rest is loaded in the background while playing (restart required after change) | 10 sec |
 
 **Note:** If you change the Preload Limit and press OK, a restart confirmation appears. Press `Y` to restart the app immediately. The display language is switched from the Language menu (see 3).
 
@@ -1768,6 +1789,7 @@ While holding `Ctrl`:
 | `Ctrl+V` | Paste (Insert, Swap, Overwrite, Cancel menu) |
 | `Del` | Delete (banks ask for confirmation) |
 | `Ctrl+R` | Rename |
+| `Ctrl+D` | Open the details |
 
 ### Pad Under the Mouse
 
@@ -1941,7 +1963,7 @@ The right end of the menu bar shows the incoming MIDI message and the function a
 
 | Version | Date | Notes |
 |:---|:------|:--------------------|
-| v3.0.0 | 2026-12-30 | Added the slideshow (plays the photos and videos in a folder with a slow zoom and pan; for the standby image or a pad; uses the playback part of ikeSlideShow).<br>Added Slideshow Settings (display time, motion strength, order, video length, next time shown, subfolders, auto-rotate).<br>Dropping a folder onto a pad now makes it a slideshow pad (automatic placement into empty pads is now only by dropping onto a bank button).<br>Added the STANDBY PIC button (turns the standby image ON/OFF; also with the `0` key and MIDI, and usable while LOCK is ON).<br>Changed the key assignments (LOCK `7`, FULL SCREEN `8`, DISPLAY `9`, STANDBY PIC `0`).<br>The picture area of the video window (excluding the title bar) is now always 16:9 (when maximized or in full screen on a monitor that is not 16:9, the 16:9 area is shown in the center).<br>The video window size is now based on the picture area (default 1280×720, minimum 320×180).<br>`ESC` while a Y/N confirmation is shown now cancels it like `N`.<br>Now requires .NET 10.<br>Other minor fixes (consistent look of the settings dialogs, standard Windows check boxes, `Enter` for OK and `Esc` for Cancel, no volume display on PIC pads, fixed the video window position and size not being saved when exiting with DISPLAY on, fixed OK needing two clicks after dragging a number box, etc.). |
+| v3.1.0 | 2026-12-30 | Added the slideshow (plays the photos and videos in a folder with a slow zoom and pan; for the standby image or a pad; uses the playback part of ikeSlideShow).<br>Added Slideshow Settings (display time, motion strength, order, video length, next time shown, subfolders, auto-rotate).<br>Dropping a folder onto a pad now makes it a slideshow pad (automatic placement into empty pads is now only by dropping onto a bank button).<br>Added the STANDBY PIC button (turns the standby image ON/OFF; also with the `0` key and MIDI, and usable while LOCK is ON; right-click to choose cut or fade).<br>Changed the key assignments (LOCK `7`, FULL SCREEN `8`, DISPLAY `9`, STANDBY PIC `0`).<br>Added picture rotation (pad details, rotate button on PIC pads). Photos are shown according to their orientation information (EXIF), and HEIC and HEIF are supported.<br>Long songs and large videos can now be used as soon as their beginning is loaded (the rest is loaded in the background while playing; the count is shown in the KEYPAD heading).<br>Added "Still Frame", and the frame position can be changed in the waveform area while watching (the first frame can also be chosen).<br>Added Preview (Start, End −5 s, Stop) to the pad details, which can now be opened with `Ctrl+D`.<br>Added resetting the Start, End and Loop Start positions to the waveform right-click menu.<br>The picture area of the video window (excluding the title bar) is now always 16:9, and the window size is based on it (default 1280×720, minimum 320×180).<br>Now requires .NET 10.<br>Other minor fixes (consistent look of the settings dialogs, standard Windows check boxes, `Enter` for OK and `Esc` for Cancel, `ESC` cancels a Y/N confirmation, no volume display on PIC pads, fixed seeking moving only the sound on the second and later video playback, fixed the video window position and size not being saved when exiting with DISPLAY on, etc.). |
 | v2.7.0 | 2026-12-29 | Added "Save with Media" (creates a folder with the .ikp and a Media folder and copies the files in use).<br>Files in the same folder as the `.ikp` or below it are now saved relative to the `.ikp` (the folder can be moved to another drive or PC).<br>SE pads are now shown in the waveform too (when the SE finishes, it switches back to a BGM or MOV that is still playing).<br>The waveform height now follows the pad volume, and clipping parts are shown in orange.<br>Other minor fixes (the waveform ◀ ▶ −, + buttons moved to the right end of the heading to widen the waveform, margin and height adjustments, etc.). |
 | v2.6.0 | 2026-12-29 | The screen is now 16:9 with a new layout (LOCK, FULL SCR, DISPLAY moved to the menu bar row; banks are 4 across × 2 rows).<br>Added the waveform (WAVE): playback position, time left, click to seek, zoom and scroll.<br>The Start, End and Loop Start positions are shown on the waveform and can be changed by right-clicking or dragging.<br>Added the output meter (OUT).<br>Changed the key assignments (banks `U` `I` `O` `P` / `J` `K` `L` `;`, LOCK `8`, FULL SCR `9`, DISPLAY `0`, TALK `M`).<br>Point the mouse at a pad and use `↑` `↓` to change its volume or `←` `→` to change the playback position.<br>Pads and banks can be renamed in place (`Ctrl+R`, "Rename" in the right-click menu).<br>Clicking a key badge changes the background color (`Shift`+click for reverse order).<br>Added the "Tgl" and "Hold" talk button mode buttons to TALK.<br>Added Y, N buttons to the information area (available only when asked).<br>Added "Cancel" to the right-click menus; `ESC` while a menu is open only closes the menu.<br>Removed MIDI FULL SCR and DISPLAY (notes 58, 59; C#4, D#4 in Keyboard mode).<br>Other minor fixes (maximizing the main window shows it on the whole monitor, descriptions of what the mouse is over, confirmation when undoing back to the previous project, `Ctrl+Q` to exit, fixed Undo after typing a volume directly, etc.). |
 | v2.4.0 | 2026-12-26 | Added "Play Next" (➾) to "At End Position" (moves on to the next pad of the same category in the bank).<br>Pad and bank D&D now let you choose Insert, Swap or Overwrite.<br>Added Cut, Copy, Paste and Delete for pads and banks (right-click, `Ctrl+X`, `Ctrl+C`, `Ctrl+V`, `Del`).<br>Dropping a folder onto a pad or bank places its files into the empty pads automatically.<br>Banks can now be switched during playback (playback does not stop).<br>Fade Out is now a separate setting (> badge), and Tap While Playing is now "stop" or "pause" (‖ badge).<br>Starting the next pad during playback now switches immediately (BGM with Fade Out ON → BGM with Fade In ON crossfades).<br>The End Position of a still image can now be used as its display time.<br>With LOCK OFF, badges can be changed during playback (with LOCK ON, pad volume cannot be changed either).<br>Pointing the mouse at a small pad button shows its description at the right end of the menu bar.<br>Added the Language menu.<br>Fixed: a buzzing sound could continue in audio output.<br>Other minor fixes (faster loading, adjusted icons, colors and mouse-over display, check boxes in dialogs, etc.). |

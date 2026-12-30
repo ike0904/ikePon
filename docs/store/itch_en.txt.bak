@@ -1,0 +1,110 @@
+■ Page URL
+https://ike0904.itch.io/ikepon
+
+■ Profile URL (my itch.io home page)
+https://ike0904.itch.io
+
+■ Title
+ikePon - Cue Player for Events
+
+■ Short description (tagline)
+Fire BGM, sound effects and videos with a single key. A free cue player for events and stages on Windows.
+
+■ Project settings（itch.io の各欄）
+Kind of project : Downloadable
+Classification  : Tools
+Release status  : Released
+Pricing         : No payments（寄付を受けるなら $0 or donate）
+Uploads         : ikePon300.zip（Windows にチェック）
+Custom noun     : app
+Genre           : （出なければ空欄でよい）
+Community       : Comments
+Visibility      : まず Draft → 確認してから Public
+AI disclosure   : Yes → Code（ロゴ・アイコンなどは作者が判断）
+
+■ Images / Video
+Cover image     : ロゴ、またはロゴ＋メイン画面（630×500 推奨）
+Screenshots     : docs/pic/メイン画面_en.png
+Trailer         : 紹介動画の YouTube URL（公開後）
+
+■ Tags
+audio, sound-effects, music, video, soundboard, cue, events, live, midi, windows
+
+■ Description
+------------------------------------------------------------
+ikePon is a Windows cue player (soundboard) for firing BGM, sound effects,
+videos and still images with one touch at events and on stage.
+
+Quiz shows, school events, company parties, live streams, small gigs...
+"Play this sound right now" is just one key away.
+
+
+[Main Features]
+
+- 16 pads x 8 banks: up to 128 media files.
+- Just drag & drop audio or video files onto a pad (whole folders work too).
+- Pads map directly to the left side of your keyboard. Press a key to play.
+- Layer sound effects over playing BGM.
+- Show videos and still images in a separate window. Put it on a projector and go full screen.
+- Set volume, fade in, fade out and loop for each pad.
+- "Play Next" keeps BGM playing continuously, or shows still images one after another.
+- Slideshow: plays the photos and videos in a folder with a slow zoom and pan,
+  on the standby screen or from a pad. Sideways photos are straightened automatically.
+- Adjust the start and end points of a track by dragging lines on the waveform.
+- TALK: keeps the BGM volume but lowers only the frequencies that clash with voices,
+  so the MC and announcements are easy to hear.
+- ALL CUT (ESC) stops everything, ALL FADE (Space) fades everything out.
+- LOCK prevents accidental changes during the show.
+- STANDBY PIC turns the standby image off (black screen) with one touch.
+- Supports MIDI controllers (pad type and keyboard type).
+- PA Separate mode: outputs BGM/video on L and sound effects on R,
+  so the PA can control their volumes separately.
+- "Save with Media" copies all the files you use into one folder.
+  Handy for carrying the show to the venue PC on a USB stick.
+- English and Japanese UI.
+
+
+[Requirements]
+
+- Windows 10 (version 2004 or later) / 11 (64-bit)
+- .NET 10 Desktop Runtime
+  (if it is not installed, you will be asked to install it on first launch)
+
+
+[Contents]
+
+ikePon300.zip
+  - ikePon.exe (the app)
+  - ikePon_manual.pdf (manual, Japanese / English)
+  - libvlc folder (used for video playback. Do not delete it)
+
+
+[How to Use]
+
+1. Extract the zip anywhere you like. No installation needed.
+2. Run ikePon.exe.
+3. Drag & drop audio or video files onto the pads, and play them with the keys.
+See the included manual (PDF) for details.
+
+* On first launch, Windows may show "Windows protected your PC".
+  Click "More info" -> "Run anyway" to start the app.
+
+
+[Price]
+
+Free.
+
+
+[Notes]
+
+- The author is not responsible for any damage caused by using this software.
+  Please test it in the venue environment before the show.
+- No audio or video media is included. Please make sure you have the rights to the media you use.
+- Uses LibVLC (LGPL 2.1) for video playback and NAudio (MIT) for audio.
+
+
+[Update History]
+
+v3.0.0 (2026-12-30) Added the slideshow and the STANDBY PIC button, new key assignments, the video window is now always 16:9, requires .NET 10, and more
+v2.7.0 (2026-12-29) Added "Save with Media", waveform display for SE, and more
+------------------------------------------------------------

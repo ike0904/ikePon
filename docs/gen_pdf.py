@@ -43,9 +43,12 @@ CHROME_PATHS = [
 EN_MARKER = "<!-- EN_START -->"
 
 # ── リリース用フォルダ ──────────────────────────────────────────────────────────
-# None の場合は DOC_DIR.parent/"dist" を自動検索。
-# アプリごとに絶対パス or DOC_DIR 起点の相対パスを指定して上書きする。
-DIST_DIR = None  # ikePon: csproj の OutputPath/PublishDir で ../dist/ に出力されるため自動検索で OK
+# リリース版は release/ で管理する（dist/ はビルドの出力先。v3.1.0〜）。
+# csproj のバージョンからリリースフォルダ名を決める(v3.1.0 → release/ikePon310)。
+# 公開版でなくフォルダが無いときはコピーしない(配布済みの PDF を書き換えない)
+_ver = re.search(r"<Version>(\d+)\.(\d+)\.(\d+)</Version>",
+                 (DOC_DIR.parent / "src" / "ikePon" / "ikePon.csproj").read_text(encoding="utf-8"))
+DIST_DIR = DOC_DIR.parent / "release" / ("ikePon" + "".join(_ver.groups()))
 
 
 def substitute_en_images(content: str) -> str:
@@ -180,8 +183,8 @@ if __name__ == "__main__":
     step_html_to_pdf()
     cleanup()
 
-    # リリースフォルダにコピー（DIST_DIR 未設定なら ../dist/ を自動検索）
-    _dist = DIST_DIR if DIST_DIR is not None else (DOC_DIR.parent / "dist")
+    # リリースフォルダにコピー（DIST_DIR 未設定なら ../release/ を自動検索）
+    _dist = DIST_DIR if DIST_DIR is not None else (DOC_DIR.parent / "release")
     if _dist.exists():
         dest = _dist / PDF_FILE.name
         shutil.copy2(PDF_FILE, dest)
