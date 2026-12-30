@@ -15,20 +15,21 @@ public sealed class WavePeaks
 
     public long Frames { get; }
 
-    private WavePeaks(float[] samples, int channels, float[] min, float[] max)
+    private WavePeaks(float[] samples, int channels, float[] min, float[] max, long frames)
     {
         _samples  = samples;
         _channels = channels;
         _min = min;
         _max = max;
-        Frames = samples.Length / channels;
+        Frames = frames;
     }
 
     /// <summary>サンプル（インターリーブ）からピークを作る。5 分の曲で数十 ms（呼び出し側で別スレッドに回す）。</summary>
-    public static WavePeaks Build(float[] samples, int channels)
+    /// <param name="length">使うサンプル数（配列の後ろに使わない分がある場合。-1 で配列の全部、v3.0.4〜）</param>
+    public static WavePeaks Build(float[] samples, int channels, int length = -1)
     {
         channels = Math.Max(1, channels);
-        long frames = samples.Length / channels;
+        long frames = (length >= 0 ? Math.Min(length, samples.Length) : samples.Length) / channels;
         int bins = (int)((frames + BinFrames - 1) / BinFrames);
         var min = new float[bins];
         var max = new float[bins];
@@ -49,7 +50,7 @@ public sealed class WavePeaks
             min[b] = lo;
             max[b] = hi;
         }
-        return new WavePeaks(samples, channels, min, max);
+        return new WavePeaks(samples, channels, min, max, frames);
     }
 
     /// <summary>[f0, f1) フレームの最小・最大（-1〜1）。</summary>

@@ -5,7 +5,8 @@ using ikePon.Model;
 namespace ikePon.Audio;
 
 /// <summary>
-/// 1パッド分の音声ソース。全ファイルを完全プリロード（メモリ再生）に一本化。
+/// 1パッド分の音声ソース。全ファイルをメモリに読み込んで再生する（再生中にファイルは読まない）。
+/// v3.0.4〜 先頭の「プリロード上限」秒を読んだらパッドを使える状態にし、残りは裏で読み進める（再生しながら読む）。
 /// Read() はオーディオスレッドから、Trigger/Stop は UI スレッドから呼ばれる。
 /// </summary>
 public sealed class PadAudioSource : ISampleProvider, IDisposable
@@ -14,10 +15,17 @@ public sealed class PadAudioSource : ISampleProvider, IDisposable
     private readonly WaveFormat _format;
     private readonly object _lock = new();
 
-    // 全ファイル完全プリロード（ストリーミング廃止）
+    // 全ファイルをメモリに読み込む（ストリーミング廃止）。_preloadTotal は全体の見込みのサンプル数、
+    // _decoded はそのうち読み終えた数（裏で読み進めている間は _preloadTotal より小さい、v3.0.4〜）
     private float[]? _preloaded;
     private int _preloadTotal;
+    private volatile int _decoded;
+    private volatile bool _fullyLoaded;
+    private int _loadGen; // 読み込み直し・解放で裏の読み込みを止めるための世代
     private int _readPos;
+
+    // 裏の読み込みは全パッドで 1 本ずつ（同時に読んで重くならないように）
+    private static readonly SemaphoreSlim BackgroundDecodeGate = new(1, 1);
 
     // State
     private volatile int _stateInt; // PadPlayState
@@ -52,8 +60,15 @@ public sealed class PadAudioSource : ISampleProvider, IDisposable
     public float PlaybackPosition { get; private set; }
     public string? FilePath { get; private set; }
     public float FileTotalSec { get; private set; }
-    /// <summary>読み込んだサンプル（出力形式・インターリーブ）。波形表示用に読むだけ（v2.5.3〜）。未読み込みなら null。</summary>
-    public float[]? Samples => _preloaded;
+    /// <summary>読み込んだサンプル（出力形式・インターリーブ）。波形表示用に読むだけ（v2.5.3〜）。
+    /// 未読み込み・裏で読み込み中なら null（読み終えてから波形を作る、v3.0.4〜）</summary>
+    public float[]? Samples => _fullyLoaded ? _preloaded : null;
+
+    /// <summary>Samples のうち使うサンプル数（配列の後ろに見積もりの余りがある、v3.0.4〜）</summary>
+    public int SampleCount => _fullyLoaded ? _preloadTotal : 0;
+
+    /// <summary>最後まで読み終えたら true（裏で読み込み中は false、v3.0.4〜）</summary>
+    public bool IsFullyLoaded => _fullyLoaded;
     public bool WasTruncated { get; private set; }
     /// <summary>音声トラックのない動画（無音で代用している）なら true。</summary>
     public bool IsSilentVideo { get; private set; }
@@ -69,18 +84,20 @@ public sealed class PadAudioSource : ISampleProvider, IDisposable
     // ------------------------------------------------------------------
     // Load / Unload
     // ------------------------------------------------------------------
+    /// <summary>
+    /// ファイルを読み込む。先頭の thresholdSecs 秒を読んだら戻り（パッドを使える状態）、残りは裏で読み進める（v3.0.4〜）。
+    /// v1.0.22〜v3.0.3 は最後まで読み終えるまで戻らなかった（thresholdSecs は使われていなかった）
+    /// </summary>
     public bool Load(string filePath, int thresholdSecs, float padGain)
     {
         Unload();
         _padGain  = padGain;
+        int gen = Interlocked.Increment(ref _loadGen);
 
-        float[] samples;
-        bool wasTruncated;
-        bool silentVideo = false;
+        AudioFileReader reader;
         try
         {
-            using var reader = new AudioFileReader(filePath);
-            samples = ConvertToFormat(reader, _format, out wasTruncated);
+            reader = new AudioFileReader(filePath);
         }
         catch
         {
@@ -89,25 +106,148 @@ public sealed class PadAudioSource : ISampleProvider, IDisposable
             if (!PadSettings.IsVideoPath(filePath)) return false;
             double durSec = GetVideoDurationSec(filePath);
             if (durSec <= 0) return false;
-            wasTruncated = durSec > MaxDurationSec;
-            samples      = new float[(long)(Math.Min(durSec, MaxDurationSec) * _format.SampleRate) * _format.Channels];
-            silentVideo  = true;
+            var silent = new float[(long)(Math.Min(durSec, MaxDurationSec) * _format.SampleRate) * _format.Channels];
+            lock (_lock)
+            {
+                _preloaded    = silent;
+                _preloadTotal = silent.Length;
+                _decoded      = silent.Length;
+                _fullyLoaded  = true;
+                FilePath      = filePath;
+                WasTruncated  = durSec > MaxDurationSec;
+                IsSilentVideo = true;
+                FileTotalSec  = (float)Math.Min(durSec, MaxDurationSec);
+            }
+            return true;
         }
+
+        var job = new DecodeJob(reader, _format, MaxDurationSec);
+        int sr = _format.SampleRate, ch = _format.Channels;
+        // 先頭だけ読む
+        job.DecodeUntil((long)Math.Max(1, thresholdSecs) * sr * ch, () => false);
 
         lock (_lock)
         {
-            _preloaded    = samples;
-            _preloadTotal = samples.Length;
+            _preloaded    = job.Buffer;
             FilePath      = filePath;
-            WasTruncated  = wasTruncated;
-            IsSilentVideo = silentVideo;
-            FileTotalSec  = wasTruncated
-                ? MaxDurationSec
-                : (_format.SampleRate > 0 && _format.Channels > 0
-                    ? (float)_preloadTotal / (_format.SampleRate * _format.Channels)
-                    : 0f);
+            IsSilentVideo = false;
+            if (job.Done) FinishLocked(job);
+            else
+            {
+                // 裏で読み進めている間は、全体の長さを見積もりで持つ（時間の表示・シーク・フェードの計算に使う）
+                _preloadTotal = job.Buffer.Length;
+                _decoded      = job.Total;
+                _fullyLoaded  = false;
+                WasTruncated  = job.EstimatedSec > MaxDurationSec;
+                FileTotalSec  = (float)Math.Min(job.EstimatedSec, MaxDurationSec);
+            }
         }
+        if (job.Done) { reader.Dispose(); return true; }
+
+        // 残りは裏で読む（全パッドで 1 本ずつ）
+        Task.Run(async () =>
+        {
+            await BackgroundDecodeGate.WaitAsync();
+            try
+            {
+                bool Cancelled() => Volatile.Read(ref _loadGen) != gen;
+                while (!job.Done && !Cancelled())
+                {
+                    // 1 秒ずつ読み、読んだところまで再生できるようにする
+                    int before = job.Buffer.Length;
+                    job.DecodeUntil(job.Total + (long)sr * ch, Cancelled);
+                    lock (_lock)
+                    {
+                        if (Cancelled()) break;
+                        if (!ReferenceEquals(_preloaded, job.Buffer))
+                        {
+                            // 見積もりより長かった（配列を広げた）
+                            _preloaded    = job.Buffer;
+                            _preloadTotal = job.Buffer.Length;
+                        }
+                        if (job.Done) FinishLocked(job);
+                        else _decoded = job.Total;
+                    }
+                }
+                if (job.Done && !Cancelled())
+                    ikePon.Logger.Log($"[Load] background done: {System.IO.Path.GetFileName(filePath)} {FileTotalSec:F1}s");
+            }
+            catch (Exception ex)
+            {
+                ikePon.Logger.Log($"[Load] background decode failed: {filePath} {ex.Message}");
+                lock (_lock) { if (Volatile.Read(ref _loadGen) == gen) FinishLocked(job, failed: true); }
+            }
+            finally
+            {
+                reader.Dispose();
+                BackgroundDecodeGate.Release();
+            }
+        });
         return true;
+    }
+
+    /// <summary>読み終えた（または途中で読めなくなった）ときの後処理（_lock の中で呼ぶ）</summary>
+    private void FinishLocked(DecodeJob job, bool failed = false)
+    {
+        int total = job.Total;
+        // 配列は切りそろえない（長い動画で同じ大きさの配列をもう 1 つ作ることになるため。後ろの余りは見積もりの 1 秒ほど）。
+        // 使う長さは _preloadTotal（波形は SampleCount で作る）
+        _preloaded    = job.Buffer;
+        _preloadTotal = total;
+        _decoded      = total;
+        _fullyLoaded  = true;
+        WasTruncated  = !failed && job.Truncated;
+        FileTotalSec  = _format.SampleRate > 0 && _format.Channels > 0
+            ? (float)total / (_format.SampleRate * _format.Channels) : 0f;
+        if (_readPos > total) _readPos = total;
+    }
+
+    /// <summary>1 ファイル分のデコード（先頭を読んで返し、続きを裏で読むため状態を持つ）</summary>
+    private sealed class DecodeJob
+    {
+        private readonly ISampleProvider _p;
+        private readonly int _maxSamples;
+        private int _zeros;
+        public float[] Buffer;
+        public int Total;
+        public bool Done;
+        public bool Truncated;
+        public readonly double EstimatedSec;
+
+        public DecodeJob(AudioFileReader reader, WaveFormat target, float maxSec)
+        {
+            ISampleProvider p = reader;
+            if (p.WaveFormat.SampleRate != target.SampleRate)
+                p = new WdlResamplingSampleProvider(p, target.SampleRate);
+            if (p.WaveFormat.Channels != target.Channels)
+                p = target.Channels == 2
+                    ? (ISampleProvider)new MonoToStereoSampleProvider(p)
+                    : new StereoToMonoSampleProvider(p);
+            _p = p;
+            _maxSamples = (int)(target.SampleRate * target.Channels * maxSec); // 99:59上限
+            // ファイルの長さから最終サイズを見積もって一度に確保する（List の倍々拡張で巨大な一時配列が何度もできると、
+            // 再生中のバックグラウンド読み込みで重い GC が走り音切れ・画面の引っかかりの原因になる）
+            try { EstimatedSec = reader.TotalTime.TotalSeconds; } catch { }
+            long est = (long)((EstimatedSec + 1.0) * target.SampleRate) * target.Channels;
+            Buffer = new float[(int)Math.Clamp(est, target.SampleRate * target.Channels, (long)_maxSamples)];
+        }
+
+        /// <summary>limit サンプルまで（またはファイルの終わりまで）読む</summary>
+        public void DecodeUntil(long limit, Func<bool> cancelled)
+        {
+            // n==0 が連続しても即終了せずリトライ（WDL resampler warmup / MF デコーダ初期化対策）
+            while (!Done && Total < limit && !cancelled())
+            {
+                if (_zeros >= 10 || Total >= _maxSamples) { Done = true; Truncated = Total >= _maxSamples; break; }
+                if (Total == Buffer.Length)
+                    Array.Resize(ref Buffer, (int)Math.Min((long)Buffer.Length + Buffer.Length / 2, _maxSamples));
+                int n = _p.Read(Buffer, Total, Math.Min(4096, Buffer.Length - Total));
+                if (n > 0) { _zeros = 0; Total += n; }
+                else _zeros++;
+            }
+            if (!Done && (_zeros >= 10 || Total >= _maxSamples)) { Done = true; Truncated = Total >= _maxSamples; }
+        }
+
     }
 
     // ------------------------------------------------------------------
@@ -157,12 +297,15 @@ public sealed class PadAudioSource : ISampleProvider, IDisposable
 
     public void Unload()
     {
+        Interlocked.Increment(ref _loadGen); // 裏の読み込みを止める
         lock (_lock)
         {
             _stateInt        = (int)PadPlayState.Idle;
             _fade.Reset();
             _preloaded       = null;
             _preloadTotal    = 0;
+            _decoded         = 0;
+            _fullyLoaded     = false;
             _readPos         = 0;
             FilePath         = null;
             FileTotalSec     = 0f;
@@ -334,6 +477,8 @@ public sealed class PadAudioSource : ISampleProvider, IDisposable
 
         int sr = _format.SampleRate, ch = _format.Channels;
         int written = 0;
+        // 読み終えたところまで（裏で読み込み中は _preloadTotal より手前。追いついたらその間は無音で待つ、v3.0.4〜）
+        int limit = Math.Min(_decoded, _preloadTotal);
 
         while (written < count)
         {
@@ -348,8 +493,8 @@ public sealed class PadAudioSource : ISampleProvider, IDisposable
                 {
                     float t     = (float)(_xfadeDone + i) / _xfadeSamples;
                     float angle = t * (MathF.PI / 2f);
-                    float main  = (_readPos     + i < _preloadTotal) ? _preloaded[_readPos     + i] : 0f;
-                    float loop  = (_xfadeReadPos + i < _preloadTotal) ? _preloaded[_xfadeReadPos + i] : 0f;
+                    float main  = (_readPos     + i < limit) ? _preloaded[_readPos     + i] : 0f;
+                    float loop  = (_xfadeReadPos + i < limit) ? _preloaded[_xfadeReadPos + i] : 0f;
                     buffer[offset + written + i] = main * MathF.Cos(angle) + loop * MathF.Sin(angle);
                 }
 
@@ -370,8 +515,10 @@ public sealed class PadAudioSource : ISampleProvider, IDisposable
             }
 
             // ── 通常読み取り ─────────────────────────────────────
-            int available = _preloadTotal - _readPos;
-            if (available <= 0) { break; }
+            int available = limit - _readPos;
+            // 読み込みに追いついた（裏で読み込み中）: この回は無音で待つ。
+            // 読み終えていてファイルの終わりにいるときは、下の終端チェックへ進む（ぴったり追いついたまま読み終えた場合も終われるように）
+            if (available <= 0 && !(_fullyLoaded && _readPos >= _preloadTotal)) break;
 
             // クロスフェード開始位置で区切る
             int readLimit = count - written;
@@ -382,7 +529,7 @@ public sealed class PadAudioSource : ISampleProvider, IDisposable
                     readLimit = Math.Min(readLimit, xfStart - _readPos);
             }
 
-            int toRead = Math.Min(readLimit, available);
+            int toRead = Math.Max(0, Math.Min(readLimit, available));
             if (toRead > 0)
             {
                 Array.Copy(_preloaded, _readPos, buffer, offset + written, toRead);
@@ -535,38 +682,5 @@ public sealed class PadAudioSource : ISampleProvider, IDisposable
     // ------------------------------------------------------------------
 
     /// <summary>全データを一括デコード＆フォーマット変換（ロード時のみ実行）。</summary>
-    private static float[] ConvertToFormat(AudioFileReader reader, WaveFormat target, out bool truncated)
-    {
-        ISampleProvider p = reader;
-        if (p.WaveFormat.SampleRate != target.SampleRate)
-            p = new WdlResamplingSampleProvider(p, target.SampleRate);
-        if (p.WaveFormat.Channels != target.Channels)
-            p = target.Channels == 2
-                ? (ISampleProvider)new MonoToStereoSampleProvider(p)
-                : new StereoToMonoSampleProvider(p);
-
-        int maxSamples = (int)(target.SampleRate * target.Channels * MaxDurationSec); // 99:59上限
-        // ファイルの長さから最終サイズを見積もって一度に確保する（List の倍々拡張で巨大な一時配列が何度もできると、
-        // 再生中のバックグラウンド読み込みで重い GC が走り音切れ・画面の引っかかりの原因になる）
-        double estSec = 0;
-        try { estSec = reader.TotalTime.TotalSeconds; } catch { }
-        long est = (long)((estSec + 1.0) * target.SampleRate) * target.Channels;
-        var result = new float[(int)Math.Clamp(est, target.SampleRate * target.Channels, (long)maxSamples)];
-        int total = 0;
-        // n==0 が連続しても即終了せずリトライ（WDL resampler warmup / MF デコーダ初期化対策）
-        int zeros = 0;
-        while (zeros < 10 && total < maxSamples)
-        {
-            if (total == result.Length)
-                Array.Resize(ref result, (int)Math.Min((long)result.Length + result.Length / 2, maxSamples));
-            int n = p.Read(result, total, Math.Min(4096, result.Length - total));
-            if (n > 0) { zeros = 0; total += n; }
-            else zeros++;
-        }
-        truncated = total >= maxSamples;
-        if (total != result.Length) Array.Resize(ref result, total);
-        return result;
-    }
-
     public void Dispose() => Unload();
 }

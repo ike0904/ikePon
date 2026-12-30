@@ -146,7 +146,8 @@ public partial class MainWindow
                 WaveView.SetData(null, 0, L.S("Str_Wave_Loading"), true);
                 int ch = src.WaveFormat.Channels;
                 double total = src.FileTotalSec;
-                Task.Run(() => WavePeaks.Build(samples, ch)).ContinueWith(t =>
+                int count = src.SampleCount;
+                Task.Run(() => WavePeaks.Build(samples, ch, count)).ContinueWith(t =>
                 {
                     if (t.Status != TaskStatus.RanToCompletion) return;
                     Dispatcher.BeginInvoke(() =>
