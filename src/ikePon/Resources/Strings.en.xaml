@@ -68,6 +68,8 @@
     <sys:String x:Key="Str_Dlg_Pad_PadColor">Pad Color</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_Volume">Volume</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_VolumeHint">(100%=standard)</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_StillFrame">Still Frame</sys:String> <!-- v3.0.11〜 PIC の動画だけ -->
+    <sys:String x:Key="Str_Dlg_Pad_StillFrameHint">(stop at the start position frame)</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_StartPos">Start Position</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_EndPos">End Position</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_EndHint">(empty=end of file)</sys:String>

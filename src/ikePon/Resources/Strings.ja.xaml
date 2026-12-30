@@ -68,6 +68,8 @@
     <sys:String x:Key="Str_Dlg_Pad_PadColor">パッド背景色</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_Volume">音量</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_VolumeHint">（100%=標準）</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_StillFrame">動画を静止画にする</sys:String> <!-- v3.0.11〜 PIC の動画だけ -->
+    <sys:String x:Key="Str_Dlg_Pad_StillFrameHint">（再生開始位置のフレームで止める）</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_StartPos">再生開始位置</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_EndPos">再生終了位置</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_EndHint">（空欄＝ファイル終端）</sys:String>

@@ -26,6 +26,7 @@ public partial class PadDetailDialog : Window
     public float               ResultLoopStartSec      { get; private set; }
     public bool                ResultFadeIn            { get; private set; }
     public bool                ResultFadeOut           { get; private set; }
+    public int                 ResultRotationDeg       { get; private set; }
 
     private const int AfterStop = 0, AfterFreeze = 1, AfterLoop = 2, AfterNext = 3; // CbAfterPlayback の並び
     private const int TapStop = 0, TapPause = 1;                     // 「再生中タップで一時停止」OFF / ON
@@ -55,19 +56,9 @@ public partial class PadDetailDialog : Window
     private readonly Dictionary<TextBox, string> _savedTexts = new();
 
     private static readonly HashSet<string> ImageExts = new(StringComparer.OrdinalIgnoreCase)
-        { ".jpg", ".jpeg", ".png", ".bmp", ".gif", ".webp", ".tiff", ".tif" };
+        { ".jpg", ".jpeg", ".png", ".bmp", ".gif", ".webp", ".tiff", ".tif", ".heic", ".heif" };
 
-    internal static readonly string[] BgColorPalette =
-    [
-        "#3C3C3C",
-        "#162744",
-        "#143A14",
-        "#3A1414",
-        "#2A1040",
-        "#3A2010",
-        "#103A3A",
-        "#2A3010",
-    ];
+    internal static string[] BgColorPalette => ikePon.Model.BgColors.PadPalette; // v2.5.1〜 BgColors にまとめた
 
     // Mouse drag state
     private TextBox? _dragBox;
@@ -88,6 +79,9 @@ public partial class PadDetailDialog : Window
         InitializeComponent();
         Loaded += (_, _) => App.SetLightTitleBar(this);
         LoadValues();
+        CbRotation.SelectedIndex = PadSettings.NormalizeRotation(_padSettings.RotationDeg) / 90;
+        UpdateRotationState();
+        TbFilePath.TextChanged += (_, _) => UpdateRotationState();
         _valuesLoaded = true;
 
         SetResetMenu(TbDisplayName, () =>
@@ -194,7 +188,8 @@ public partial class PadDetailDialog : Window
     private void ApplyImagePadConstraints()
     {
         if (string.IsNullOrEmpty(_padSettings.FilePath)) return;
-        if (!ImageExts.Contains(Path.GetExtension(_padSettings.FilePath))) return;
+        bool slideShow = PadSettings.IsSlideShowPath(_padSettings.FilePath); // スライドショーのフォルダ（v2.9.4〜）
+        if (!slideShow && !ImageExts.Contains(Path.GetExtension(_padSettings.FilePath))) return;
 
         CbCatPicture.IsEnabled   = true;
         CbCategory.SelectedIndex = 3; // PICTURE 固定
@@ -208,6 +203,15 @@ public partial class PadDetailDialog : Window
         TbStartPos.Opacity   = 0.4;
         // 終了位置は静止画の表示時間として使う（空欄・0 なら出しっぱなし、v2.1.2〜）
         LblEndHint.Content   = L.S("Str_Dlg_Pad_EndHintImage");
+        // スライドショーは表示時間もない（写真ごとの表示秒数はスライドショー設定。出しっぱなし、v2.9.4〜）
+        if (slideShow)
+        {
+            TbStartPos.Text      = SecsToTimestamp(0f);
+            TbEndPos.Text        = "";
+            TbEndPos.IsEnabled   = false;
+            TbEndPos.Opacity     = 0.4;
+            LblEndHint.Content   = L.S("Str_Dlg_Pad_EndHintSlideShow");
+        }
 
         // 静止画の「最後まで再生した後」は そのまま終了 / 次のPICを再生 だけ（次へ進むのは表示時間があるときだけ）
 
@@ -283,7 +287,9 @@ public partial class PadDetailDialog : Window
         }
         else if (!string.IsNullOrWhiteSpace(TbEndPos.Text))
         {
-            if (!TryParseTimestampLenient(TbEndPos.Text, out endSec)
+            bool parsed = TryParseTimestampLenient(TbEndPos.Text, out endSec);
+            if (parsed) endSec = StillEndAtZero(startSec, endSec);
+            if (!parsed
                 || (endSec <= startSec && !(CanUseStillFrame() && PadSettings.IsStillFramePos(startSec, endSec))))
             { ShowError(TbEndPos, L.S("Str_Dlg_Pad_PosError")); return; }
         }
@@ -315,6 +321,7 @@ public partial class PadDetailDialog : Window
         };
         ResultFadeIn  = CkFadeIn.IsChecked == true;
         ResultFadeOut = CkFadeOut.IsChecked == true;
+        ResultRotationDeg = CbRotation.IsEnabled ? Math.Max(0, CbRotation.SelectedIndex) * 90 : 0;
         ResultPadBackgroundColor = _selectedBgColor;
         ResultTapBehavior = TapIndex == TapPause && cat != AudioCategory.SE
             ? TapBehavior.PauseResume : TapBehavior.Stop;
@@ -403,11 +410,12 @@ public partial class PadDetailDialog : Window
         var cat = SelectedCategory();
         bool picVideo = cat == AudioCategory.Picture && IsVideoFileSelected();
         CbAfterFreeze.IsEnabled = cat == AudioCategory.Movie || picVideo;
-        CbAfterLoop.IsEnabled   = cat != AudioCategory.SE && (cat != AudioCategory.Picture || picVideo);
+        bool slideShow = PadSettings.IsSlideShowPath(TbFilePath?.Text.Trim()); // スライドショーはループ・次のPICを再生ができる（v2.9.5〜）
+        CbAfterLoop.IsEnabled   = cat != AudioCategory.SE && (cat != AudioCategory.Picture || picVideo || slideShow);
         // 次の同じカテゴリを再生: SE は不可。表示時間（終了位置）が空欄の静止画は終わらないので不可
         string kind = cat switch { AudioCategory.Movie => "MOV", AudioCategory.Picture => "PIC", AudioCategory.SE => "SE", _ => "BGM" };
         CbAfterNext.Content   = L.F("Str_Dlg_Pad_AfterNext", kind);
-        CbAfterNext.IsEnabled = cat != AudioCategory.SE && !(IsImageFileSelected() && !ImageHasEndNow());
+        CbAfterNext.IsEnabled = cat != AudioCategory.SE && !(IsImageFileSelected() && !slideShow && !ImageHasEndNow());
         if (!CbAfterNext.IsEnabled && CbAfterPlayback.SelectedIndex == AfterNext)
             CbAfterPlayback.SelectedIndex = AfterStop;
 
@@ -486,7 +494,8 @@ public partial class PadDetailDialog : Window
             bool isGain = (tb == TbPadGain);
             if (isGain) CommitGainBox(tb);
             else CommitPosBox(tb);
-            Keyboard.ClearFocus();
+            // 入力欄の Enter は値を確定して OK ボタンへ（もう一度 Enter で OK、Esc でキャンセル。v2.9.6〜）
+            BtnOk.Focus();
         }
         e.Handled = true;
     }
@@ -545,7 +554,7 @@ public partial class PadDetailDialog : Window
         {
             if (!string.IsNullOrWhiteSpace(TbEndPos.Text) &&
                 TryParseTimestampLenient(ToHalfWidth(TbEndPos.Text), out float endSec) &&
-                secs >= endSec && !(CanUseStillFrame() && PadSettings.IsStillFramePos(secs, endSec)))
+                secs >= endSec && !(CanUseStillFrame() && PadSettings.IsStillFramePos(secs, StillEndAtZero(secs, endSec))))
             {
                 tb.Text = _savedTexts.TryGetValue(tb, out var saved) ? saved : "";
                 return;
@@ -555,7 +564,7 @@ public partial class PadDetailDialog : Window
         {
             if (!string.IsNullOrWhiteSpace(TbStartPos.Text) &&
                 TryParseTimestampLenient(ToHalfWidth(TbStartPos.Text), out float startSec) &&
-                secs <= startSec && !(CanUseStillFrame() && PadSettings.IsStillFramePos(startSec, secs)))
+                secs <= startSec && !(CanUseStillFrame() && PadSettings.IsStillFramePos(startSec, StillEndAtZero(startSec, secs))))
             {
                 tb.Text = _savedTexts.TryGetValue(tb, out var saved) ? saved : "";
                 return;
@@ -606,8 +615,13 @@ public partial class PadDetailDialog : Window
         float startSec = 0f;
         if (!string.IsNullOrWhiteSpace(TbStartPos.Text) && TryParseTimestampLenient(ToHalfWidth(TbStartPos.Text), out float s))
             startSec = s;
-        return PadSettings.IsStillFramePos(startSec, endSec);
+        return PadSettings.IsStillFramePos(startSec, StillEndAtZero(startSec, endSec));
     }
+
+    /// <summary>動画で開始位置・終了位置がどちらも 0:00.00 なら、先頭で止める静止画の終了位置にする（v3.0.9〜。
+    /// 終了位置の空欄は「終了位置なし」、0:00.00 は先頭で止める静止画）</summary>
+    private float StillEndAtZero(float startSec, float endSec) =>
+        CanUseStillFrame() && startSec < 0.005f && endSec >= 0f && endSec < 0.005f ? PadSettings.StillFrameAtZeroEndSec : endSec;
 
     private static string ToHalfWidth(string s)
     {
@@ -672,7 +686,12 @@ public partial class PadDetailDialog : Window
 
     private void NumericBox_MouseUp(object sender, MouseButtonEventArgs e)
     {
-        if (_isDragging) e.Handled = true;
+        if (_isDragging)
+        {
+            // MouseUp を止めると入力欄がマウスをつかんだままになり、次のクリック（OK など）が 1 回空振りするので離す（v2.9.6〜）
+            Mouse.Capture(null);
+            e.Handled = true;
+        }
         _dragBox = null;
         _isDragging = false;
     }
@@ -706,6 +725,17 @@ public partial class PadDetailDialog : Window
         e.Handled = true;
     }
 
+    /// <summary>映像の回転は動画・静止画のときだけ（音声・スライドショー・空のパッドはグレー、v3.0.2〜）</summary>
+    private void UpdateRotationState()
+    {
+        if (CbRotation == null) return;
+        string? path = TbFilePath?.Text.Trim();
+        bool can = !PadSettings.IsSlideShowPath(path) && (PadSettings.IsVideoPath(path) || PadSettings.IsImagePath(path));
+        CbRotation.IsEnabled = can;
+        CbRotation.Opacity   = can ? 1.0 : 0.4;
+        TxtRotation.Opacity  = can ? 1.0 : 0.4;
+    }
+
     private void BtnClearFilePath_Click(object sender, RoutedEventArgs e)
     {
         TbFilePath.Text = "";
@@ -724,10 +754,10 @@ public partial class PadDetailDialog : Window
 
     private static readonly HashSet<string> AcceptedExts = new(StringComparer.OrdinalIgnoreCase)
         { ".mp3", ".wav", ".flac", ".ogg", ".aac", ".m4a", ".mp4", ".mov", ".mkv", ".avi", ".wmv",
-          ".jpg", ".jpeg", ".png", ".bmp", ".gif", ".webp", ".tiff", ".tif" };
+          ".jpg", ".jpeg", ".png", ".bmp", ".gif", ".webp", ".tiff", ".tif", ".heic", ".heif" };
     private static readonly HashSet<string> VideoImageExts = new(StringComparer.OrdinalIgnoreCase)
         { ".mp4", ".mov", ".mkv", ".avi", ".wmv",
-          ".jpg", ".jpeg", ".png", ".bmp", ".gif", ".webp", ".tiff", ".tif" };
+          ".jpg", ".jpeg", ".png", ".bmp", ".gif", ".webp", ".tiff", ".tif", ".heic", ".heif" };
 
     private void TbFilePath_Drop(object sender, DragEventArgs e)
     {
