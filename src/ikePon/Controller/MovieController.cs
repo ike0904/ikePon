@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Threading.Tasks;
 using System.Windows;
 using ikePon.Model;
@@ -111,6 +111,7 @@ public sealed class MovieController : IDisposable
             w.VideoFreezeAtEnd      -= OnWindowVideoFreezeAtEnd;
             w.VideoEndedWhileFading -= OnWindowVideoEndedWhileFading;
             w.Closed -= OnWindowClosed;
+            w.StoreWindowBounds(); // Close は遅れるので、アプリ終了時の設定保存に間に合うよう先に書き込む
             w.StopVideo(); // VLC を非同期停止 + スタンバイ表示
             Logger.Log("[MC] CloseDisplay: scheduling window.Close() in 150ms");
             // VLC 描画スレッド（D3D11）が停止するまで待ってから Window を Close

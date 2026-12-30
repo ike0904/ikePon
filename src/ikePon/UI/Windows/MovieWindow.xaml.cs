@@ -127,6 +127,7 @@ public partial class MovieWindow : Window
     private const int WM_LBUTTONDOWN = 0x0201;
     private const int WM_RBUTTONDOWN = 0x0204;
     private const double DefaultWindowWidth  = 1280;
+    private const double MinClientWidth      = 320; // 映る部分の最小幅（高さは 16:9 で 180）
     private const int SM_CXDOUBLECLK = 36;
     private const int SM_CYDOUBLECLK = 37;
 
@@ -198,8 +199,7 @@ public partial class MovieWindow : Window
             Left = _settings.MovieWindowX.Value;
             Top  = _settings.MovieWindowY ?? 0;
         }
-        if (_settings.MovieWindowWidth.HasValue)
-            Width = Math.Max(_settings.MovieWindowWidth.Value, 320); // 高さは OnSourceInitialized で映る部分が 16:9 になるように決める
+        // 大きさは OnSourceInitialized で映る部分（題名の帯を除く）を基準に決める
         // 初期表示は黒（スタンバイ画像は ShowStandby() 呼び出し時にロード）
     }
 
@@ -218,9 +218,12 @@ public partial class MovieWindow : Window
             _ncWidthPx  = (wr.right - wr.left) - (cr.right - cr.left);
             _ncHeightPx = (wr.bottom - wr.top) - (cr.bottom - cr.top);
         }
-        // 映る部分（題名の帯を除く）を 16:9 に。設定がなければ 1280×720
-        if (_settings.MovieWindowWidth.HasValue) FitHeightToWidth();
-        else SetClientWidth(DefaultWindowWidth);
+        // 最小は映る部分で 320×180
+        var (nw, nh) = NcSizeDip();
+        MinWidth  = MinClientWidth + nw;
+        MinHeight = Math.Round(MinClientWidth * 9.0 / 16.0) + nh;
+        // 映る部分（題名の帯を除く）を 16:9 に。設定は映る部分の幅（なければ 1280×720）
+        SetClientWidth(Math.Max(_settings.MovieWindowWidth ?? DefaultWindowWidth, MinClientWidth));
     }
 
     // 枠と題名の帯の大きさ（DIP）
@@ -228,13 +231,6 @@ public partial class MovieWindow : Window
     {
         var dpi = System.Windows.Media.VisualTreeHelper.GetDpi(this);
         return (Math.Max(_ncWidthPx, 0) / dpi.DpiScaleX, Math.Max(_ncHeightPx, 0) / dpi.DpiScaleY);
-    }
-
-    // 今の幅のまま、映る部分が 16:9 になる高さにする
-    private void FitHeightToWidth()
-    {
-        var (nw, nh) = NcSizeDip();
-        Height = Math.Round((Width - nw) * 9.0 / 16.0) + nh;
     }
 
     // 映る部分の幅を指定して、16:9 の大きさにする
@@ -1200,6 +1196,16 @@ public partial class MovieWindow : Window
         StopStandbyFadeIn();
         StopContentFadeIn();
 
+        StoreWindowBounds();
+
+        try { _mediaPlayer.Stop(); } catch { }
+        _mediaPlayer.Dispose();
+    }
+
+    // 窓の位置と大きさを設定に書き込む（保存するのは映る部分＝題名の帯を除く大きさ）
+    // アプリ終了時は Close が遅れて設定の保存に間に合わないため、MovieController.CloseDisplay からも呼ぶ
+    public void StoreWindowBounds()
+    {
         double saveLeft   = _isFullScreen ? _savedLeft   : Left;
         double saveTop    = _isFullScreen ? _savedTop    : Top;
         double saveWidth  = _isFullScreen ? _savedWidth  : Width;
@@ -1207,10 +1213,8 @@ public partial class MovieWindow : Window
 
         _settings.MovieWindowX      = saveLeft;
         _settings.MovieWindowY      = saveTop;
-        _settings.MovieWindowWidth  = saveWidth;
-        _settings.MovieWindowHeight = saveHeight;
-
-        try { _mediaPlayer.Stop(); } catch { }
-        _mediaPlayer.Dispose();
+        var (ncW, ncH) = NcSizeDip();
+        _settings.MovieWindowWidth  = Math.Round(saveWidth  - ncW);
+        _settings.MovieWindowHeight = Math.Round(saveHeight - ncH);
     }
 }
