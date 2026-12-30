@@ -1024,16 +1024,16 @@ public partial class MainWindow : Window
     // ------------------------------------------------------------------
     // UI タイマー（30fps でパッド状態を更新）
     // ------------------------------------------------------------------
-    /// <summary>KEYPAD の見出しの右に、裏で読み込み中のファイル数と割合を出す（v3.0.7〜。読み終えたら消す）</summary>
+    /// <summary>KEYPAD の見出しの右に、読み終えたファイル数 / 全体の数を出す（v3.0.7〜。v3.0.8〜 全体の数を最初から出す。読み終えたら消す）</summary>
     private void UpdateBgLoadText()
     {
-        var (count, progress) = PadAudioSource.BackgroundStatus();
-        if (count == 0)
+        var (done, total) = _playback.LoadStatus();
+        if (done >= total)
         {
             if (BgLoadText.Visibility != Visibility.Collapsed) BgLoadText.Visibility = Visibility.Collapsed;
             return;
         }
-        string text = string.Format(L.S("Str_Keypad_BgLoad"), count, (int)Math.Floor(progress * 100));
+        string text = string.Format(L.S("Str_Keypad_BgLoad"), done, total);
         if (BgLoadText.Text != text) BgLoadText.Text = text;
         if (BgLoadText.Visibility != Visibility.Visible) BgLoadText.Visibility = Visibility.Visible;
     }

@@ -47,6 +47,32 @@ public sealed class PlaybackController
     public bool IsBankLoading(int bankIndex) =>
         System.Threading.Volatile.Read(ref _bankLoadingCount[bankIndex]) > 0 || !_bankLoaded[bankIndex];
 
+    /// <summary>
+    /// 読み込みの進み具合（v3.0.8〜。KEYPAD の見出しの表示用）。Total は全バンクの音声・動画のパッドの数（プロジェクトを開いた時点で決まる）、
+    /// Done は最後まで読み終えた数。読めなかったファイルは Total から外す。全部読み終えたら Done == Total
+    /// </summary>
+    public (int Done, int Total) LoadStatus()
+    {
+        var project = _project;
+        if (project == null) return (0, 0);
+        int done = 0, total = 0;
+        for (int b = 0; b < ProjectData.BankCount; b++)
+        {
+            bool bankDone = _bankLoaded[b] && System.Threading.Volatile.Read(ref _bankLoadingCount[b]) == 0;
+            for (int p = 0; p < BankData.PadCount; p++)
+            {
+                string? f = project.Banks[b].Pads[p].FilePath;
+                if (string.IsNullOrEmpty(f) || PadSettings.IsImagePath(f) || PadSettings.IsSlideShowPath(f)) continue;
+                var src = _engine.GetSource(b, p);
+                bool loaded = src.FilePath == f;
+                if (!loaded && bankDone) continue; // 読めなかった
+                total++;
+                if (loaded && src.IsFullyLoaded) done++;
+            }
+        }
+        return (done, total);
+    }
+
     public PlaybackController(AudioEngine engine, AppSettings settings)
     {
         _engine = engine;
