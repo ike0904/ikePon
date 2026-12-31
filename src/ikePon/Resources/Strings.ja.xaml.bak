@@ -303,7 +303,8 @@
     <sys:String x:Key="Str_SlideShow_RotateHead">自動回転</sys:String>
     <sys:String x:Key="Str_SlideShow_Rotate">横倒しの写真を自動回転（顔・文字）</sys:String>
     <sys:String x:Key="Str_SlideShow_Ai">AIモデルでも向きを判定（試験的）</sys:String>
-    <sys:String x:Key="Str_SlideShow_AiHint">AIモデルは初回のみ約80MBをダウンロード</sys:String>
+    <sys:String x:Key="Str_SlideShow_AiHint">※ オンにすると、初回のみ AIモデル（約80MB）の追加ダウンロードが発生します（イケスライドショーと共通。どちらかで1回ダウンロードすれば済みます）</sys:String>
+    <sys:String x:Key="Str_SlideShow_AiConfirm" xml:space="preserve">AIモデル（約80MB）をダウンロードします。よろしいですか？&#10;（ダウンロードは初回のみです）</sys:String>
     <sys:String x:Key="Str_SlideShow_AiDownloading">AIモデルをダウンロード中... {0}</sys:String>
     <sys:String x:Key="Str_SlideShow_AiFailed">AIモデルをダウンロードできませんでした。インターネットにつながっているか確認してください。</sys:String>
     <sys:String x:Key="Str_Info_SlideShowEmpty">フォルダ「{0}」に写真・動画がありません</sys:String>
