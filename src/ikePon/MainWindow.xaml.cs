@@ -2092,7 +2092,7 @@ public partial class MainWindow : Window
             bool noVideo = key == _auditionNoVideoKey; // 試聴で映像を出さない: DISPLAY の状態（いま出している動画のループなど）には触れない（v3.2.23〜）
             _pendingAudioKey     = key;
             _pendingAudioEndSec       = pad!.EndPositionSec;
-            _pendingAudioLoopStartSec = pad.LoopStartSec;
+            _pendingAudioLoopStartSec = PlaybackController.LoopStartOf(pad, fromStartPos: startAt != null); // 試聴は再生開始位置へ戻る（v3.2.24〜）
             _pendingAudioShouldLoop   = pad.AfterPlayback == AfterPlaybackBehavior.Loop;
             _pendingAudioFadeInSec    = _playback.FadeInSecOf(pad);
             _pendingAudioEndFadeSec   = _playback.EndFadeSecOf(pad);
@@ -2130,7 +2130,7 @@ public partial class MainWindow : Window
         bool isBgmPad = pad?.Category == AudioCategory.BGM;
         bool movieWasActive = isBgmPad && !fadeOut && !stopImmediate && !wasActive && IsMovieSlotBusy();
 
-        _playback.TriggerPad(key, fadeOut, stopImmediate, startSecOverride);
+        _playback.TriggerPad(key, fadeOut, stopImmediate, startSecOverride, loopFromStartPos: startAt != null);
 
         if (movieWasActive && StateAt(key) == PadPlayState.Playing)
         {

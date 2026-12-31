@@ -221,7 +221,8 @@ public sealed class PlaybackController
     // ------------------------------------------------------------------
     // パッドトリガー（UIスレッドから）
     // ------------------------------------------------------------------
-    public void TriggerPad(int key, bool fadeOut = false, bool stopImmediate = false, float startSecOverride = -1f)
+    /// <param name="loopFromStartPos">ループで戻る位置が空欄のとき、始めた位置ではなく再生開始位置へ戻す（詳細設定の試聴、v3.2.24〜）</param>
+    public void TriggerPad(int key, bool fadeOut = false, bool stopImmediate = false, float startSecOverride = -1f, bool loopFromStartPos = false)
     {
         if (_project == null) return;
 
@@ -294,9 +295,16 @@ public sealed class PlaybackController
         bool shouldLoop = pad.AfterPlayback == AfterPlaybackBehavior.Loop
                        && pad.Category != AudioCategory.SE;
         float startSec = startSecOverride >= 0f ? startSecOverride : pad.StartPositionSec;
-        src.Trigger(startSec, pad.EndPositionSec, 0.0f, shouldLoop, pad.LoopStartSec,
+        src.Trigger(startSec, pad.EndPositionSec, 0.0f, shouldLoop, LoopStartOf(pad, loopFromStartPos),
                     FadeInSecOf(pad), EndFadeSecOf(pad));
     }
+
+    /// <summary>
+    /// ループで戻る位置。空欄（-1）は音声側で「始めた位置」になるので、試聴（途中から始める）では再生開始位置を渡す（v3.2.24〜。
+    /// それまでは終了 5 秒前から試聴すると、最後の 5 秒をくり返していた）
+    /// </summary>
+    public static float LoopStartOf(PadSettings pad, bool fromStartPos) =>
+        pad.LoopStartSec >= 0f || !fromStartPos ? pad.LoopStartSec : pad.StartPositionSec;
 
     /// <summary>パッドのフェードイン時間（フェードイン OFF なら 0）。</summary>
     public float FadeInSecOf(PadSettings pad) => pad.FadeIn ? _settings.FadeInDuration : 0f;
