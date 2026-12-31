@@ -55,6 +55,8 @@ public class AppSettings
             RecentProjectFiles.RemoveRange(MaxRecentProjectFiles, RecentProjectFiles.Count - MaxRecentProjectFiles);
     }
     public string Language { get; set; } = "ja";
+    // 設定画面の前回の位置（キー: 画面の名前。メインウィンドウのモニターの作業領域からのずれ、v3.2.2〜）
+    public Dictionary<string, DialogPosition> DialogPositions { get; set; } = [];
 
     public static AppSettings Load()
     {
@@ -79,6 +81,12 @@ public class AppSettings
         }
         catch { }
     }
+}
+
+public class DialogPosition
+{
+    public int X { get; set; }
+    public int Y { get; set; }
 }
 
 public enum MidiInputMode

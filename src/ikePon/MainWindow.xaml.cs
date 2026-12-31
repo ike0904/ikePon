@@ -2755,6 +2755,7 @@ public partial class MainWindow : Window
 
         float totalSec = _playback.GetPadTotalTime(padIndex);
         var dlg = new PadDetailDialog(pad, totalSec, _settings.FadeInDuration, Math.Max(_settings.LongFadeDuration, 0.01f)) { Owner = this };
+        ikePon.UI.DialogPlacement.Attach(dlg, _settings, "PadDetail");
         // 試聴（v3.0.13〜）: 入力中の値をパッドに仮に入れて鳴らす。閉じたら止めて元の値に戻す（OK ならこのあと改めて入れる）
         int key = ViewKey(padIndex);
         var original = pad.Clone();
@@ -4671,6 +4672,7 @@ public partial class MainWindow : Window
         var bank = _project.Banks[bankIdx];
         string currentLabel = bank.BankLabel ?? $"Bank {BankNames[bankIdx]}";
         var dlg = new ikePon.UI.Dialogs.BankDetailDialog(currentLabel, bank.BankBackgroundColor) { Owner = this };
+        ikePon.UI.DialogPlacement.Attach(dlg, _settings, "BankDetail");
         if (dlg.ShowDialog() != true) return;
         PushUndo();
 
@@ -4781,6 +4783,7 @@ public partial class MainWindow : Window
         string prevSlideShow = System.Text.Json.JsonSerializer.Serialize(_settings.SlideShow);
 
         var dlg = new ikePon.UI.Dialogs.SettingsDialog(_settings) { Owner = this };
+        ikePon.UI.DialogPlacement.Attach(dlg, _settings, "Settings");
         if (dlg.ShowDialog() == true)
         {
             _engine.PaSeparate = _settings.PaSeparateMode;

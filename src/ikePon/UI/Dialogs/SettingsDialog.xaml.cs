@@ -87,6 +87,7 @@ public partial class SettingsDialog : Window
     private void BtnSlideShow_Click(object sender, RoutedEventArgs e)
     {
         var dlg = new SlideShowSettingsDialog(_slideShow) { Owner = this };
+        ikePon.UI.DialogPlacement.Attach(dlg, _settings, "SlideShow");
         if (dlg.ShowDialog() != true) return;
         _slideShow = dlg.Result;
         TxtSlideShowSummary.Text = _slideShow.Summary();
