@@ -89,8 +89,8 @@
         </Style>
         <!-- インフォメーションの Y・N（v2.5.6〜。キー表示と同じ見た目で、確認があるときだけ押せる。普段はグレーアウト。押せるときの色はコードで Y = ALL CUT の赤・N = ALL FADE の青に。v2.5.8〜） -->
         <Style x:Key="ConfirmBadgeButton" TargetType="Button">
-            <Setter Property="Width" Value="20"/>
-            <Setter Property="Height" Value="20"/>
+            <Setter Property="Width" Value="18"/>
+            <Setter Property="Height" Value="18"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Focusable" Value="False"/>
             <Setter Property="Background" Value="#444"/>

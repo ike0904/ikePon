@@ -77,23 +77,25 @@
 
             <!-- ショートカットキーのバッジ（v2.5.1〜 ＜＞ バッジと同じ #444 の塗り・枠なし。1 文字は 20×20 の正方形、SPC などは長方形）。
                  枠は 1px。グレーのパッドに溶け込まないよう普段から #6A6A6A で付け、マウスオーバーで明るくする（大きさは変わらない） -->
+            <!-- キー表示は 18×18（v3.1.7〜。それまでは 20×20） -->
             <Style x:Key="KeyBadge" TargetType="Border">
                 <Setter Property="Background" Value="#444"/>
                 <Setter Property="BorderBrush" Value="#6A6A6A"/>
                 <Setter Property="BorderThickness" Value="1"/>
                 <Setter Property="CornerRadius" Value="2"/>
-                <Setter Property="MinWidth" Value="20"/>
-                <Setter Property="Height" Value="20"/>
+                <Setter Property="MinWidth" Value="18"/>
+                <Setter Property="Height" Value="18"/>
                 <Setter Property="HorizontalAlignment" Value="Right"/>
                 <Setter Property="VerticalAlignment" Value="Bottom"/>
             </Style>
+            <!-- ESC / SPC / ENT。高さはほかと同じ 18、幅は一番長い ENT に合わせて 3 つとも 30 にそろえる（v3.1.7〜。それまでは文字なりで少しずつ違った） -->
             <Style x:Key="KeyBadgeWide" TargetType="Border" BasedOn="{StaticResource KeyBadge}">
-                <Setter Property="Padding" Value="4,0"/>
+                <Setter Property="Width" Value="30"/>
             </Style>
             <Style x:Key="KeyBadgeText" TargetType="TextBlock">
                 <Setter Property="FontFamily" Value="Segoe UI"/>
                 <Setter Property="FontWeight" Value="SemiBold"/>
-                <Setter Property="FontSize" Value="13"/>
+                <Setter Property="FontSize" Value="12"/>
                 <Setter Property="Foreground" Value="#F0F0F0"/>
                 <Setter Property="HorizontalAlignment" Value="Center"/>
                 <Setter Property="VerticalAlignment" Value="Center"/>
