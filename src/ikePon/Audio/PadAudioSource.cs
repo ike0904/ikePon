@@ -58,6 +58,9 @@ public sealed class PadAudioSource : ISampleProvider, IDisposable
     public float PlaybackPosition { get; private set; }
     public string? FilePath { get; private set; }
     public float FileTotalSec { get; private set; }
+
+    /// <summary>先頭から読み終えた秒数（v3.2.23〜。読み終えていればファイルの長さ）。これより先は読み込みが追いつくまで音が出ない</summary>
+    public float LoadedSec => _fullyLoaded ? FileTotalSec : (float)_decoded / (_format.SampleRate * _format.Channels);
     /// <summary>読み込んだサンプル（出力形式・インターリーブ）。波形表示用に読むだけ（v2.5.3〜）。
     /// 未読み込み・裏で読み込み中なら null（読み終えてから波形を作る、v3.0.4〜）</summary>
     public float[]? Samples => _fullyLoaded ? _preloaded : null;

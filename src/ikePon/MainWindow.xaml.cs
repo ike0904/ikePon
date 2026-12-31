@@ -2089,16 +2089,20 @@ public partial class MainWindow : Window
         if (isNewMoviePlay)
         {
             if (!_playback.PrepareMovieAudio(key)) return; // インターロック
+            bool noVideo = key == _auditionNoVideoKey; // 試聴で映像を出さない: DISPLAY の状態（いま出している動画のループなど）には触れない（v3.2.23〜）
             _pendingAudioKey     = key;
             _pendingAudioEndSec       = pad!.EndPositionSec;
             _pendingAudioLoopStartSec = pad.LoopStartSec;
             _pendingAudioShouldLoop   = pad.AfterPlayback == AfterPlaybackBehavior.Loop;
             _pendingAudioFadeInSec    = _playback.FadeInSecOf(pad);
             _pendingAudioEndFadeSec   = _playback.EndFadeSecOf(pad);
-            _freezeLastFrameKey  = -1;
-            CancelVideoLoop(); _currentMovieKey = key;
-            _movieSecTick = -1; // 前の再生の時計を止める（最初の映像が出たら StartMovieWallClock で始める、v3.0.6〜）
-            _currentVideoIsPic = pad.Category == AudioCategory.Picture;
+            if (!noVideo)
+            {
+                _freezeLastFrameKey  = -1;
+                CancelVideoLoop(); _currentMovieKey = key;
+                _movieSecTick = -1; // 前の再生の時計を止める（最初の映像が出たら StartMovieWallClock で始める、v3.0.6〜）
+                _currentVideoIsPic = pad.Category == AudioCategory.Picture;
+            }
             if (VideoOutFor(key))
             {
                 // DISPLAY ON: VideoShown 発火まで音声を保留
@@ -2114,6 +2118,7 @@ public partial class MainWindow : Window
                 SrcAt(key)
                     .Trigger(startSecOverride, _pendingAudioEndSec, 0f, _pendingAudioShouldLoop, _pendingAudioLoopStartSec,
                              _pendingAudioFadeInSec, _pendingAudioEndFadeSec);
+                if (noVideo) return; // 試聴: 映像の時計・状態はそのまま
                 StartMovieWallClock(startSecOverride);
                 _videoBufferingKey = -1;
             }
@@ -2144,6 +2149,14 @@ public partial class MainWindow : Window
         }
 
         if (!isMoviePad) return;
+
+        // 試聴で映像を出していないパッドを止める・再押し: 音だけ（TriggerPad で処理済み）。DISPLAY には触れない
+        // （v3.2.23〜。それまでは映像の停止を通って、本番の画面が一瞬黒くなっていた）
+        if (key == _auditionNoVideoKey)
+        {
+            if (_pendingAudioKey == key) _pendingAudioKey = -1;
+            return;
+        }
 
         if (stopImmediate)
         {
@@ -2800,10 +2813,14 @@ public partial class MainWindow : Window
             pad.CopyFrom(original);
             ApplyPadDialogResult(pad, dlg, keepFile: true);
             NoteAudition(pad, fromSec); // 小窓でも試聴の位置から流す（v3.2.20〜。v3.2.21〜 終了位置での挙動も再現）
+            // まだ読み込んでいない位置からの試聴は、読み込みが追いつくまで音が出ない（v3.2.23〜 知らせる）
+            var auSrc = _engine.GetSource(_playback.ActiveBank, padIndex);
+            bool notLoaded = fromSec > auSrc.LoadedSec + 0.5f;
             ApplyPadSettingsToEngine(padIndex, pad);
             previewed = true;
-            Logger.Log($"[MW] Preview pad={padIndex + 1} from {fromSec:F2}s");
+            Logger.Log($"[MW] Preview pad={padIndex + 1} from {fromSec:F2}s loaded={auSrc.LoadedSec:F1}s");
             TriggerPadWithMovie(key, startAt: fromSec);
+            if (notLoaded) SetInfo2Warning(L.F("Str_Info_PreviewNotLoaded", padIndex + 1));
         };
         dlg.PreviewStopRequested += () => { StopPreview(key); NoteAudition(null, -1); };
         BeginDialogPreview(dlg); // 開いている間は中身の小窓を出したままにする（v3.2.16〜。v3.2.18〜 動かせて場所を覚える）

@@ -140,6 +140,7 @@
     <sys:String x:Key="Str_Info_PadPasted">Pasted settings to Pad {0}.</sys:String>
     <sys:String x:Key="Str_Info_PadUpdated">Pad {0}: Settings updated.</sys:String>
     <sys:String x:Key="Str_Info_PadTruncated"> (truncated at 99:59)</sys:String>
+    <sys:String x:Key="Str_Info_PreviewNotLoaded">Pad {0}: this part is still loading. There is no sound until loading catches up</sys:String>
     <sys:String x:Key="Str_Info_FileTruncated">Pad {0}: {1} was truncated at 99:59</sys:String>
     <sys:String x:Key="Str_Info_FileLoaded">Pad {0}: {1} loaded</sys:String>
     <sys:String x:Key="Str_Info_FileLoading">Pad {0}: Loading {1}...</sys:String>

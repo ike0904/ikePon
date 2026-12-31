@@ -140,6 +140,7 @@
     <sys:String x:Key="Str_Info_PadPasted">Pad {0} に設定をペーストしました。</sys:String>
     <sys:String x:Key="Str_Info_PadUpdated">Pad {0}: 詳細設定を更新しました。</sys:String>
     <sys:String x:Key="Str_Info_PadTruncated">（99:59を超えるため打ち切りました）</sys:String>
+    <sys:String x:Key="Str_Info_PreviewNotLoaded">Pad {0}: まだ読み込み中の所です。読み込みが追いつくまで音が出ません</sys:String>
     <sys:String x:Key="Str_Info_FileTruncated">Pad {0}: {1} は99:59を超えるため99:59で打ち切りました</sys:String>
     <sys:String x:Key="Str_Info_FileLoaded">Pad {0}: {1} を読み込みました</sys:String>
     <sys:String x:Key="Str_Info_FileLoading">Pad {0}: {1} を読み込み中...</sys:String>
