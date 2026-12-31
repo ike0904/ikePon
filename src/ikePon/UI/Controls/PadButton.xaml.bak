@@ -3,31 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              MinWidth="100" MinHeight="90">
 
-    <UserControl.Resources>
-        <!-- テーマ描画によるフォーカス枠を除去するTextBox用スタイル -->
-        <Style x:Key="NoBorderTextBox" TargetType="TextBox">
-            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-            <!-- 枠は入力中・マウスオーバー時だけ色を付ける（v2.3.1〜。普段は透明） -->
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="BorderBrush" Value="Transparent"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="TextBox">
-                        <Border BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="2">
-                            <ScrollViewer x:Name="PART_ContentHost"
-                                          Padding="{TemplateBinding Padding}"
-                                          Background="Transparent"
-                                          Focusable="False"
-                                          HorizontalScrollBarVisibility="Hidden"
-                                          VerticalScrollBarVisibility="Hidden"/>
-                        </Border>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-    </UserControl.Resources>
+    <!-- NoBorderTextBox（入力欄の枠なしスタイル）は App.xaml へ移した（v2.5.1〜 バンクの名前の入力欄と共通） -->
 
     <Border x:Name="BorderRoot"
             Background="#3C3C3C"
@@ -97,7 +73,7 @@
                         </StackPanel>
 
                         <!-- 音量表示（中央、クリック/ドラッグ/ホイールで変更可） -->
-                        <TextBox x:Name="VolumeLabel"
+                        <TextBox x:Name="VolumeLabel" InputMethod.IsInputMethodEnabled="False"
                                  Grid.Column="1"
                                  HorizontalAlignment="Center"
                                  VerticalAlignment="Center"
@@ -116,6 +92,29 @@
                                  Cursor="SizeNS"
                                  Visibility="Collapsed"
                                  Panel.ZIndex="2"/>
+
+                        <!-- 回転ボタン（PIC の静止画・音無し動画だけ。音量の場所に出す、v3.0.2〜）。
+                             ループの ↻ と見分けるため、iPhone の写真の回転と同じ「四角＋矢印」。角度は出さない（説明・詳細設定で分かる） -->
+                        <Border x:Name="RotateBadge"
+                                Grid.Column="1"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                Background="#444"
+                                BorderBrush="Transparent" BorderThickness="1"
+                                CornerRadius="2"
+                                Padding="3,0"
+                                Cursor="Hand"
+                                Visibility="Collapsed"
+                                Panel.ZIndex="2">
+                            <StackPanel Orientation="Horizontal" Height="14">
+                                <Canvas Width="14" Height="14" VerticalAlignment="Center">
+                                    <Rectangle Canvas.Left="0.8" Canvas.Top="5" Width="8.5" Height="8.5" RadiusX="1.2" RadiusY="1.2"
+                                               Stroke="#AAAAAA" StrokeThickness="1.4"/>
+                                    <Path Data="M 3.2 3.2 C 5.5 0.6 10.4 0.8 12.2 4.6" Stroke="#AAAAAA" StrokeThickness="1.4"/>
+                                    <Path Data="M 10 4.4 L 12.6 6.4 L 13.6 3.2 Z" Fill="#AAAAAA"/>
+                                </Canvas>
+                            </StackPanel>
+                        </Border>
 
                         <!-- 右グループ（フェードイン＜ + フェードアウト＞ + 再生後アイコン）: どう始まり、どう終わるか -->
                         <StackPanel Grid.Column="2" Orientation="Horizontal">
@@ -208,6 +207,23 @@
                            TextTrimming="CharacterEllipsis"
                            Margin="0,4"/>
 
+                <!-- 表示名の入力欄（Ctrl+R・右クリックの「名前を変更」、v2.5.1〜）。Enter で確定・Esc で取り消し -->
+                <TextBox x:Name="RenameBox"
+                         Grid.Row="1"
+                         FontSize="18" FontWeight="Bold"
+                         Foreground="White" Background="#66000000"
+                         Style="{StaticResource NoBorderTextBox}"
+                         BorderBrush="#AAAAAA"
+                         CaretBrush="White" SelectionBrush="#3A7FC1"
+                         TextAlignment="Center"
+                         VerticalAlignment="Center"
+                         TextWrapping="Wrap"
+                         Padding="2,1"
+                         Margin="4,0"
+                         Cursor="IBeam"
+                         Panel.ZIndex="3"
+                         Visibility="Collapsed"/>
+
                 <!-- メインタップゾーン（このエリアのみメインタップに反応、余白部分はContentBgでブロック）
                      カーソル: 手 = 再生開始はここだけ。バッジ = 矢印、音量・現在時間 = 上下矢印、プログレスバー = 左右矢印 -->
                 <Border Grid.Row="1" x:Name="TapZone" Background="Transparent"/>
@@ -243,7 +259,7 @@
                         Margin="4,0,0,4"
                         Cursor="Arrow"
                         Visibility="Collapsed">
-                <TextBox x:Name="CurrentTimeBox"
+                <TextBox x:Name="CurrentTimeBox" InputMethod.IsInputMethodEnabled="False"
                          Width="40"
                          FontSize="12" FontWeight="Bold" FontFamily="Consolas"
                          Foreground="White" Background="Transparent"
@@ -258,21 +274,16 @@
                            VerticalAlignment="Center"/>
             </StackPanel>
 
-            <!-- ショートカットキーバッジ（デッドゾーンと重なる位置、右下） -->
+            <!-- ショートカットキーバッジ（デッドゾーンと重なる位置、右下）。
+                 v2.5.1〜 ＜＞ と同じ見た目の正方形。クリックで背景色を次へ（Shift+クリックで前へ） -->
             <Border Grid.Row="0" Grid.RowSpan="2"
                     x:Name="KeyBadge"
-                    Background="#1C1C1C"
-                    BorderBrush="#AAAAAA" BorderThickness="1"
-                    CornerRadius="2" Padding="4,1"
-                    VerticalAlignment="Bottom"
-                    HorizontalAlignment="Right"
+                    Style="{StaticResource KeyBadge}"
                     Margin="0,0,4,4"
                     Cursor="Arrow">
                 <TextBlock x:Name="KeyLabel"
                            Text="1"
-                           FontSize="16" FontWeight="Bold"
-                           FontFamily="Consolas"
-                           Foreground="#AAAAAA"/>
+                           Style="{StaticResource KeyBadgeText}"/>
             </Border>
             <!-- マウスオーバーでパッド全体をうっすら明るく（v2.3.6〜） -->
             <Border x:Name="HoverOverlay" Grid.RowSpan="3" Background="#18FFFFFF" CornerRadius="3"
