@@ -151,9 +151,13 @@ public partial class MainWindow
 
         private void Open(string path, int angle, double pos)
         {
-            if (SameVideo(path, angle) && _videoReady)
+            bool samePath = _videoPath != null && string.Equals(_videoPath, path, StringComparison.OrdinalIgnoreCase);
+            if (samePath && _videoReady)
             {
-                Seek(pos); // 同じファイル: 位置だけ変える
+                // 同じファイル: 位置と向きだけ変える（v3.2.26〜。回転を変えたときに開き直すと、同じファイルでは開き終わりの合図が来ず止まっていた）
+                _videoRot = angle;
+                _videoRotate.Angle = angle;
+                Seek(pos);
                 if (_mode != Mode.AfterEnd) Video.Visibility = Visibility.Visible;
             }
             else
