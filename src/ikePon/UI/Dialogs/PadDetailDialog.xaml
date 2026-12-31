@@ -115,6 +115,33 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <!-- 試聴のボタン（v3.2.20〜）: 押せないときは白っぽくならないよう、暗いまま薄くする -->
+        <Style x:Key="PreviewButton" TargetType="Button">
+            <Setter Property="Padding" Value="6,3"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="1" CornerRadius="2" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#CCCCCC"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.8"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.35"/>
+                                <Setter Property="Cursor" Value="Arrow"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Window.Resources>
 
     <StackPanel Margin="16">
@@ -363,13 +390,13 @@
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <Button x:Name="BtnPreviewStart" Content="{StaticResource Str_Dlg_Pad_PreviewStart}" Margin="0,0,6,0"
                         Click="BtnPreviewStart_Click" Background="#2E3A2E" BorderBrush="#4C8F4C" Foreground="White"
-                        Padding="6,3" Cursor="Hand"/>
+                        Style="{StaticResource PreviewButton}"/>
                 <Button x:Name="BtnPreviewEnd" Content="{StaticResource Str_Dlg_Pad_PreviewEnd}" Margin="0,0,6,0"
                         Click="BtnPreviewEnd_Click" Background="#2E3A2E" BorderBrush="#4C8F4C" Foreground="White"
-                        Padding="6,3" Cursor="Hand"/>
+                        Style="{StaticResource PreviewButton}"/>
                 <Button x:Name="BtnPreviewStop" Content="{StaticResource Str_Dlg_Pad_PreviewStop}"
                         Click="BtnPreviewStop_Click" Background="#3C3C3C" BorderBrush="#555" Foreground="#CCC"
-                        Padding="6,3" Cursor="Hand"/>
+                        Style="{StaticResource PreviewButton}"/>
             </StackPanel>
         </Grid>
 

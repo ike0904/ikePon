@@ -128,12 +128,10 @@ public static class StillFrameCache
     }
 
     // ------------------------------------------------------------------
-    // パッドにマウスを乗せたときの小窓（v3.2.16〜）: 動画は最初の 1 分でいちばん派手なコマ、静止画はその画像（幅 640 の JPEG）。
-    // ファイルごとに 1 回だけ撮る（裏で 1 つずつ。頼まれた新しいものから）
+    // パッドにマウスを乗せたときの小窓（v3.2.16〜）: 静止画はその画像（幅 640 の JPEG）。ファイルごとに 1 回だけ撮る（裏で 1 つずつ。頼まれた新しいものから）。
+    // v3.2.16〜v3.2.19 は動画の最初の 1 分でいちばん派手なコマも選んでいたが、v3.2.20 で動画を流すようにしたので削除
     // ------------------------------------------------------------------
     private const int HoverWidth   = 640;
-    private const double HighlightRangeSec = 60;
-    private const double HighlightStepSec  = 2;
     private static readonly ConcurrentDictionary<string, byte[]> _hover = new();
     private static readonly ConcurrentDictionary<string, bool> _hoverFailed = new();
     private static readonly ConcurrentStack<(string key, string path, int rot, bool image)> _hoverReq = new();
@@ -167,7 +165,7 @@ public static class StillFrameCache
                 if (_hover.ContainsKey(r.key) || _hoverFailed.ContainsKey(r.key)) continue;
                 long t0 = Environment.TickCount64;
                 string? err = null;
-                byte[]? jpeg = r.image ? CaptureImage(r.path, r.rot, out err) : CaptureHighlight(r.path, r.rot, out err);
+                byte[]? jpeg = r.image ? CaptureImage(r.path, r.rot, out err) : null;
                 if (jpeg == null)
                 {
                     _hoverFailed[r.key] = true;
@@ -198,71 +196,6 @@ public static class StillFrameCache
         catch (Exception ex) { error = ex.Message; return null; }
     }
 
-    /// <summary>
-    /// 動画の最初の 1 分から 2 秒おきにコマを見て、いちばん派手なもの（色の濃さ＋細かさ。暗すぎるものは下げる）を選ぶ
-    /// </summary>
-    private static byte[]? CaptureHighlight(string path, int rotationDeg, out string? error)
-    {
-        error = null;
-        Frame? best = null;
-        double bestScore = double.MinValue;
-        double dur = 0;
-        try
-        {
-            using var r = FrameReader.Open(path);
-            dur = r.DurationSec;
-            double end = dur > 0 ? Math.Min(dur - 0.1, HighlightRangeSec) : HighlightRangeSec;
-            for (double t = 0; t <= Math.Max(end, 0); t += HighlightStepSec)
-            {
-                var f = r.Read(t, exact: false); // その手前のキーフレームで見る（1 コマだけ読むので速い）
-                if (f == null) break;
-                double s = Score(f);
-                if (s > bestScore) { bestScore = s; best = f; }
-                if (f.EndOfStream) break;
-            }
-        }
-        catch (Exception ex) { error = ex.Message; }
-        if (best == null) { error ??= "no frame"; return null; }
-        try
-        {
-            BitmapSource bmp = best.ToBitmap();
-            int angle = (IkeSlideShow.VideoRotation.Read(path) + rotationDeg) % 360;
-            if (angle != 0) bmp = new TransformedBitmap(bmp, new RotateTransform(angle));
-            return Encode(Shrink(bmp, HoverWidth));
-        }
-        catch (Exception ex) { error = ex.Message; return null; }
-    }
-
-    /// <summary>派手さ: 色の濃さ（RGB の最大−最小）と細かさ（横に 8 px 離れた明るさの差）の平均。暗すぎ（平均の明るさ 40 未満）は下げる</summary>
-    private static double Score(Frame f)
-    {
-        long chroma = 0, detail = 0, luma = 0, n = 0;
-        int stepY = Math.Max(1, f.Height / 90), stepX = Math.Max(8, f.Width / 160);
-        for (int y = f.CropY; y < f.CropY + f.CropH; y += stepY)
-        {
-            int row = y * f.Stride;
-            int prevL = -1;
-            for (int x = f.CropX; x < f.CropX + f.CropW; x += stepX)
-            {
-                int i = row + x * 4;
-                int b = f.Pixels[i], g = f.Pixels[i + 1], rr = f.Pixels[i + 2];
-                int mx = Math.Max(rr, Math.Max(g, b)), mn = Math.Min(rr, Math.Min(g, b));
-                int l = (rr * 3 + g * 6 + b) / 10;
-                chroma += mx - mn;
-                if (prevL >= 0) detail += Math.Abs(l - prevL);
-                prevL = l;
-                luma += l;
-                n++;
-            }
-        }
-        if (n == 0) return double.MinValue;
-        double c = (double)chroma / n, d = (double)detail / n, lm = (double)luma / n;
-        double s = c + d * 1.5;
-        if (lm < 40) s -= (40 - lm) * 3;
-        if (lm > 235) s -= (lm - 235) * 3; // 真っ白も下げる
-        return s;
-    }
-
     private static BitmapSource Shrink(BitmapSource bmp, int maxWidth)
     {
         if (bmp.PixelWidth <= maxWidth) return bmp;
@@ -277,153 +210,6 @@ public static class StillFrameCache
         using var ms = new MemoryStream();
         enc.Save(ms);
         return ms.ToArray();
-    }
-
-    /// <summary>取り出した 1 コマ（BGR32。上から順）</summary>
-    private sealed class Frame
-    {
-        public required byte[] Pixels;
-        public int Width, Height, Stride, CropX, CropY, CropW, CropH;
-        public bool EndOfStream;
-        public BitmapSource ToBitmap()
-        {
-            var full = BitmapSource.Create(Width, Height, 96, 96, PixelFormats.Bgr32, null, Pixels, Stride);
-            return CropW == Width && CropH == Height ? full
-                : new CroppedBitmap(full, new System.Windows.Int32Rect(CropX, CropY, CropW, CropH));
-        }
-    }
-
-    /// <summary>Media Foundation のソースリーダーで、好きな位置のコマを順に取り出す</summary>
-    private sealed class FrameReader : IDisposable
-    {
-        private IMFSourceReader _reader = null!;
-        private int _w, _h, _stride, _cx, _cy, _cw, _ch;
-        public double DurationSec { get; private set; }
-
-        public static FrameReader Open(string path)
-        {
-            var fr = new FrameReader();
-            IMFAttributes? attr = null;
-            IMFMediaType? want = null, cur = null;
-            try
-            {
-                MediaFoundationApi.Startup();
-                attr = MediaFoundationApi.CreateAttributes(1);
-                attr.SetUINT32(MF_SOURCE_READER_ENABLE_VIDEO_PROCESSING, 1);
-                MediaFoundationInterop.MFCreateSourceReaderFromURL(path, attr, out fr._reader);
-                fr._reader.SetStreamSelection(AllStreams, false);
-                fr._reader.SetStreamSelection(FirstVideoStream, true);
-                want = MediaFoundationApi.CreateMediaType();
-                want.SetGUID(MF_MT_MAJOR_TYPE, MFMediaType_Video);
-                want.SetGUID(MF_MT_SUBTYPE, MFVideoFormat_RGB32);
-                fr._reader.SetCurrentMediaType(FirstVideoStream, IntPtr.Zero, want);
-                fr._reader.GetCurrentMediaType(FirstVideoStream, out cur);
-                (fr._w, fr._h, fr._stride, fr._cx, fr._cy, fr._cw, fr._ch) = FrameGeometry(cur);
-                fr.DurationSec = ReadDuration(fr._reader);
-                return fr;
-            }
-            catch
-            {
-                fr.Dispose();
-                throw;
-            }
-            finally
-            {
-                if (cur  != null) Marshal.ReleaseComObject(cur);
-                if (want != null) Marshal.ReleaseComObject(want);
-                if (attr != null) Marshal.ReleaseComObject(attr);
-            }
-        }
-
-        /// <summary>sec を含むコマ（最後まで来たら最後のコマ）。exact でなければ、sec の手前のキーフレーム（移動して最初のコマ）。読めなければ null</summary>
-        public Frame? Read(double sec, bool exact = true)
-        {
-            long target = (long)(sec * 10_000_000);
-            Seek(_reader, target);
-            IMFSample? last = null;
-            bool eos = false;
-            try
-            {
-                for (int n = 0; n < MaxSamples; n++)
-                {
-                    _reader.ReadSample(FirstVideoStream, 0, out _, out var flags, out ulong ts, out IMFSample? sample);
-                    if (sample != null)
-                    {
-                        if (last != null) Marshal.ReleaseComObject(last);
-                        last = sample;
-                        long d = 0;
-                        try { sample.GetSampleDuration(out d); } catch { }
-                        if (!exact || (long)ts + Math.Max(d, 1) > target) break;
-                    }
-                    if ((flags & (MF_SOURCE_READER_FLAG.MF_SOURCE_READERF_ENDOFSTREAM | MF_SOURCE_READER_FLAG.MF_SOURCE_READERF_ERROR)) != 0) { eos = true; break; }
-                }
-                if (last == null) return null;
-                return new Frame
-                {
-                    Pixels = CopyFrame(last, _stride, _h), Width = _w, Height = _h, Stride = Math.Abs(_stride),
-                    CropX = _cx, CropY = _cy, CropW = _cw, CropH = _ch, EndOfStream = eos,
-                };
-            }
-            finally { if (last != null) Marshal.ReleaseComObject(last); }
-        }
-
-        public void Dispose()
-        {
-            if (_reader != null) { Marshal.ReleaseComObject(_reader); _reader = null!; }
-        }
-    }
-
-    private static readonly Guid MF_PD_DURATION = new("6c990d33-bb8e-477a-8598-0d5d96fcd88a");
-    private const int MediaSourceStream = unchecked((int)0xFFFFFFFF);
-
-    private static double ReadDuration(IMFSourceReader reader)
-    {
-        IntPtr pv = Marshal.AllocCoTaskMem(24);
-        try
-        {
-            for (int i = 0; i < 24; i++) Marshal.WriteByte(pv, i, 0);
-            if (reader.GetPresentationAttribute(MediaSourceStream, MF_PD_DURATION, pv) < 0) return 0;
-            return Marshal.ReadInt64(pv, 8) / 10_000_000.0;
-        }
-        catch { return 0; }
-        finally { PropVariantClear(pv); Marshal.FreeCoTaskMem(pv); }
-    }
-
-    private static void Seek(IMFSourceReader reader, long target)
-    {
-        IntPtr pv = Marshal.AllocCoTaskMem(24);
-        try
-        {
-            for (int i = 0; i < 24; i++) Marshal.WriteByte(pv, i, 0);
-            Marshal.WriteInt16(pv, (short)VT_I8);
-            Marshal.WriteInt64(pv, 8, Math.Max(target, 0));
-            reader.SetCurrentPosition(Guid.Empty, pv); // 手前のキーフレームへ
-        }
-        finally { PropVariantClear(pv); Marshal.FreeCoTaskMem(pv); }
-    }
-
-    /// <summary>コマの大きさ・stride・見える範囲（1080p の H.264 は 1088 行で来ることがある）</summary>
-    private static (int w, int h, int stride, int cx, int cy, int cw, int ch) FrameGeometry(IMFMediaType cur)
-    {
-        cur.GetUINT64(MF_MT_FRAME_SIZE, out long frameSize);
-        int w = (int)(frameSize >> 32), h = (int)(frameSize & 0xFFFFFFFF);
-        if (w <= 0 || h <= 0) throw new InvalidOperationException("no frame size");
-        int stride = w * 4;
-        try { cur.GetUINT32(MF_MT_DEFAULT_STRIDE, out stride); } catch { }
-        int cx = 0, cy = 0, cw = w, ch = h;
-        try
-        {
-            var area = new byte[16];
-            cur.GetBlob(MF_MT_MINIMUM_DISPLAY_APERTURE, area, 16, out int got);
-            if (got >= 16)
-            {
-                int ox = BitConverter.ToInt16(area, 2), oy = BitConverter.ToInt16(area, 6);
-                int ax = BitConverter.ToInt32(area, 8), ay = BitConverter.ToInt32(area, 12);
-                if (ax > 0 && ay > 0 && ox + ax <= w && oy + ay <= h) { cx = ox; cy = oy; cw = ax; ch = ay; }
-            }
-        }
-        catch { }
-        return (w, h, stride, cx, cy, cw, ch);
     }
 
     private static void Work()

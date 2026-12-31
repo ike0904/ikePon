@@ -385,7 +385,9 @@ public partial class PadDetailDialog : Window
     {
         if (BtnPreviewStart == null) return;
         string path = TbFilePath.Text.Trim();
-        bool can = path.Length > 0 && path == (_padSettings.FilePath ?? "");
+        // 静止画（スライドショーを除く）は試聴するものがないので、すべて押せない（v3.2.20〜）
+        bool still = IsImageFileSelected() && !PadSettings.IsSlideShowPath(path);
+        bool can = path.Length > 0 && path == (_padSettings.FilePath ?? "") && !still;
         BtnPreviewStart.IsEnabled = can;
         BtnPreviewEnd.IsEnabled   = can && !IsImageFileSelected();
         BtnPreviewStop.IsEnabled  = can;

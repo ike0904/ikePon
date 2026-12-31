@@ -158,7 +158,7 @@
 | フェードアウト | チェックすると、終わるとき（再生終了位置で終わるとき、タップで止めるとき）にフェードアウトします。時間は全体設定の「フェードアウト時間」で一括指定（4.3 参照） |
 | 再生終了位置での挙動 | `そのまま終了`, `最終フレームで停止`（MOV, PIC の動画のみ）, `ループ`（SE・静止画以外。スライドショーは可）, `次のBGMを再生`（カテゴリにより `次のMOVを再生`, `次のPICを再生`。SE・表示時間が空欄の静止画以外。スライドショーは可。7.6 参照） |
 | 再生中タップで一時停止 | チェックすると、再生中のタップで一時停止・再開します。チェックしないと停止します（5.2 参照）。SE・静止画は選択不可 |
-| 試聴 | `▶ 開始から`, `▶ 終了 5 秒前`, `■ 停止`。OK を押す前の入力中の値で、このパッドをいつもどおり再生します（MOV, PIC は DISPLAY にも出します）。再生終了位置・ループのつなぎ目などを、聞きながら・見ながら調整できます。ダイアログを閉じると止まり、キャンセルなら元の設定のままです。ファイルを変えたときは使えません |
+| 試聴 | `▶ 開始から`, `▶ 終了 5 秒前`, `■ 停止`。OK を押す前の入力中の値で、このパッドをいつもどおり再生します（全体設定の「パッドのプレビュー」が ON なら、MOV, PIC の映像は DISPLAY に出さず、横の小窓で確かめます。OFF なら DISPLAY に出します）。再生終了位置・ループのつなぎ目などを、聞きながら・見ながら調整できます。ダイアログを閉じると止まり、キャンセルなら元の設定のままです。ファイルを変えたときは使えません |
 
 再生開始位置・再生終了位置・ループ再生開始位置は、マウスのドラッグ・ホイールで **1 秒単位**（`Shift` を押しながらで **10 秒単位**）で調整できます。
 
@@ -1152,7 +1152,7 @@ Open by right-clicking a pad and selecting **Details...**, or point the mouse at
 | Fade Out | When checked, fades out when the pad ends (at the End Position, or when stopped by a tap). The duration is set by "Fade Out Duration" in Settings (see 4.3) |
 | At End Position | `Stop`, `Freeze Last Frame` (MOV and PIC video only), `Loop` (not for SE or still images; available for slideshows), `Play Next BGM` (`Play Next MOV`, `Play Next PIC` by category; not for SE or still images with a blank display time; available for slideshows; see 7.6) |
 | Pause on Tap | When checked, tapping a playing pad pauses/resumes it. When unchecked, the tap stops it (see 5.2). Not available for SE or still images |
-| Preview | `▶ Start`, `▶ End −5 s`, `■ Stop`. Plays this pad as usual with the values being entered, before you press OK (MOV and PIC are also shown on DISPLAY). Use it to adjust the End Position, loop seams, etc. while listening and watching. Playback stops when the dialog closes; Cancel keeps the original settings. Not available after changing the file |
+| Preview | `▶ Start`, `▶ End −5 s`, `■ Stop`. Plays this pad as usual with the values being entered, before you press OK (if "Pad Preview" is ON in Settings, MOV and PIC pictures are not shown on DISPLAY and you check them in the small window instead; if OFF, they are shown on DISPLAY). Use it to adjust the End Position, loop seams, etc. while listening and watching. Playback stops when the dialog closes; Cancel keeps the original settings. Not available after changing the file |
 
 Start Position, End Position, and Loop Start Position can be adjusted by mouse drag or wheel in **1-second steps** (**10-second steps** while holding `Shift`).
 
