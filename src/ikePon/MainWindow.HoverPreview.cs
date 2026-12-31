@@ -245,7 +245,7 @@ public partial class MainWindow
         var pad = _hoverPadIdx >= 0 ? PadAt(ViewKey(_hoverPadIdx)) : null;
         bool ready = padBtn != null && padBtn.IsMouseOver && !_hoverSuppressed && !_hoverOnBadge
                      && Mouse.LeftButton == MouseButtonState.Released && Mouse.RightButton == MouseButtonState.Released
-                     && Environment.TickCount64 - _hoverEnterTick >= HoverDelayMs && IsActive;
+                     && Environment.TickCount64 - _hoverEnterTick >= HoverDelayMs && AppIsActive();
         if (!ready || pad == null || !PreviewTargetOf(pad, out var path, out bool isImage, out bool isStill)) { HidePreviewPopup(); return; }
         double sec = pad.StartPositionSec;
         int rot = PadSettings.NormalizeRotation(pad.RotationDeg);
@@ -296,6 +296,17 @@ public partial class MainWindow
         double fit = Math.Min(q.X, q.Y * 16 / 9) * 0.9;
         double w = Math.Max(160, Math.Floor(fit / 16) * 16);
         return (w, w * 9 / 16);
+    }
+
+    /// <summary>
+    /// ikePon のどれかの窓が前面か（v3.2.21〜。メインの窓だけ見ていたので、DISPLAY を ON にして動画の窓が前面になると小窓が出なかった）。
+    /// ほかのアプリを使っているときは出さない
+    /// </summary>
+    private static bool AppIsActive()
+    {
+        foreach (Window w in Application.Current.Windows)
+            if (w.IsActive) return true;
+        return false;
     }
 
     /// <summary>パッド詳細設定の横の小窓: 入力中の値で（マウスがどこにあっても出したまま）。出すものがなければ隠す</summary>
