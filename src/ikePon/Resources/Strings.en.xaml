@@ -23,6 +23,8 @@
     <!-- Buttons (shared) -->
     <sys:String x:Key="Str_Btn_OK">OK</sys:String>
     <sys:String x:Key="Str_Btn_Cancel">Cancel</sys:String>
+    <sys:String x:Key="Str_Btn_Yes">Yes</sys:String>
+    <sys:String x:Key="Str_Btn_No">No</sys:String>
     <sys:String x:Key="Str_Btn_ResetDefault">Reset to default</sys:String>
 
     <!-- Settings dialog -->
@@ -303,7 +305,7 @@
     <sys:String x:Key="Str_SlideShow_RotateHead">Auto-rotate</sys:String>
     <sys:String x:Key="Str_SlideShow_Rotate">Auto-rotate sideways photos (faces / text)</sys:String>
     <sys:String x:Key="Str_SlideShow_Ai">Also use the AI model (experimental)</sys:String>
-    <sys:String x:Key="Str_SlideShow_AiHint">* Turning this on downloads the AI model (about 80 MB) the first time (shared with ikeSlideShow, so one download is enough)</sys:String>
+    <sys:String x:Key="Str_SlideShow_AiHint" xml:space="preserve">* Turning this on downloads the AI model (about 80 MB) the first time&#10;(shared with ikeSlideShow, so one download is enough)</sys:String>
     <sys:String x:Key="Str_SlideShow_AiConfirm" xml:space="preserve">The AI model (about 80 MB) will be downloaded. Continue?&#10;(This is needed only the first time.)</sys:String>
     <sys:String x:Key="Str_SlideShow_AiDownloading">Downloading the AI model... {0}</sys:String>
     <sys:String x:Key="Str_SlideShow_AiFailed">Could not download the AI model. Please check your internet connection.</sys:String>

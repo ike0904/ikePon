@@ -94,7 +94,8 @@ public partial class MainWindow
         lines.Add("");
         lines.Add(L.S("Str_Msg_PackageStay"));
         string msg = string.Join(Environment.NewLine, lines);
-        if (MessageBox.Show(msg, "ikePon", MessageBoxButton.OKCancel, MessageBoxImage.Warning) != MessageBoxResult.OK) return;
+        // 確認と終わりの知らせは暗い色のダイアログ（v3.2.0〜。標準の MessageBox は白く浮いていた）
+        if (UI.Dialogs.DarkMessageBox.Show(this, msg, "ikePon", MessageBoxButton.OKCancel, MessageBoxImage.Warning) != MessageBoxResult.OK) return;
 
         _packaging = true;
         Logger.Log($"[Package] start -> {root} files={map.Count} copy={jobs.Count} bytes={total} missing={missing.Count}");
@@ -138,7 +139,7 @@ public partial class MainWindow
             SetInfo2(L.F("Str_Info_PackageDone", name));
             string doneMsg = string.Join(Environment.NewLine,
                 L.S("Str_Msg_PackageDone"), root, "", L.S("Str_Msg_PackageStay"), "", L.S("Str_Msg_PackageOpenFolder"));
-            if (MessageBox.Show(doneMsg, "ikePon", MessageBoxButton.YesNo, MessageBoxImage.Information) == MessageBoxResult.Yes)
+            if (UI.Dialogs.DarkMessageBox.Show(this, doneMsg, "ikePon", MessageBoxButton.YesNo, MessageBoxImage.Information) == MessageBoxResult.Yes)
                 System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{ikpPath}\"");
         }
         catch (Exception ex)
