@@ -37,6 +37,15 @@ public partial class SlideShowSettingsDialog : Window
         // モデルが無いときはオフで開く（オンにしたらダウンロードする）
         CkAi.IsChecked            = settings.AutoRotateAi && OrientationModel.IsAvailable;
         UpdateAiEnabled();
+        UpdateAiStatus();
+    }
+
+    /// <summary>追加ダウンロードの注意書きは、モデルがまだ無いときだけ出す（イケスライドショーで落としてあれば出さない）</summary>
+    private void UpdateAiStatus()
+    {
+        if (_downloading) return;
+        TxtAiStatus.Text = L.S("Str_SlideShow_AiHint");
+        TxtAiStatus.Visibility = OrientationModel.IsAvailable ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void CkRotate_Changed(object sender, RoutedEventArgs e) => UpdateAiEnabled();
@@ -50,10 +59,15 @@ public partial class SlideShowSettingsDialog : Window
         TxtAi.Opacity  = CkRotate.IsChecked == true ? 1.0 : 0.4;
     }
 
-    /// <summary>AI モデルを初めて使うときはダウンロードする。失敗したらチェックを外す</summary>
+    /// <summary>AI モデルを初めて使うときは確認してからダウンロードする。いいえ・失敗ならチェックを外す（イケスライドショーと同じ）</summary>
     private async void CkAi_Checked(object sender, RoutedEventArgs e)
     {
         if (OrientationModel.IsAvailable || _downloading) return;
+        if (MessageBox.Show(this, L.S("Str_SlideShow_AiConfirm"), "ikePon", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+        {
+            CkAi.IsChecked = false;
+            return;
+        }
         _downloading = true;
         UpdateAiEnabled();
         BtnOk.IsEnabled = false;
@@ -72,8 +86,8 @@ public partial class SlideShowSettingsDialog : Window
         {
             _downloading = false;
             BtnOk.IsEnabled = true;
-            TxtAiStatus.Text = L.S("Str_SlideShow_AiHint");
             UpdateAiEnabled();
+            UpdateAiStatus();
         }
     }
 

@@ -12,6 +12,7 @@
     <sys:String x:Key="Str_Info_RecentMissing">File not found: {0}</sys:String>
     <sys:String x:Key="Str_Menu_Save">Save(_S)</sys:String>
     <sys:String x:Key="Str_Menu_SaveAs">Save As(_A)...</sys:String>
+    <sys:String x:Key="Str_Menu_SavePackage">Save with Media(_P)...</sys:String>
     <sys:String x:Key="Str_Menu_Exit">Exit(_X)</sys:String>
     <sys:String x:Key="Str_Menu_Edit">Edit(_E)</sys:String>
     <sys:String x:Key="Str_Menu_Undo">Undo(_Z)</sys:String>
@@ -29,9 +30,11 @@
     <sys:String x:Key="Str_Dlg_Settings_FadeOutTime">Fade Out Duration</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_Sec">sec</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_StandbyImage">Standby Image</sys:String>
-    <sys:String x:Key="Str_Dlg_Settings_StandbyHint">Change file: Drag &amp; drop here</sys:String>
+    <sys:String x:Key="Str_Dlg_Settings_StandbyHint">Change image or folder: Drag &amp; drop here (a folder plays as a slideshow)</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_FadeInTime">Fade In Duration</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_StandbyFadeIn">Fade In</sys:String>
+    <sys:String x:Key="Str_Dlg_Settings_StandbyFadeOut">Fade Out (when STANDBY PIC is turned off)</sys:String>
+    <sys:String x:Key="Str_Info_StandbyOff">Standby image OFF</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_PaSeparate">PA Separate Mode</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_MidiDevice">MIDI Input Device</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_Interlock">Interlock</sys:String>
@@ -45,7 +48,7 @@
     <sys:String x:Key="Str_Dlg_Settings_MidiModeKeyboard">Keyboard</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_MidiModeKeyboardSimple">Keyboard (Simple)</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_MidiOctave">Octave Offset</sys:String>
-    <sys:String x:Key="Str_Midi_Pad">Pad {0}</sys:String>
+    <sys:String x:Key="Str_Midi_Pad">KEYPAD {0}</sys:String>
     <sys:String x:Key="Str_Midi_BankPrev">Bank Prev</sys:String>
     <sys:String x:Key="Str_Midi_BankNext">Bank Next</sys:String>
     <sys:String x:Key="Str_Midi_FootSwitch">TALK (foot switch {0})</sys:String>
@@ -65,10 +68,22 @@
     <sys:String x:Key="Str_Dlg_Pad_PadColor">Pad Color</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_Volume">Volume</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_VolumeHint">(100%=standard)</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_Preview">Preview</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_PreviewStart">▶ Start</sys:String> <!-- v3.0.13〜 詳細設定の試聴 -->
+    <sys:String x:Key="Str_Dlg_Pad_PreviewEnd">▶ End −5 s</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_PreviewStop">■ Stop</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_StillFrame">Still Frame</sys:String> <!-- v3.0.11〜 PIC の動画だけ -->
+    <sys:String x:Key="Str_Dlg_Pad_StillFrameHint">(stop at the start position frame)</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_StartPos">Start Position</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_EndPos">End Position</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_EndHint">(empty=end of file)</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_EndHintImage">(empty=keep showing)</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_EndHintSlideShow">(not used for slideshows)</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_Rotation">Rotation</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_Rot0">0° (none)</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_Rot90">90° right</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_Rot180">180°</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_Rot270">90° left</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_LoopStart">Loop Start Position</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_FadeIn">Fade In</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_FadeInHint">Duration in Settings</sys:String>
@@ -107,6 +122,8 @@
     <sys:String x:Key="Str_Info_NewProject">New project created.</sys:String>
     <sys:String x:Key="Str_Info_LoadFailed">Failed to load.</sys:String>
     <sys:String x:Key="Str_Info_Saved">Saved: {0}</sys:String>
+    <sys:String x:Key="Str_Info_PackageProgress">Copying media... ({0}/{1} files, {2}%)</sys:String>
+    <sys:String x:Key="Str_Info_PackageDone">Saved with media: {0}</sys:String>
     <sys:String x:Key="Str_Info_Loaded">Loaded project: {0}</sys:String>
     <sys:String x:Key="Str_Info_SettingsSaved">Settings saved.</sys:String>
     <sys:String x:Key="Str_Info_RestartConfirm">Restart to apply settings?&#xA;[Y] Restart  /  [N] Cancel</sys:String>
@@ -137,15 +154,25 @@
     <sys:String x:Key="Str_Hint_FadeOut">Fade out: {0}</sys:String>
     <sys:String x:Key="Str_Hint_After">At end position: {0}</sys:String>
     <sys:String x:Key="Str_Hint_Volume">Volume: {0}%</sys:String>
+    <sys:String x:Key="Str_Hint_SlideShowPos">Slideshow: {0} of {1} (change the number to play from there)</sys:String>
+    <sys:String x:Key="Str_Hint_SlideShowCount">Slideshow: {0} items (while showing, change the number to play from there)</sys:String>
+    <sys:String x:Key="Str_Hint_SlideLabel">Slideshow pad (no sound)</sys:String>
+    <sys:String x:Key="Str_Hint_Rotate">Rotation: {0}° (click: 90° right, Shift+click: 90° left)</sys:String>
     <sys:String x:Key="Str_Hint_StartPos">Start position: {0}</sys:String>
     <sys:String x:Key="Str_Hint_PlayPos">Position: {0}</sys:String>
     <sys:String x:Key="Str_Hint_Seek">Position (click or drag to seek)</sys:String>
     <sys:String x:Key="Str_Wave_Loading">Loading…</sys:String>
+    <sys:String x:Key="Str_Keypad_BgLoad">Loading {0} / {1} files</sys:String> <!-- v3.0.7〜 KEYPAD の見出しの右 -->
     <sys:String x:Key="Str_Wave_NoAudio">No audio</sys:String>
+    <sys:String x:Key="Str_Wave_Still">Still frame</sys:String> <!-- v3.0.12〜 静止画の動画の止める位置 -->
+    <sys:String x:Key="Str_Hint_WaveStill">Frame position: drag up/down or wheel for 1 s, Shift for 10 s, Ctrl for 0.1 s. Click to type it</sys:String>
     <sys:String x:Key="Str_Hint_Wave">Waveform {0} (wheel / drag up-down / ↑↓ to zoom, drag left-right / ←→ to scroll)</sys:String>
     <sys:String x:Key="Str_Wave_SetStart">Set start here</sys:String>
     <sys:String x:Key="Str_Wave_SetEnd">Set end here</sys:String>
     <sys:String x:Key="Str_Wave_SetLoop">Set loop start here</sys:String>
+    <sys:String x:Key="Str_Wave_ResetStart">Reset start</sys:String> <!-- v3.0.14〜 -->
+    <sys:String x:Key="Str_Wave_ResetEnd">Reset end</sys:String>
+    <sys:String x:Key="Str_Wave_ResetLoop">Reset loop start</sys:String>
     <sys:String x:Key="Str_Info_WaveStartAfterEnd">The start must be at least 0.1 s before the end</sys:String>
     <sys:String x:Key="Str_Info_WaveLoopAfterEnd">The loop start must be before the end</sys:String>
     <sys:String x:Key="Str_Wave_Remain">Left</sys:String>
@@ -193,6 +220,7 @@
     <sys:String x:Key="Str_Info_PasteInsertBankFull">Cannot insert: no empty bank</sys:String>
     <sys:String x:Key="Str_Info_ClipboardNoTarget">Point the mouse at a pad or bank first</sys:String>
     <sys:String x:Key="Str_Info_RenameEmptyPad">An empty pad cannot be renamed</sys:String>
+    <sys:String x:Key="Str_Info_DetailWhilePlaying">Pad settings cannot be opened while the pad is playing or shown</sys:String> <!-- v3.0.10〜 Ctrl+D -->
     <sys:String x:Key="Str_Info_ClipboardEmpty">Nothing has been cut or copied</sys:String>
     <sys:String x:Key="Str_Info_PadMoveBusy">Playing pads cannot be moved by insert or overwrite</sys:String>
     <sys:String x:Key="Str_CM_Insert">Insert</sys:String>
@@ -207,6 +235,8 @@
     <!-- Context menus -->
     <sys:String x:Key="Str_CM_FadeOut">Fade Out</sys:String>
     <sys:String x:Key="Str_CM_CutOut">Cut Out</sys:String>
+    <sys:String x:Key="Str_CM_CutIn">Cut In</sys:String>
+    <sys:String x:Key="Str_CM_FadeIn">Fade In</sys:String>
     <sys:String x:Key="Str_CM_PauseResume">Pause/Resume</sys:String>
     <sys:String x:Key="Str_CM_Detail">Details...</sys:String>
     <sys:String x:Key="Str_CM_Rename">Rename</sys:String>
@@ -217,16 +247,27 @@
     <!-- File dialogs -->
     <sys:String x:Key="Str_File_OpenProject">Open Project</sys:String>
     <sys:String x:Key="Str_File_SaveAs">Save As</sys:String>
+    <sys:String x:Key="Str_File_SavePackage">Save with Media (a folder with this name will be created)</sys:String>
     <sys:String x:Key="Str_File_SelectPad">Select file for Pad {0}</sys:String>
     <sys:String x:Key="Str_File_SelectManual">Manually select file: {0}</sys:String>
     <sys:String x:Key="Str_File_FilterProject">ikePon Project (*.ikp)|*.ikp|All Files|*.*</sys:String>
-    <sys:String x:Key="Str_File_FilterMedia">Audio/Video/Image Files|*.mp3;*.wav;*.flac;*.ogg;*.aac;*.m4a;*.mp4;*.mov;*.mkv;*.avi;*.wmv;*.jpg;*.jpeg;*.png;*.bmp;*.gif;*.webp;*.tiff;*.tif|All Files|*.*</sys:String>
+    <sys:String x:Key="Str_File_FilterFolder">Folder name|*.</sys:String>
+    <sys:String x:Key="Str_File_FilterMedia">Audio/Video/Image Files|*.mp3;*.wav;*.flac;*.ogg;*.aac;*.m4a;*.mp4;*.mov;*.mkv;*.avi;*.wmv;*.jpg;*.jpeg;*.png;*.bmp;*.gif;*.webp;*.tiff;*.tif;*.heic;*.heif|All Files|*.*</sys:String>
 
     <!-- Message boxes -->
     <sys:String x:Key="Str_Msg_UnhandledError">An unexpected error occurred:&#xA;{0}</sys:String>
     <sys:String x:Key="Str_Msg_UnhandledErrorTitle">ikePon - Error</sys:String>
     <sys:String x:Key="Str_Msg_UnsavedClose">Unsaved changes. Save before closing?</sys:String>
     <sys:String x:Key="Str_Msg_SaveFailed">Failed to save:&#xA;{0}</sys:String>
+    <sys:String x:Key="Str_Msg_PackageConfirm">The project and its media (Media folder) will be saved to:</sys:String>
+    <sys:String x:Key="Str_Msg_PackageCount">Media: {0} files (to copy: {1})</sys:String>
+    <sys:String x:Key="Str_Msg_PackageSkip">{0} unchanged files will be skipped.</sys:String>
+    <sys:String x:Key="Str_Msg_PackageMissing">{0} files were not found (they will not be copied and keep their original paths):</sys:String>
+    <sys:String x:Key="Str_Msg_PackageOverwrite">{0} already exists and will be overwritten.</sys:String>
+    <sys:String x:Key="Str_Msg_PackageStay">After saving, the current project stays open (it does not switch to the copy).</sys:String>
+    <sys:String x:Key="Str_Msg_PackageNoSpace">Not enough free space.&#xA;To copy: {0}&#xA;Free: {1}</sys:String>
+    <sys:String x:Key="Str_Msg_PackageDone">Saved with media.</sys:String>
+    <sys:String x:Key="Str_Msg_PackageOpenFolder">Open the folder?</sys:String>
 
     <!-- Controller messages -->
     <sys:String x:Key="Str_Ctrl_RelocateStart">Searching for missing files... (0/{0})</sys:String>
@@ -236,5 +277,36 @@
     <sys:String x:Key="Str_Ctrl_RelocateDone">Auto-repaired {0} missing file(s).</sys:String>
     <sys:String x:Key="Str_Ctrl_RelocateMissing">{0} file(s) not found. Check the pads.</sys:String>
     <sys:String x:Key="Str_Ctrl_MovieInit">Initializing video engine...</sys:String>
+
+    <!-- Slideshow (v2.9.2+) -->
+    <sys:String x:Key="Str_Dlg_Settings_SlideShow">Slideshow</sys:String>
+    <sys:String x:Key="Str_Dlg_Settings_SlideShowBtn">Settings...</sys:String>
+    <sys:String x:Key="Str_SlideShow_SumSeconds">{0}s</sys:String>
+    <sys:String x:Key="Str_SlideShow_SumMotion">motion {0}</sys:String>
+    <sys:String x:Key="Str_SlideShow_SumRotate">auto-rotate</sys:String>
+    <sys:String x:Key="Str_SlideShow_SumRotateAi">auto-rotate (AI)</sys:String>
+    <sys:String x:Key="Str_SlideShow_SumSep"> / </sys:String>
+    <sys:String x:Key="Str_SlideShow_Title">Slideshow Settings</sys:String>
+    <sys:String x:Key="Str_SlideShow_Hint">Shared by the standby image folder and folder pads</sys:String>
+    <sys:String x:Key="Str_SlideShow_Seconds">Display time</sys:String>
+    <sys:String x:Key="Str_SlideShow_Motion">Motion strength (0–10)</sys:String>
+    <sys:String x:Key="Str_SlideShow_Order">Order</sys:String>
+    <sys:String x:Key="Str_SlideShow_NameOrder">By name</sys:String>
+    <sys:String x:Key="Str_SlideShow_Shuffle">Shuffle</sys:String>
+    <sys:String x:Key="Str_SlideShow_VideoLength">Video length</sys:String>
+    <sys:String x:Key="Str_SlideShow_VideoFull">Full length</sys:String>
+    <sys:String x:Key="Str_SlideShow_VideoSeconds">Display time</sys:String>
+    <sys:String x:Key="Str_SlideShow_Next">Next time shown</sys:String>
+    <sys:String x:Key="Str_SlideShow_Resume">Continue</sys:String>
+    <sys:String x:Key="Str_SlideShow_Restart">From start</sys:String>
+    <sys:String x:Key="Str_SlideShow_Subfolders">Include subfolders</sys:String>
+    <sys:String x:Key="Str_SlideShow_RotateHead">Auto-rotate</sys:String>
+    <sys:String x:Key="Str_SlideShow_Rotate">Auto-rotate sideways photos (faces / text)</sys:String>
+    <sys:String x:Key="Str_SlideShow_Ai">Also use the AI model (experimental)</sys:String>
+    <sys:String x:Key="Str_SlideShow_AiHint">The AI model (about 80 MB) is downloaded the first time</sys:String>
+    <sys:String x:Key="Str_SlideShow_AiDownloading">Downloading the AI model... {0}</sys:String>
+    <sys:String x:Key="Str_SlideShow_AiFailed">Could not download the AI model. Please check your internet connection.</sys:String>
+    <sys:String x:Key="Str_Info_SlideShowEmpty">No photos or videos in folder "{0}"</sys:String>
+    <sys:String x:Key="Str_Info_PackageFolderSkipped">{0} slideshow folder(s) were not copied by Save with Media (they stay in place)</sys:String>
 
 </ResourceDictionary>

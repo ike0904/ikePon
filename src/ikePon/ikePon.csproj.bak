@@ -1,14 +1,14 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net9.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <PlatformTarget>x64</PlatformTarget>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <Version>2.2.0</Version>
+    <Version>3.1.0</Version>
     <AssemblyName>ikePon</AssemblyName>
     <ApplicationIcon>Assets\ikepon_icon.ico</ApplicationIcon>
     <PublishSingleFile>true</PublishSingleFile>
@@ -27,6 +27,18 @@
     <PackageReference Include="LibVLCSharp.WPF" Version="3.9.0" />
     <PackageReference Include="NAudio" Version="2.2.1" />
     <PackageReference Include="VideoLAN.LibVLC.Windows" Version="3.0.21" />
+    <!-- LibVLCSharp は Windows 10 向け TFM だと WinUI 用の Windows App SDK を引き込むが、WPF では使わないので取り込まない
+         （取り込むと単一 exe の publish でエラーになる） -->
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.5.240627000" ExcludeAssets="all" />
+  </ItemGroup>
+
+  <!-- イケスライドショーの再生部品（DISPLAY のスライドショー）。既定は隣の ikeSlideShow フォルダ。
+       別の場所にあるときは dotnet build -p:IkeSlideShowRoot=(ikeSlideShow のフォルダ)\ で指定する -->
+  <PropertyGroup>
+    <IkeSlideShowRoot Condition="'$(IkeSlideShowRoot)' == ''">$(MSBuildThisFileDirectory)..\..\..\ikeSlideShow\</IkeSlideShowRoot>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(IkeSlideShowRoot)src\IkeSlideShow.Core\IkeSlideShow.Core.csproj" />
   </ItemGroup>
 
 

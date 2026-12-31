@@ -265,7 +265,7 @@
           "build/VideoLAN.LibVLC.Windows.targets": {}
         }
       },
-      "IkeSlideShow.Core/0.2.7": {
+      "IkeSlideShow.Core/0.3.1": {
         "type": "project",
         "framework": ".NETCoreApp,Version=v10.0",
         "compile": {
@@ -540,7 +540,7 @@
           "build/VideoLAN.LibVLC.Windows.targets": {}
         }
       },
-      "IkeSlideShow.Core/0.2.7": {
+      "IkeSlideShow.Core/0.3.1": {
         "type": "project",
         "framework": ".NETCoreApp,Version=v10.0",
         "compile": {
@@ -2789,7 +2789,7 @@
         "videolan.libvlc.windows.nuspec"
       ]
     },
-    "IkeSlideShow.Core/0.2.7": {
+    "IkeSlideShow.Core/0.3.1": {
       "type": "project",
       "path": "../../../ikeSlideShow/src/IkeSlideShow.Core/IkeSlideShow.Core.csproj",
       "msbuildProject": "../../../ikeSlideShow/src/IkeSlideShow.Core/IkeSlideShow.Core.csproj"
@@ -2797,7 +2797,7 @@
   },
   "projectFileDependencyGroups": {
     "net10.0-windows10.0.19041.0": [
-      "IkeSlideShow.Core >= 0.2.7",
+      "IkeSlideShow.Core >= 0.3.1",
       "LibVLCSharp >= 3.9.0",
       "LibVLCSharp.WPF >= 3.9.0",
       "Microsoft.NET.ILLink.Tasks >= 10.0.9",
@@ -2810,7 +2810,7 @@
     "C:\\Users\\ike09\\.nuget\\packages\\": {}
   },
   "project": {
-    "version": "3.1.0",
+    "version": "3.1.1",
     "restore": {
       "projectUniqueName": "E:\\Users\\takashi\\Desktop\\ClaudeCode\\ikePon\\src\\ikePon\\ikePon.csproj",
       "projectName": "ikePon",

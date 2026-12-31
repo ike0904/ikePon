@@ -12,6 +12,7 @@
     <sys:String x:Key="Str_Info_RecentMissing">ファイルが見つかりません: {0}</sys:String>
     <sys:String x:Key="Str_Menu_Save">上書き保存(_S)</sys:String>
     <sys:String x:Key="Str_Menu_SaveAs">名前を付けて保存(_A)...</sys:String>
+    <sys:String x:Key="Str_Menu_SavePackage">素材ごとまとめて保存(_P)...</sys:String>
     <sys:String x:Key="Str_Menu_Exit">終了(_X)</sys:String>
     <sys:String x:Key="Str_Menu_Edit">編集(_E)</sys:String>
     <sys:String x:Key="Str_Menu_Undo">元に戻す(_Z)</sys:String>
@@ -29,9 +30,11 @@
     <sys:String x:Key="Str_Dlg_Settings_FadeOutTime">フェードアウト時間</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_Sec">秒</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_StandbyImage">スタンバイ画像</sys:String>
-    <sys:String x:Key="Str_Dlg_Settings_StandbyHint">別ファイルに変更：ここへドラッグ＆ドロップ</sys:String>
+    <sys:String x:Key="Str_Dlg_Settings_StandbyHint">別の画像・フォルダに変更：ここへドラッグ＆ドロップ（フォルダならスライドショー）</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_FadeInTime">フェードイン時間</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_StandbyFadeIn">フェードイン</sys:String>
+    <sys:String x:Key="Str_Dlg_Settings_StandbyFadeOut">フェードアウト（STANDBY PIC を OFF にしたとき）</sys:String>
+    <sys:String x:Key="Str_Info_StandbyOff">スタンバイ画像消去中</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_PaSeparate">PAセパレートモード</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_MidiDevice">MIDI入力デバイス</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_Interlock">インターロック</sys:String>
@@ -45,7 +48,7 @@
     <sys:String x:Key="Str_Dlg_Settings_MidiModeKeyboard">キーボード</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_MidiModeKeyboardSimple">キーボード（シンプル）</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_MidiOctave">オクターブ補正</sys:String>
-    <sys:String x:Key="Str_Midi_Pad">パッド{0}</sys:String>
+    <sys:String x:Key="Str_Midi_Pad">KEYPAD {0}</sys:String>
     <sys:String x:Key="Str_Midi_BankPrev">バンク前</sys:String>
     <sys:String x:Key="Str_Midi_BankNext">バンク次</sys:String>
     <sys:String x:Key="Str_Midi_FootSwitch">TALK（フットスイッチ {0}）</sys:String>
@@ -65,10 +68,22 @@
     <sys:String x:Key="Str_Dlg_Pad_PadColor">パッド背景色</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_Volume">音量</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_VolumeHint">（100%=標準）</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_Preview">試聴</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_PreviewStart">▶ 開始から</sys:String> <!-- v3.0.13〜 詳細設定の試聴 -->
+    <sys:String x:Key="Str_Dlg_Pad_PreviewEnd">▶ 終了 5 秒前</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_PreviewStop">■ 停止</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_StillFrame">動画を静止画にする</sys:String> <!-- v3.0.11〜 PIC の動画だけ -->
+    <sys:String x:Key="Str_Dlg_Pad_StillFrameHint">（再生開始位置のフレームで止める）</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_StartPos">再生開始位置</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_EndPos">再生終了位置</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_EndHint">（空欄＝ファイル終端）</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_EndHintImage">（空欄＝出しっぱなし）</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_EndHintSlideShow">（スライドショーでは使いません）</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_Rotation">映像の回転</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_Rot0">0°（そのまま）</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_Rot90">右に 90°</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_Rot180">180°</sys:String>
+    <sys:String x:Key="Str_Dlg_Pad_Rot270">左に 90°</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_LoopStart">ループ再生開始位置</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_FadeIn">フェードイン</sys:String>
     <sys:String x:Key="Str_Dlg_Pad_FadeInHint">時間は全体設定</sys:String>
@@ -107,6 +122,8 @@
     <sys:String x:Key="Str_Info_NewProject">新規プロジェクトを作成しました。</sys:String>
     <sys:String x:Key="Str_Info_LoadFailed">読み込みに失敗しました。</sys:String>
     <sys:String x:Key="Str_Info_Saved">保存しました: {0}</sys:String>
+    <sys:String x:Key="Str_Info_PackageProgress">素材をコピー中... ({0}/{1}本・{2}%)</sys:String>
+    <sys:String x:Key="Str_Info_PackageDone">素材ごとまとめて保存しました: {0}</sys:String>
     <sys:String x:Key="Str_Info_Loaded">プロジェクトを読み込みました: {0}</sys:String>
     <sys:String x:Key="Str_Info_SettingsSaved">設定を保存しました。</sys:String>
     <sys:String x:Key="Str_Info_RestartConfirm">設定を反映させるため、再起動しますか？&#xA;[Y] 再起動  /  [N] キャンセル</sys:String>
@@ -137,15 +154,25 @@
     <sys:String x:Key="Str_Hint_FadeOut">フェードアウト：{0}</sys:String>
     <sys:String x:Key="Str_Hint_After">再生終了位置での挙動：{0}</sys:String>
     <sys:String x:Key="Str_Hint_Volume">音量：{0}%</sys:String>
+    <sys:String x:Key="Str_Hint_SlideShowPos">スライドショー：{0} / {1} 枚目（数字を変えるとそこから再生）</sys:String>
+    <sys:String x:Key="Str_Hint_SlideShowCount">スライドショー：{0} 枚（表示中に数字を変えるとそこから再生）</sys:String>
+    <sys:String x:Key="Str_Hint_SlideLabel">スライドショーのパッド（音は出ない）</sys:String>
+    <sys:String x:Key="Str_Hint_Rotate">映像の回転：{0}°（クリックで右に 90°、Shift+クリックで左に 90°）</sys:String>
     <sys:String x:Key="Str_Hint_StartPos">再生開始位置：{0}</sys:String>
     <sys:String x:Key="Str_Hint_PlayPos">再生位置：{0}</sys:String>
     <sys:String x:Key="Str_Hint_Seek">再生位置（クリック・ドラッグで移動）</sys:String>
     <sys:String x:Key="Str_Wave_Loading">読み込み中…</sys:String>
+    <sys:String x:Key="Str_Keypad_BgLoad">読み込み中 {0} / {1} 件</sys:String> <!-- v3.0.7〜 KEYPAD の見出しの右 -->
     <sys:String x:Key="Str_Wave_NoAudio">音声なし</sys:String>
+    <sys:String x:Key="Str_Wave_Still">静止画</sys:String> <!-- v3.0.12〜 静止画の動画の止める位置 -->
+    <sys:String x:Key="Str_Hint_WaveStill">止める位置: ドラッグ（上下）・ホイールで 1 秒、Shift で 10 秒、Ctrl で 0.1 秒。クリックして直接入力も</sys:String>
     <sys:String x:Key="Str_Hint_Wave">波形 {0}（ホイール・上下ドラッグ・↑↓ で拡大縮小 / 左右ドラッグ・←→ で移動）</sys:String>
     <sys:String x:Key="Str_Wave_SetStart">開始位置をここに</sys:String>
     <sys:String x:Key="Str_Wave_SetEnd">終了位置をここに</sys:String>
     <sys:String x:Key="Str_Wave_SetLoop">ループ開始位置をここに</sys:String>
+    <sys:String x:Key="Str_Wave_ResetStart">開始位置をリセット</sys:String> <!-- v3.0.14〜 -->
+    <sys:String x:Key="Str_Wave_ResetEnd">終了位置をリセット</sys:String>
+    <sys:String x:Key="Str_Wave_ResetLoop">ループ開始位置をリセット</sys:String>
     <sys:String x:Key="Str_Info_WaveStartAfterEnd">開始位置は終了位置より 0.1 秒以上前にしてください</sys:String>
     <sys:String x:Key="Str_Info_WaveLoopAfterEnd">ループ開始位置は終了位置より前にしてください</sys:String>
     <sys:String x:Key="Str_Wave_Remain">残り</sys:String>
@@ -193,6 +220,7 @@
     <sys:String x:Key="Str_Info_PasteInsertBankFull">空いているバンクがないため挿入できません</sys:String>
     <sys:String x:Key="Str_Info_ClipboardNoTarget">パッドかバンクにマウスを乗せてから押してください</sys:String>
     <sys:String x:Key="Str_Info_RenameEmptyPad">ファイルが入っていないパッドの名前は変えられません</sys:String>
+    <sys:String x:Key="Str_Info_DetailWhilePlaying">再生中・表示中のパッドの詳細設定は開けません</sys:String> <!-- v3.0.10〜 Ctrl+D -->
     <sys:String x:Key="Str_Info_ClipboardEmpty">カット・コピーしたものがありません</sys:String>
     <sys:String x:Key="Str_Info_PadMoveBusy">再生中のパッドは挿入・上書きで動かせません</sys:String>
     <sys:String x:Key="Str_CM_Insert">挿入</sys:String>
@@ -207,6 +235,8 @@
     <!-- 右クリックメニュー -->
     <sys:String x:Key="Str_CM_FadeOut">フェードアウト</sys:String>
     <sys:String x:Key="Str_CM_CutOut">カットアウト</sys:String>
+    <sys:String x:Key="Str_CM_CutIn">カットイン</sys:String>
+    <sys:String x:Key="Str_CM_FadeIn">フェードイン</sys:String>
     <sys:String x:Key="Str_CM_PauseResume">一時停止／再開</sys:String>
     <sys:String x:Key="Str_CM_Detail">詳細設定...</sys:String>
     <sys:String x:Key="Str_CM_Rename">名前を変更</sys:String>
@@ -217,16 +247,27 @@
     <!-- ファイルダイアログ -->
     <sys:String x:Key="Str_File_OpenProject">プロジェクトを開く</sys:String>
     <sys:String x:Key="Str_File_SaveAs">名前を付けて保存</sys:String>
+    <sys:String x:Key="Str_File_SavePackage">素材ごとまとめて保存（この名前のフォルダを作ります）</sys:String>
     <sys:String x:Key="Str_File_SelectPad">パッド {0} のファイルを選択</sys:String>
     <sys:String x:Key="Str_File_SelectManual">ファイルを手動で指定してください：{0}</sys:String>
     <sys:String x:Key="Str_File_FilterProject">ikePon プロジェクト (*.ikp)|*.ikp|すべてのファイル|*.*</sys:String>
-    <sys:String x:Key="Str_File_FilterMedia">音声・動画・画像ファイル|*.mp3;*.wav;*.flac;*.ogg;*.aac;*.m4a;*.mp4;*.mov;*.mkv;*.avi;*.wmv;*.jpg;*.jpeg;*.png;*.bmp;*.gif;*.webp;*.tiff;*.tif|すべてのファイル|*.*</sys:String>
+    <sys:String x:Key="Str_File_FilterFolder">フォルダ名|*.</sys:String>
+    <sys:String x:Key="Str_File_FilterMedia">音声・動画・画像ファイル|*.mp3;*.wav;*.flac;*.ogg;*.aac;*.m4a;*.mp4;*.mov;*.mkv;*.avi;*.wmv;*.jpg;*.jpeg;*.png;*.bmp;*.gif;*.webp;*.tiff;*.tif;*.heic;*.heif|すべてのファイル|*.*</sys:String>
 
     <!-- メッセージボックス -->
     <sys:String x:Key="Str_Msg_UnhandledError">予期しないエラーが発生しました:&#xA;{0}</sys:String>
     <sys:String x:Key="Str_Msg_UnhandledErrorTitle">ikePon - エラー</sys:String>
     <sys:String x:Key="Str_Msg_UnsavedClose">変更が保存されていません。保存しますか？</sys:String>
     <sys:String x:Key="Str_Msg_SaveFailed">保存に失敗しました:&#xA;{0}</sys:String>
+    <sys:String x:Key="Str_Msg_PackageConfirm">次のフォルダに、プロジェクトと素材（Media フォルダ）をまとめて保存します。</sys:String>
+    <sys:String x:Key="Str_Msg_PackageCount">素材: {0} 本（コピーする量 {1}）</sys:String>
+    <sys:String x:Key="Str_Msg_PackageSkip">前回と同じ {0} 本はコピーを飛ばします。</sys:String>
+    <sys:String x:Key="Str_Msg_PackageMissing">見つからないファイルが {0} 本あります（コピーせず、元の場所のまま書きます）:</sys:String>
+    <sys:String x:Key="Str_Msg_PackageOverwrite">{0} はすでにあるので上書きします。</sys:String>
+    <sys:String x:Key="Str_Msg_PackageStay">保存したあとも、今開いているプロジェクトのままです（コピー先のプロジェクトには切り替わりません）。</sys:String>
+    <sys:String x:Key="Str_Msg_PackageNoSpace">保存先の空きが足りません。&#xA;コピーする量: {0}&#xA;空き: {1}</sys:String>
+    <sys:String x:Key="Str_Msg_PackageDone">素材ごとまとめて保存しました。</sys:String>
+    <sys:String x:Key="Str_Msg_PackageOpenFolder">フォルダを開きますか？</sys:String>
 
     <!-- コントローラーメッセージ -->
     <sys:String x:Key="Str_Ctrl_RelocateStart">行方不明のファイルを自動再検索中... (0/{0}本)</sys:String>
@@ -236,5 +277,36 @@
     <sys:String x:Key="Str_Ctrl_RelocateDone">{0}本の行方不明ファイルを自動修復しました。</sys:String>
     <sys:String x:Key="Str_Ctrl_RelocateMissing">{0}本のファイルが見つかりません。パッドを確認してください。</sys:String>
     <sys:String x:Key="Str_Ctrl_MovieInit">映像エンジン初期化中...</sys:String>
+
+    <!-- スライドショー（v2.9.2〜） -->
+    <sys:String x:Key="Str_Dlg_Settings_SlideShow">スライドショー</sys:String>
+    <sys:String x:Key="Str_Dlg_Settings_SlideShowBtn">設定...</sys:String>
+    <sys:String x:Key="Str_SlideShow_SumSeconds">{0}秒</sys:String>
+    <sys:String x:Key="Str_SlideShow_SumMotion">動き{0}</sys:String>
+    <sys:String x:Key="Str_SlideShow_SumRotate">自動回転</sys:String>
+    <sys:String x:Key="Str_SlideShow_SumRotateAi">自動回転(AI)</sys:String>
+    <sys:String x:Key="Str_SlideShow_SumSep">・</sys:String>
+    <sys:String x:Key="Str_SlideShow_Title">スライドショー設定</sys:String>
+    <sys:String x:Key="Str_SlideShow_Hint">スタンバイ画像のフォルダ・フォルダのパッドで共通</sys:String>
+    <sys:String x:Key="Str_SlideShow_Seconds">表示秒数</sys:String>
+    <sys:String x:Key="Str_SlideShow_Motion">動きの強さ（0〜10）</sys:String>
+    <sys:String x:Key="Str_SlideShow_Order">順番</sys:String>
+    <sys:String x:Key="Str_SlideShow_NameOrder">名前順</sys:String>
+    <sys:String x:Key="Str_SlideShow_Shuffle">シャッフル</sys:String>
+    <sys:String x:Key="Str_SlideShow_VideoLength">動画の長さ</sys:String>
+    <sys:String x:Key="Str_SlideShow_VideoFull">最後まで</sys:String>
+    <sys:String x:Key="Str_SlideShow_VideoSeconds">表示秒数だけ</sys:String>
+    <sys:String x:Key="Str_SlideShow_Next">次に出すとき</sys:String>
+    <sys:String x:Key="Str_SlideShow_Resume">続きから</sys:String>
+    <sys:String x:Key="Str_SlideShow_Restart">最初から</sys:String>
+    <sys:String x:Key="Str_SlideShow_Subfolders">サブフォルダも含める</sys:String>
+    <sys:String x:Key="Str_SlideShow_RotateHead">自動回転</sys:String>
+    <sys:String x:Key="Str_SlideShow_Rotate">横倒しの写真を自動回転（顔・文字）</sys:String>
+    <sys:String x:Key="Str_SlideShow_Ai">AIモデルでも向きを判定（試験的）</sys:String>
+    <sys:String x:Key="Str_SlideShow_AiHint">AIモデルは初回のみ約80MBをダウンロード</sys:String>
+    <sys:String x:Key="Str_SlideShow_AiDownloading">AIモデルをダウンロード中... {0}</sys:String>
+    <sys:String x:Key="Str_SlideShow_AiFailed">AIモデルをダウンロードできませんでした。インターネットにつながっているか確認してください。</sys:String>
+    <sys:String x:Key="Str_Info_SlideShowEmpty">フォルダ「{0}」に写真・動画がありません</sys:String>
+    <sys:String x:Key="Str_Info_PackageFolderSkipped">スライドショーのフォルダ {0} 個は、まとめて保存の対象外です（元のフォルダのまま）</sys:String>
 
 </ResourceDictionary>
