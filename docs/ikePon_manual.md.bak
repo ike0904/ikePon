@@ -368,6 +368,7 @@ ON なら再生中のタップで一時停止・再開、OFF なら停止しま�
 最後に再生した・右クリックした・設定を変えた **BGM, MOV, SE のパッド** の波形を表示します（PIC のパッドでは切り替わりません。静止画にした動画は PIC でも表示します。起動直後・プロジェクトを開いた直後は空です）。見出しにはカテゴリと表示名、表示していないバンクのパッドなら「[A]」などのバンク名が付きます。
 
 - **SE が鳴り終わったとき：** その SE の前に表示していた BGM, MOV がまだ鳴っていれば、そちらの波形に戻ります
+- **映像のプレビュー：** 動画のパッド（MOV、静止画にした動画）を表示しているときは、インフォメーションの左端に再生開始位置（静止画にした動画は止める位置）のコマが小さく出ます。位置を変えると付いてきます。手元の画面だけで、DISPLAY には出ません
 - **波形の高さ：** パッドの音量に合わせて変わります。100% を超えて音が割れる部分はオレンジで表示されます
 
 - **再生中：** 再生位置に白い線、右上に「残り」の時間が表示されます。線が右端まで来ると、次の画面へ送ります
@@ -1354,6 +1355,7 @@ Rapid re-triggering of the same pad (within 100 ms by default) is ignored. This 
 Shows the waveform of the **BGM, MOV or SE pad** you last played, right-clicked or changed the settings of (PIC pads do not change it, except video set as a still frame; it is empty right after launch and after opening a project). The heading shows the category and display name, plus the bank such as "[A]" if the pad is in a bank that is not shown.
 
 - **When an SE finishes:** If the BGM or MOV shown before that SE is still playing, the waveform switches back to it
+- **Video preview:** While a video pad (MOV, or video set as a still frame) is shown, a small frame at the Start Position (the frame position for a still frame) appears at the left end of the information area. It follows when you change the position. It is shown only on your screen, not on DISPLAY
 - **Waveform height:** Follows the pad volume. Parts that clip above 100% are shown in orange
 
 - **While playing:** A white line shows the playback position, and the time "Left" is shown at the top right. When the line reaches the right edge, the view moves on to the next screen

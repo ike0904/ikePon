@@ -38,6 +38,9 @@
     <sys:String x:Key="Str_Dlg_Settings_StandbyFadeOut">Fade Out (when STANDBY PIC is turned off)</sys:String>
     <sys:String x:Key="Str_Info_StandbyOff">Standby image OFF</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_PaSeparate">PA Separate Mode</sys:String>
+    <sys:String x:Key="Str_Dlg_Settings_HoverPreview">Pad Preview (MOV, PIC)</sys:String>
+    <sys:String x:Key="Str_Preview_Start">Start {0}</sys:String>
+    <sys:String x:Key="Str_Preview_Still">Frame {0}</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_MidiDevice">MIDI Input Device</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_AudioDriver">Output Driver</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_AudioDriverWasapi">WASAPI (Windows standard)</sys:String>

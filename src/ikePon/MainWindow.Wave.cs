@@ -242,7 +242,6 @@ public partial class MainWindow
     /// <summary>UI タイマーから毎回呼ぶ（33ms）。</summary>
     // インフォメーションの欄のプレビュー（v3.2.15〜）
     private string? _infoPreviewKey; // 出しているコマ（null = 出していない）
-    private bool _infoPreviewPending; // 撮ってもらっている途中
 
     /// <summary>
     /// WAVE に出している動画パッド（MOV・静止画にした動画）の開始位置（静止画は止める位置）のコマを、インフォメーションの欄の左に出す。
@@ -278,7 +277,6 @@ public partial class MainWindow
         {
             InfoPreview.Source = bmp;
             _infoPreviewKey = key;
-            _infoPreviewPending = false;
             return;
         }
         if (ikePon.UI.Windows.StillFrameCache.PreviewFailed(path, sec, rot))
@@ -289,7 +287,6 @@ public partial class MainWindow
         }
         // 撮れるまでは前のコマを出しておく（動かしている途中は、撮り終えるたびに今の位置を撮る）
         ikePon.UI.Windows.StillFrameCache.RequestPreview(path, sec, rot);
-        _infoPreviewPending = true;
     }
 
     private void UpdateWave()

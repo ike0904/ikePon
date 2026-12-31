@@ -26,6 +26,7 @@ public partial class SettingsDialog : Window
         InitializeComponent();
         TxtSlideShowSummary.Text = _slideShow.Summary();
         CkPaSeparate.IsChecked = settings.PaSeparateMode;
+        CkHoverPreview.IsChecked = settings.PadHoverPreview;
         TbFadeIn.Text = settings.FadeInDuration.ToString("F1");
         CkStandbyFadeIn.IsChecked = settings.StandbyFadeIn;
         CkStandbyFadeOut.IsChecked = settings.StandbyFadeOut;
@@ -137,6 +138,7 @@ public partial class SettingsDialog : Window
         if (!TryParseInt(TbPreload.Text,   1, 600,  out int preload))           { ShowError(TbPreload,   "1〜600");   return; }
 
         _settings.PaSeparateMode          = CkPaSeparate.IsChecked == true;
+        _settings.PadHoverPreview         = CkHoverPreview.IsChecked == true;
         _settings.FadeInDuration          = fadeIn;
         _settings.StandbyFadeIn           = CkStandbyFadeIn.IsChecked == true;
         _settings.StandbyFadeOut          = CkStandbyFadeOut.IsChecked == true;

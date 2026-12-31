@@ -20,6 +20,8 @@ public class AppSettings
     // 排他モードの駆動方式: true = ドライバの合図（イベント）を待つ、false = 一定間隔で空きを確認（ポーリング）
     public bool AudioEventSync { get; set; } = true;
     public bool PaSeparateMode { get; set; } = false;
+    // MOV・PIC のパッドにマウスを乗せたら中身を小窓で見せる。パッド詳細設定を開いている間も横に出す（v3.2.16〜）
+    public bool PadHoverPreview { get; set; } = true;
     public MovieDisplayMode MovieMode { get; set; } = MovieDisplayMode.Window;
     public int MovieMonitorIndex { get; set; } = 1;
     public bool DisplayOutputActive { get; set; } = false;

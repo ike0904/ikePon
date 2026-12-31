@@ -190,6 +190,27 @@ public partial class PadDetailDialog : Window
 
     private bool IsVideoFileSelected() => PadSettings.IsVideoPath(TbFilePath?.Text.Trim());
 
+    /// <summary>
+    /// 中身の小窓に出すもの（v3.2.16〜。入力中の値）。動画（MOV・PIC）は開始位置のコマ、静止画にした動画は止める位置のコマ、静止画はその画像。
+    /// それ以外（音声・スライドショー・空・ファイルなし）は path = null
+    /// </summary>
+    public (string? path, double sec, int rot, bool isImage, bool isStill) PreviewTarget
+    {
+        get
+        {
+            string path = TbFilePath?.Text.Trim() ?? "";
+            if (path.Length == 0 || PadSettings.IsSlideShowPath(path) || !File.Exists(path)) return (null, 0, 0, false, false);
+            int rot = CbRotation.IsEnabled ? Math.Max(0, CbRotation.SelectedIndex) * 90 : 0;
+            if (PadSettings.IsImagePath(path)) return (path, 0, rot, true, false);
+            var cat = SelectedCategory();
+            if (!PadSettings.IsVideoPath(path) || cat is not (AudioCategory.Movie or AudioCategory.Picture)) return (null, 0, 0, false, false);
+            float sec = 0f;
+            if (!string.IsNullOrWhiteSpace(TbStartPos.Text) && TryParseTimestampLenient(ToHalfWidth(TbStartPos.Text), out float s) && s >= 0f)
+                sec = s;
+            return (path, sec, rot, false, IsStillFrameNow());
+        }
+    }
+
     private bool IsImageFileSelected() => PadSettings.IsImagePath(TbFilePath?.Text.Trim());
 
     private void ApplyImagePadConstraints()

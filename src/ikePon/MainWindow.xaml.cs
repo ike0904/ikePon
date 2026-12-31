@@ -343,6 +343,7 @@ public partial class MainWindow : Window
             pad.HintChanged    += (_, hint) => { padSubHint = hint; ShowPadHint(hint ?? (pad.IsMouseOver ? PadHoverName(captured) : null)); };
             pad.MouseEnter     += (_, _) => ShowPadHint(padSubHint ?? PadHoverName(captured));
             pad.MouseLeave     += (_, _) => ShowPadHint(null);
+            WireHoverPreview(pad, captured); // マウスを乗せたら中身の小窓（v3.2.16〜）
             pad.AfterPlaybackChanged += (_, behavior) =>
             {
                 PushUndo();
@@ -1065,6 +1066,7 @@ public partial class MainWindow : Window
         UpdateConfirmButtons(); // インフォメーションの Y・N（v2.5.6〜）
         UpdateBgLoadText();     // 裏で読み込み中の表示（v3.0.7〜）
         UpdateInfoPreview();    // インフォメーションの欄のプレビュー（v3.2.15〜）
+        UpdatePreviewPopup();   // 中身の小窓（v3.2.16〜）
         if (Environment.TickCount64 - _stillSyncTick >= 1000) { _stillSyncTick = Environment.TickCount64; SyncStillFrames(); }
 
         // 読み込み中アニメーション（ドット数を 1→2→3→1 でサイクル）
@@ -2794,7 +2796,11 @@ public partial class MainWindow : Window
             TriggerPadWithMovie(key, startAt: fromSec);
         };
         dlg.PreviewStopRequested += () => StopPreview(key);
-        bool confirmed = dlg.ShowDialog() == true;
+        _previewDialog = dlg; // 開いている間は中身の小窓をダイアログの横に出したままにする（v3.2.16〜）
+        HidePreviewPopup();
+        bool confirmed;
+        try { confirmed = dlg.ShowDialog() == true; }
+        finally { _previewDialog = null; HidePreviewPopup(); }
         Keyboard.ClearFocus(); // ダイアログを閉じた後にパッドへのフォーカス移動を防ぐ
         if (previewed)
         {

@@ -216,7 +216,7 @@
 
         <Separator Background="#383838" Margin="0,8"/>
 
-        <!-- PAセパレートモード -->
+        <!-- PAセパレートモード・パッドのプレビュー（v3.2.16〜） -->
         <Grid>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
@@ -224,9 +224,12 @@
             </Grid.ColumnDefinitions>
             <Grid.RowDefinitions>
                 <RowDefinition Height="30"/>
+                <RowDefinition Height="30"/>
             </Grid.RowDefinitions>
             <TextBlock Grid.Row="0" Text="{StaticResource Str_Dlg_Settings_PaSeparate}"/>
             <CheckBox x:Name="CkPaSeparate" Grid.Row="0" Grid.Column="1"/>
+            <TextBlock Grid.Row="1" Text="{StaticResource Str_Dlg_Settings_HoverPreview}"/>
+            <CheckBox x:Name="CkHoverPreview" Grid.Row="1" Grid.Column="1"/>
         </Grid>
 
         <Separator Background="#383838" Margin="0,8"/>

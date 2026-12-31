@@ -38,6 +38,9 @@
     <sys:String x:Key="Str_Dlg_Settings_StandbyFadeOut">フェードアウト（STANDBY PIC を OFF にしたとき）</sys:String>
     <sys:String x:Key="Str_Info_StandbyOff">スタンバイ画像消去中</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_PaSeparate">PAセパレートモード</sys:String>
+    <sys:String x:Key="Str_Dlg_Settings_HoverPreview">パッドのプレビュー（MOV・PIC）</sys:String>
+    <sys:String x:Key="Str_Preview_Start">開始 {0}</sys:String>
+    <sys:String x:Key="Str_Preview_Still">止める位置 {0}</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_MidiDevice">MIDI入力デバイス</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_AudioDriver">出力ドライバ</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_AudioDriverWasapi">WASAPI（Windows 標準）</sys:String>
