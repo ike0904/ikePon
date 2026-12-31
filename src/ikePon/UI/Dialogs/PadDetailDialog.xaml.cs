@@ -74,6 +74,8 @@ public partial class PadDetailDialog : Window
     private readonly bool _videoHasAudio;
     // 「動画を静止画にする」で PIC に変える前のカテゴリ（外したらこれに戻す。null = 変えていない）
     private AudioCategory? _catBeforeStill;
+    // 開いたときから静止画だった（外したら、音のある動画は MOV に戻す。v3.2.28〜 自分で PIC にしてからチェックしたものは PIC のまま）
+    private bool _openedAsStill;
 
     public PadDetailDialog(PadSettings padSettings, float fileTotalSec, float fadeInSec, float fadeOutSec, bool videoHasAudio = false)
     {
@@ -90,6 +92,7 @@ public partial class PadDetailDialog : Window
         TbFilePath.TextChanged += (_, _) => UpdateRotationState();
         // 動画を静止画にする（v3.0.11〜）: 開いたときは、静止画にしてある PIC の動画なら ON
         CkStillFrame.IsChecked = SelectedCategory() == AudioCategory.Picture && CanUseStillFrameCheck() && _padSettings.IsStillFrame;
+        _openedAsStill = CkStillFrame.IsChecked == true;
         UpdateStillFrameState();
         TbFilePath.TextChanged += (_, _) => UpdateStillFrameState();
         TbStartPos.TextChanged += (_, _) => MirrorStillFrameEnd();
@@ -475,8 +478,9 @@ public partial class PadDetailDialog : Window
         else if (!on && _valuesLoaded && SelectedCategory() == AudioCategory.Picture)
         {
             // 外したら元のカテゴリへ（v3.2.25〜。それまでは PIC＝音なしのままで、音が出なくなっていた）。
-            // 開いたときから静止画だったものは、音のある動画なら MOV に
-            var back = _catBeforeStill ?? (_videoHasAudio ? AudioCategory.Movie : (AudioCategory?)null);
+            // 開いたときから静止画だったものは、音のある動画なら MOV に。自分で PIC にしてからチェックしたものは PIC のまま（v3.2.28〜）
+            var back = _catBeforeStill ?? (_openedAsStill && _videoHasAudio ? AudioCategory.Movie : (AudioCategory?)null);
+            _openedAsStill = false;
             if (back is { } cat)
                 CbCategory.SelectedIndex = cat switch { AudioCategory.Movie => 0, AudioCategory.BGM => 1, AudioCategory.SE => 2, _ => 3 };
             _catBeforeStill = null;

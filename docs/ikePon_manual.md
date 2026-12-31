@@ -150,7 +150,7 @@
 | パッド背景色 | 8 色から選択（初期値：ダークグレー） |
 | 映像の回転 | 0°（そのまま）, 右に 90°, 180°, 左に 90°。MOV, PIC の動画と静止画で選べます（写真は向きの情報で直した上に回します）。PIC のパッドは、パッドの回転ボタンでも変えられます（4.5 参照） |
 | 音量 | このパッドのみの音量（100% = 標準、0〜500%）。PIC は音が出ないため設定不可 |
-| 動画を静止画にする | チェックすると、再生開始位置のフレームで止めた静止画として表示します（再生終了位置は再生開始位置と同じになり、変更できません）。MOV, PIC の動画で選べ、MOV でチェックすると PIC になります（チェックを外すと元のカテゴリに戻ります。音のある動画は MOV）。「再生終了位置での挙動」は、ただの静止画と同じく「そのまま終了」で変えられません。止める位置は波形の欄でも変えられます（5.5 参照） |
+| 動画を静止画にする | チェックすると、再生開始位置のフレームで止めた静止画として表示します（再生終了位置は再生開始位置と同じになり、変更できません）。MOV, PIC の動画で選べ、MOV でチェックすると PIC になります（チェックを外すと元のカテゴリに戻ります。開いたときから静止画だったものは、音のある動画なら MOV）。「再生終了位置での挙動」は、ただの静止画と同じく「そのまま終了」で変えられません。止める位置は波形の欄でも変えられます（5.5 参照） |
 | 再生開始位置 | 途中から再生する場合の開始タイムスタンプ。通常時は `0:00.00`  |
 | 再生終了位置 | 途中で終了する場合のタイムスタンプ（空欄 = ファイル末尾）。再生開始位置より後にします（動画を静止画にするときは「動画を静止画にする」をチェック）。静止画では表示時間になります（空欄なら出しっぱなし）。スライドショーのパッドでは再生開始位置・再生終了位置は使いません（グレー表示） |
 | ループ再生開始位置 | ループ時の折り返し先（空欄 = 先頭から） |
@@ -1144,7 +1144,7 @@ Open by right-clicking a pad and selecting **Details...**, or point the mouse at
 | Pad Color | Choose from 8 colors (default: dark gray) |
 | Rotation | 0° (none), 90° right, 180°, 90° left. Available for MOV and PIC video and still images (photos are rotated on top of the EXIF orientation correction). For PIC pads, the rotate button on the pad also changes it (see 4.5) |
 | Volume | Per-pad volume (100% = standard, 0–500%). Not available for PIC, which has no sound |
-| Still Frame | When checked, the pad is shown as a still image stopped at the Start Position frame (the End Position becomes the same as the Start Position and cannot be changed). Available for MOV and PIC video; checking it on a MOV pad makes it PIC (unchecking returns it to the original category; video with sound becomes MOV). "At End Position" is fixed to "Stop", as for a still image. The frame position can also be changed in the waveform area (see 5.5) |
+| Still Frame | When checked, the pad is shown as a still image stopped at the Start Position frame (the End Position becomes the same as the Start Position and cannot be changed). Available for MOV and PIC video; checking it on a MOV pad makes it PIC (unchecking returns it to the original category; if it was already a still frame when opened, video with sound becomes MOV). "At End Position" is fixed to "Stop", as for a still image. The frame position can also be changed in the waveform area (see 5.5) |
 | Start Position | Timestamp to start playback mid-file (normally `0:00.00`) |
 | End Position | Timestamp to stop playback (blank = end of file). It must be after the Start Position (to show a video as a still image, check "Still Frame"). For still images, it is the display time (blank = shown until stopped). Slideshow pads do not use the Start and End Positions (shown grayed out) |
 | Loop Start Position | Loop return point (blank = from beginning) |
