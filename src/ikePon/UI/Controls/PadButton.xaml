@@ -61,7 +61,7 @@
                                     Background="#444"
                                     BorderBrush="Transparent" BorderThickness="1"
                                     CornerRadius="2"
-                                    Width="16" Height="16" Padding="0"
+                                    Width="18" Height="18" Padding="0"
                                     Margin="4,0,0,0"
                                     Cursor="Arrow">
                                 <StackPanel x:Name="TapBehaviorMark" Orientation="Horizontal" Height="12"
@@ -102,7 +102,7 @@
                                 Background="#444"
                                 BorderBrush="Transparent" BorderThickness="1"
                                 CornerRadius="2"
-                                Width="16" Height="16" Padding="0"
+                                Width="18" Height="18" Padding="0"
                                 Cursor="Hand"
                                 Visibility="Collapsed"
                                 Panel.ZIndex="2">
@@ -117,14 +117,14 @@
                         </Border>
 
                         <!-- 右グループ（フェードイン＜ + フェードアウト＞ + 再生後アイコン）: どう始まり、どう終わるか -->
-                        <!-- 小さいボタンはどれも 16×16 の正方形（v3.1.5〜。それまでは中身の幅なりで ＜ ＞ は 18×16、再生後・回転は 22×16、‖ は 20×16） -->
+                        <!-- 小さいボタンはどれも 18×18 の正方形（v3.1.6〜。v3.1.5 は 16×16。それまでは中身の幅なりで ＜ ＞ は 18×16、再生後・回転は 22×16、‖ は 20×16） -->
                         <StackPanel Grid.Column="2" Orientation="Horizontal">
                         <!-- フェードインバッジ（＜ クレッシェンド。タップで ON/OFF。OFF は薄く表示） -->
                         <Border x:Name="FadeInBadge"
                                 Background="#444"
                                 BorderBrush="Transparent" BorderThickness="1"
                                 CornerRadius="2"
-                                Width="16" Height="16" Padding="0"
+                                Width="18" Height="18" Padding="0"
                                 Margin="0,0,4,0"
                                 Cursor="Arrow">
                             <Grid Width="10" Height="14">
@@ -140,7 +140,7 @@
                                 Background="#444"
                                 BorderBrush="Transparent" BorderThickness="1"
                                 CornerRadius="2"
-                                Width="16" Height="16" Padding="0"
+                                Width="18" Height="18" Padding="0"
                                 Margin="0,0,4,0"
                                 Cursor="Arrow">
                             <Grid Width="10" Height="14">
@@ -156,7 +156,7 @@
                                 Background="#444"
                                 BorderBrush="Transparent" BorderThickness="1"
                                 CornerRadius="2"
-                                Width="16" Height="16" Padding="0"
+                                Width="18" Height="18" Padding="0"
                                 Cursor="Arrow">
                             <Grid Width="14" Height="14">
                                 <!-- 停止アイコン（■） -->

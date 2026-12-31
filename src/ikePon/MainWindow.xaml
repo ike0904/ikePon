@@ -55,10 +55,10 @@
             </Setter>
         </Style>
         <!-- 波形の ◀ ▶ − ＋（v2.6.3〜。パッド上部のバッジと同じ大きさにして WAVE の見出しの右端へ） -->
-        <!-- 16×16 の正方形（v3.1.5〜。それまでは 18×16） -->
+        <!-- 18×18 の正方形（v3.1.6〜。v3.1.5 は 16×16、それまでは 18×16） -->
         <Style x:Key="WaveMiniButton" TargetType="Button">
-            <Setter Property="Width" Value="16"/>
-            <Setter Property="Height" Value="16"/>
+            <Setter Property="Width" Value="18"/>
+            <Setter Property="Height" Value="18"/>
             <Setter Property="Margin" Value="4,0,0,0"/>
             <Setter Property="FontSize" Value="8"/>
             <Setter Property="Foreground" Value="#DDDDDD"/>
