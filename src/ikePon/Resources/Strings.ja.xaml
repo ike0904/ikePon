@@ -166,11 +166,11 @@
     <sys:String x:Key="Str_Hint_Seek">再生位置（クリック・ドラッグで移動）</sys:String>
     <sys:String x:Key="Str_Hint_NoUse_Lock">（LOCK 中は押せません）</sys:String>
     <sys:String x:Key="Str_Hint_NoUse_Playing">（再生中は押せません。止めてから）</sys:String>
-    <sys:String x:Key="Str_Hint_NoUse_SePause">（SE は一時停止がないので押せません）</sys:String>
-    <sys:String x:Key="Str_Hint_NoUse_ImagePause">（静止画は一時停止がないので押せません）</sys:String>
-    <sys:String x:Key="Str_Hint_NoUse_SeAfter">（SE は「そのまま終了」だけなので押せません）</sys:String>
-    <sys:String x:Key="Str_Hint_NoUse_ImageAfter">（表示時間（終了位置）がない静止画は「そのまま終了」だけなので押せません）</sys:String>
-    <sys:String x:Key="Str_Hint_NoUse_StillFrame">（開始位置＝終了位置の動画は「最終フレームで止める」だけなので押せません）</sys:String>
+    <sys:String x:Key="Str_Hint_NoUse_SePause">（SE は非対応）</sys:String>
+    <sys:String x:Key="Str_Hint_NoUse_ImagePause">（静止画は非対応）</sys:String>
+    <sys:String x:Key="Str_Hint_NoUse_SeAfter">（SE は非対応）</sys:String>
+    <sys:String x:Key="Str_Hint_NoUse_ImageAfter">（表示時間のない静止画は非対応）</sys:String>
+    <sys:String x:Key="Str_Hint_NoUse_StillFrame">（静止画にした動画は非対応）</sys:String>
     <sys:String x:Key="Str_Wave_Loading">読み込み中…</sys:String>
     <sys:String x:Key="Str_Keypad_BgLoad">読み込み中 {0} / {1} 件</sys:String> <!-- v3.0.7〜 KEYPAD の見出しの右 -->
     <sys:String x:Key="Str_Wave_NoAudio">音声なし</sys:String>

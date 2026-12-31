@@ -21,6 +21,14 @@ public class PadSettings
     /// <summary>終わり方が「そのまま終了」と同じか（そのまま終了・次の同じカテゴリを再生）。終了位置のフェードアウトもこのとき効く。</summary>
     public bool StopsAtEnd => AfterPlayback is AfterPlaybackBehavior.Stop or AfterPlaybackBehavior.PlayNext;
 
+    /// <summary>v3.2.12 までの「MOV で開始位置＝終了位置」の静止画は、PIC の「動画を静止画にする」に変換する（v3.2.13〜 静止画は PIC だけ）</summary>
+    public void MigrateMovieStillFrame()
+    {
+        if (Category == AudioCategory.Movie && !IsImagePath(FilePath) && !string.IsNullOrEmpty(FilePath)
+            && IsStillFramePos(StartPositionSec, EndPositionSec))
+            Category = AudioCategory.Picture;
+    }
+
     /// <summary>v2.1.1 以前の形式（終了時の挙動 = フェードアウト、再生中タップ = カットアウト）を現行形式に変換する。</summary>
     public void MigrateLegacyFade()
     {
@@ -68,10 +76,10 @@ public class PadSettings
     public bool IsVideo =>
         !IsImagePath(FilePath) && (Category == AudioCategory.Movie || Category == AudioCategory.Picture);
 
-    /// <summary>開始位置と終了位置が同じ動画（MOV / PIC 動画）＝そのフレームで止めて静止画のように見せる。
-    /// 「最後まで再生した後」は最終フレームで止める固定。先頭（0:00.00）で止めるときは、終了位置を StillFrameAtZeroEndSec で持つ
-    /// （終了位置 0 は「終了位置なし」と同じ扱いのため、v3.0.9〜）。</summary>
-    public bool IsStillFrame => IsStillFramePos(StartPositionSec, EndPositionSec) && IsVideo;
+    /// <summary>「動画を静止画にする」の PIC の動画＝開始位置のフレームで止めて静止画のように見せる。
+    /// 中では終了位置を開始位置と同じにして持つ（先頭（0:00.00）で止めるときは StillFrameAtZeroEndSec。終了位置 0 は「終了位置なし」のため、v3.0.9〜）。
+    /// 「最後まで再生した後」は最終フレームで止める固定。v3.2.13〜 作れるのはチェックボックスだけ（開始位置と終了位置を手で同じにしても静止画にはしない）・PIC だけ</summary>
+    public bool IsStillFrame => IsStillFramePos(StartPositionSec, EndPositionSec) && IsVideo && Category == AudioCategory.Picture;
 
     /// <summary>先頭（0:00.00）で止める静止画の終了位置（v3.0.9〜）。表示は 0:00.00</summary>
     public const float StillFrameAtZeroEndSec = 0.001f;
@@ -132,8 +140,8 @@ public class PadSettings
     public void FixForCategory()
     {
         bool isVideo = IsVideo;
-        // 開始位置＝終了位置は動画のみ。動画以外になったら終了位置を外す。動画なら最終フレームで止める固定
-        if (!isVideo && EndPositionSec > 0f && EndPositionSec <= StartPositionSec + 0.005f)
+        // 開始位置＝終了位置（動画を静止画にする）は PIC の動画のみ。それ以外になったら終了位置を外す（v3.2.13〜 MOV も）。静止画なら最終フレームで止める固定
+        if ((!isVideo || Category != AudioCategory.Picture) && EndPositionSec > 0f && EndPositionSec <= StartPositionSec + 0.005f)
             EndPositionSec = -1f;
         if (IsStillFrame)
             AfterPlayback = AfterPlaybackBehavior.FreezeLastFrame;

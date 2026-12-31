@@ -118,6 +118,7 @@ public class ProjectData
                         pad.FilePath = Path.GetFullPath(Path.Combine(dir, pad.FilePath));
                     pad.NormalizeCategory(); // 旧版で MOV として保存された静止画パッドを PIC へ
                     pad.MigrateLegacyFade(); // v2.1.1 以前のフェードアウト・カットアウト設定を変換
+                    pad.MigrateMovieStillFrame(); // v3.2.12 までの MOV の静止画を PIC に
                     if (string.IsNullOrEmpty(pad.FilePath)) pad.FadeOut = true; // 空きパッドは初期値の ON に（v3.2.8〜）
                 }
             return data;

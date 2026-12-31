@@ -152,7 +152,7 @@
 | 音量 | このパッドのみの音量（100% = 標準、0〜500%）。PIC は音が出ないため設定不可 |
 | 動画を静止画にする | チェックすると、再生開始位置のフレームで止めた静止画として表示します（再生終了位置は再生開始位置と同じになり、変更できません）。MOV, PIC の動画で選べ、MOV でチェックすると PIC になります。止める位置は波形の欄でも変えられます（5.5 参照） |
 | 再生開始位置 | 途中から再生する場合の開始タイムスタンプ。通常時は `0:00.00`  |
-| 再生終了位置 | 途中で終了する場合のタイムスタンプ（空欄 = ファイル末尾）。MOV, PIC の動画は再生開始位置と同じ値にもでき、そのフレームで止めた静止画として表示します（4.3 参照。先頭のフレームなら両方 `0:00.00`。空欄とは別の扱いです）。静止画では表示時間になります（空欄なら出しっぱなし）。スライドショーのパッドでは再生開始位置・再生終了位置は使いません（グレー表示） |
+| 再生終了位置 | 途中で終了する場合のタイムスタンプ（空欄 = ファイル末尾）。再生開始位置より後にします（動画を静止画にするときは「動画を静止画にする」をチェック）。静止画では表示時間になります（空欄なら出しっぱなし）。スライドショーのパッドでは再生開始位置・再生終了位置は使いません（グレー表示） |
 | ループ再生開始位置 | ループ時の折り返し先（空欄 = 先頭から） |
 | フェードイン | チェックすると、再生開始時に映像・音声をフェードインします。時間は全体設定の「フェードイン時間」で一括指定 |
 | フェードアウト | チェックすると、終わるとき（再生終了位置で終わるとき、タップで止めるとき）にフェードアウトします。時間は全体設定の「フェードアウト時間」で一括指定（4.3 参照） |
@@ -183,9 +183,8 @@
 「そのまま終了」「次のPICを再生」なら、1 周したら（最後の 1 枚の表示秒数が終わったら）消えます（フェードアウト ON ならフェードアウト）。
 「次のPICを再生」は、消えたあと次の PIC のパッドへ進みます。
 
-MOV, PIC の動画で再生開始位置と再生終了位置を同じにすると、そのフレームで止めた静止画として表示できます。
-この場合「再生終了位置での挙動」は「最終フレームで停止」に固定されます。
-0:00.00 は指定できないため、先頭のフレームは 0:00.01 などを指定してください。
+動画を静止画として出すときは、パッド詳細設定の「動画を静止画にする」をチェックします（再生開始位置のフレームで止めます。先頭のフレームなら `0:00.00`）。
+この場合カテゴリは PIC になり、「再生終了位置での挙動」は「最終フレームで停止」に固定されます。
 
 ### 4.4 パッドの並べ替え・カット・コピー・ペースト
 
@@ -1138,7 +1137,7 @@ Open by right-clicking a pad and selecting **Details...**, or point the mouse at
 | Volume | Per-pad volume (100% = standard, 0–500%). Not available for PIC, which has no sound |
 | Still Frame | When checked, the pad is shown as a still image stopped at the Start Position frame (the End Position becomes the same as the Start Position and cannot be changed). Available for MOV and PIC video; checking it on a MOV pad makes it PIC. The frame position can also be changed in the waveform area (see 5.5) |
 | Start Position | Timestamp to start playback mid-file (normally `0:00.00`) |
-| End Position | Timestamp to stop playback (blank = end of file). For MOV and PIC video, it can be the same as the Start Position to show that frame as a still image (see 4.3; for the first frame, set both to `0:00.00`, which is different from blank). For still images, it is the display time (blank = shown until stopped). Slideshow pads do not use the Start and End Positions (shown grayed out) |
+| End Position | Timestamp to stop playback (blank = end of file). It must be after the Start Position (to show a video as a still image, check "Still Frame"). For still images, it is the display time (blank = shown until stopped). Slideshow pads do not use the Start and End Positions (shown grayed out) |
 | Loop Start Position | Loop return point (blank = from beginning) |
 | Fade In | When checked, fades in the picture and sound when playback starts. The duration is set by "Fade In Duration" in Settings |
 | Fade Out | When checked, fades out when the pad ends (at the End Position, or when stopped by a tap). The duration is set by "Fade Out Duration" in Settings (see 4.3) |
@@ -1169,9 +1168,8 @@ If blank, the image stays until you stop it.
 With "Stop" or "Play Next PIC", it disappears after one pass (when the display time of the last item ends; fades out with Fade Out ON).
 "Play Next PIC" then moves on to the next PIC pad.
 
-For MOV and PIC video, setting the Start Position and End Position to the same value shows that frame as a still image.
-In this case, "At End Position" is fixed to "Freeze Last Frame".
-0:00.00 cannot be used, so specify 0:00.01 or similar for the first frame.
+To show a video as a still image, check "Still Frame" in the pad details (it stops at the Start Position frame; `0:00.00` for the first frame).
+In this case the category becomes PIC, and "At End Position" is fixed to "Freeze Last Frame".
 
 ### 4.4 Rearranging Pads, Cut, Copy and Paste
 

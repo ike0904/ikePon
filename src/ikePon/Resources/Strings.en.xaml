@@ -166,11 +166,11 @@
     <sys:String x:Key="Str_Hint_Seek">Position (click or drag to seek)</sys:String>
     <sys:String x:Key="Str_Hint_NoUse_Lock"> (cannot be pressed while LOCK is on)</sys:String>
     <sys:String x:Key="Str_Hint_NoUse_Playing"> (cannot be pressed while playing; stop it first)</sys:String>
-    <sys:String x:Key="Str_Hint_NoUse_SePause"> (SE has no pause, so this cannot be pressed)</sys:String>
-    <sys:String x:Key="Str_Hint_NoUse_ImagePause"> (still images have no pause, so this cannot be pressed)</sys:String>
-    <sys:String x:Key="Str_Hint_NoUse_SeAfter"> (SE only has Stop, so this cannot be pressed)</sys:String>
-    <sys:String x:Key="Str_Hint_NoUse_ImageAfter"> (a still image without a display time (end position) only has Stop, so this cannot be pressed)</sys:String>
-    <sys:String x:Key="Str_Hint_NoUse_StillFrame"> (a video with start = end only has Freeze Last Frame, so this cannot be pressed)</sys:String>
+    <sys:String x:Key="Str_Hint_NoUse_SePause"> (not for SE)</sys:String>
+    <sys:String x:Key="Str_Hint_NoUse_ImagePause"> (not for still images)</sys:String>
+    <sys:String x:Key="Str_Hint_NoUse_SeAfter"> (not for SE)</sys:String>
+    <sys:String x:Key="Str_Hint_NoUse_ImageAfter"> (not for still images without a display time)</sys:String>
+    <sys:String x:Key="Str_Hint_NoUse_StillFrame"> (not for videos made still)</sys:String>
     <sys:String x:Key="Str_Wave_Loading">Loading…</sys:String>
     <sys:String x:Key="Str_Keypad_BgLoad">Loading {0} / {1} files</sys:String> <!-- v3.0.7〜 KEYPAD の見出しの右 -->
     <sys:String x:Key="Str_Wave_NoAudio">No audio</sys:String>

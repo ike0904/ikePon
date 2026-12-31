@@ -82,8 +82,8 @@ public partial class PadDetailDialog : Window
         CbRotation.SelectedIndex = PadSettings.NormalizeRotation(_padSettings.RotationDeg) / 90;
         UpdateRotationState();
         TbFilePath.TextChanged += (_, _) => UpdateRotationState();
-        // 動画を静止画にする（v3.0.11〜）: 開いたときは、PIC の動画で開始位置＝終了位置なら ON
-        CkStillFrame.IsChecked = SelectedCategory() == AudioCategory.Picture && CanUseStillFrameCheck() && IsStillFrameNow(); // MOV はそのまま（押したら PIC になる）
+        // 動画を静止画にする（v3.0.11〜）: 開いたときは、静止画にしてある PIC の動画なら ON
+        CkStillFrame.IsChecked = SelectedCategory() == AudioCategory.Picture && CanUseStillFrameCheck() && _padSettings.IsStillFrame;
         UpdateStillFrameState();
         TbFilePath.TextChanged += (_, _) => UpdateStillFrameState();
         TbStartPos.TextChanged += (_, _) => MirrorStillFrameEnd();
@@ -298,12 +298,16 @@ public partial class PadDetailDialog : Window
             if (!string.IsNullOrWhiteSpace(TbEndPos.Text) && TryParseTimestampLenient(TbEndPos.Text, out float imgEnd) && imgEnd > 0f)
                 endSec = imgEnd;
         }
+        else if (IsStillFrameNow())
+        {
+            // 動画を静止画にする: 終了位置は開始位置と同じ（先頭なら StillFrameAtZeroEndSec）
+            endSec = startSec < 0.005f ? PadSettings.StillFrameAtZeroEndSec : startSec;
+        }
         else if (!string.IsNullOrWhiteSpace(TbEndPos.Text))
         {
+            // v3.2.13〜 開始位置と同じ値は不可（静止画はチェックボックスだけで作る）
             bool parsed = TryParseTimestampLenient(TbEndPos.Text, out endSec);
-            if (parsed) endSec = StillEndAtZero(startSec, endSec);
-            if (!parsed
-                || (endSec <= startSec && !(CanUseStillFrame() && PadSettings.IsStillFramePos(startSec, endSec))))
+            if (!parsed || endSec <= startSec)
             { ShowError(TbEndPos, L.S("Str_Dlg_Pad_PosError")); return false; }
         }
 
@@ -410,8 +414,8 @@ public partial class PadDetailDialog : Window
 
     // ------------------------------------------------------------------
     // 動画を静止画にする（v3.0.11〜）。MOV・PIC の動画で選べ、ON にすると PIC にする（v3.0.14〜。v3.0.11〜v3.0.13 は PIC だけ）。
-    // ON のあいだは終了位置を開始位置と同じにして入力できなくする
-    // （開始位置＝終了位置の動画は、開始位置のフレームで止める静止画。MOV は今までどおり開始位置と終了位置を同じにすれば静止画になる）
+    // ON のあいだは終了位置を開始位置と同じにして入力できなくする（中ではこれで静止画を表す）。
+    // v3.2.13〜 静止画を作れるのはこのチェックボックスだけ（開始位置と終了位置を手で同じにすることはできない）
     // ------------------------------------------------------------------
     private bool CanUseStillFrameCheck() =>
         SelectedCategory() is AudioCategory.Picture or AudioCategory.Movie && IsVideoFileSelected();
@@ -652,7 +656,7 @@ public partial class PadDetailDialog : Window
         {
             if (!StillFrameChecked && !string.IsNullOrWhiteSpace(TbEndPos.Text) &&
                 TryParseTimestampLenient(ToHalfWidth(TbEndPos.Text), out float endSec) &&
-                secs >= endSec && !(CanUseStillFrame() && PadSettings.IsStillFramePos(secs, StillEndAtZero(secs, endSec))))
+                secs >= endSec)
             {
                 tb.Text = _savedTexts.TryGetValue(tb, out var saved) ? saved : "";
                 return;
@@ -662,7 +666,7 @@ public partial class PadDetailDialog : Window
         {
             if (!string.IsNullOrWhiteSpace(TbStartPos.Text) &&
                 TryParseTimestampLenient(ToHalfWidth(TbStartPos.Text), out float startSec) &&
-                secs <= startSec && !(CanUseStillFrame() && PadSettings.IsStillFramePos(startSec, StillEndAtZero(startSec, secs))))
+                secs <= startSec)
             {
                 tb.Text = _savedTexts.TryGetValue(tb, out var saved) ? saved : "";
                 return;
@@ -692,7 +696,7 @@ public partial class PadDetailDialog : Window
         if (tb == TbStartPos || tb == TbEndPos) UpdateAfterPlaybackItemStates();
     }
 
-    /// <summary>開始位置＝終了位置（静止画として表示）を使えるのは MOV / PIC の動画だけ。</summary>
+    /// <summary>動画を静止画にするを使えるのは MOV / PIC の動画だけ（MOV で ON にすると PIC になる）。</summary>
     private bool CanUseStillFrame()
     {
         var cat = SelectedCategory();
@@ -704,22 +708,8 @@ public partial class PadDetailDialog : Window
         !string.IsNullOrWhiteSpace(TbEndPos.Text)
         && TryParseTimestampLenient(ToHalfWidth(TbEndPos.Text), out float sec) && sec > 0f;
 
-    /// <summary>入力中の開始位置＝終了位置か（動画のみ有効）。</summary>
-    private bool IsStillFrameNow()
-    {
-        if (!CanUseStillFrame()) return false;
-        if (string.IsNullOrWhiteSpace(TbEndPos.Text) || !TryParseTimestampLenient(ToHalfWidth(TbEndPos.Text), out float endSec))
-            return false;
-        float startSec = 0f;
-        if (!string.IsNullOrWhiteSpace(TbStartPos.Text) && TryParseTimestampLenient(ToHalfWidth(TbStartPos.Text), out float s))
-            startSec = s;
-        return PadSettings.IsStillFramePos(startSec, StillEndAtZero(startSec, endSec));
-    }
-
-    /// <summary>動画で開始位置・終了位置がどちらも 0:00.00 なら、先頭で止める静止画の終了位置にする（v3.0.9〜。
-    /// 終了位置の空欄は「終了位置なし」、0:00.00 は先頭で止める静止画）</summary>
-    private float StillEndAtZero(float startSec, float endSec) =>
-        CanUseStillFrame() && startSec < 0.005f && endSec >= 0f && endSec < 0.005f ? PadSettings.StillFrameAtZeroEndSec : endSec;
+    /// <summary>「動画を静止画にする」が ON か（v3.2.13〜 チェックボックスだけで決まる）。</summary>
+    private bool IsStillFrameNow() => StillFrameChecked && CanUseStillFrame();
 
     internal static string ToHalfWidth(string s)
     {
