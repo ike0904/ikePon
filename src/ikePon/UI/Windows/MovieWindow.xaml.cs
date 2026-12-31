@@ -42,6 +42,9 @@ public partial class MovieWindow : Window
     // （start-time と stop-time が同じだと VLC がフレームを出さずに即終了し、黒画面になるため）
     private bool   _stillFrame;
     private double _stillFrameSec;
+    // 静止画を、裏で撮っておいた画像（StillFrameCache）で出している（VLC は使っていない、v3.2.14〜）
+    private bool   _stillSnapshot;
+    private int    _stillRotation;
 
     // 最後まで再生した後「フェードアウト」: 終了位置（未指定なら末尾）から逆算した位置で映像フェードアウトを開始済みか
     private volatile bool _endFadeStarted;
@@ -540,6 +543,7 @@ public partial class MovieWindow : Window
         _loopEndHandled      = false;
         _endFadeStarted      = false;
         _stillFrame          = false;
+        _stillSnapshot       = false;
         StopContentFadeIn();
         _lastPosition        = 0f;
         _videoEndSec         = -1;
@@ -580,6 +584,13 @@ public partial class MovieWindow : Window
     /// </summary>
     public void SetVideoRotation(string path, int rotationDeg)
     {
+        // 撮っておいた画像で出している静止画: 新しい回転で出し直す（撮ってあればその画像、なければ VLC）
+        if (_stillSnapshot && _currentFilePath != null && string.Equals(_currentFilePath, path, StringComparison.OrdinalIgnoreCase))
+        {
+            Logger.Log($"[MW] SetVideoRotation (snapshot): {rotationDeg}");
+            PlayVideo(_currentFilePath, _stillFrameSec, _videoEndSec, AfterPlaybackBehavior.FreezeLastFrame, 0, rotationDeg);
+            return;
+        }
         // 今出している動画のパッドのときだけ（どのパッドかはファイルで見る）
         if (!_videoVisible || _imageShown || _currentFilePath == null
             || !string.Equals(_currentFilePath, path, StringComparison.OrdinalIgnoreCase))
@@ -653,6 +664,13 @@ public partial class MovieWindow : Window
 
         // パッドの映像の回転（v3.0.2〜）。回転に合った VLC の再生役で出す（動画のデータも同じ VLC で作る）
         int rot = PadSettings.NormalizeRotation(rotationDeg);
+
+        // 動画を静止画にしたパッドは、裏で撮っておいた画像があればそれを出す（VLC で開くより速い、v3.2.14〜）
+        if (_stillFrame && StillFrameCache.TryGet(filePath, startSec, rot) is { } snap)
+        {
+            ShowStillSnapshot(snap, rot, fadeInSec, startSec);
+            return;
+        }
         UsePlayerForRotation(rot);
         if (rot != 0) Logger.Log($"[MW]   VLC rotation={rot}");
         using var media = new Media(_libVLCFor(rot), new Uri(filePath));
@@ -743,6 +761,7 @@ public partial class MovieWindow : Window
         _videoVisible = false;
         _imageShown   = false;
         _fadingImage  = false;
+        _stillSnapshot = false;
 
         // スタンバイ画像をセット（_fgStandbyLayer は黒で不透明。画像はフェードイン ON なら黒からフェードイン）
         LoadStandbyImage(_settings.MovieStandbyImagePath);
@@ -883,6 +902,7 @@ public partial class MovieWindow : Window
         _playSession++;
         _videoVisible = false;
         _imageShown   = false;
+        _stillSnapshot = false;
         // VideoView は常に Visible（スワップチェーン維持）
         var mpStop = _mediaPlayer;
         Task.Run(() => { try { mpStop.Stop(); } catch { } });
@@ -898,6 +918,30 @@ public partial class MovieWindow : Window
             SetStandbyImageOpacity(0.0); // 画像は 0 からフェードイン（レイヤーは不透明で白地防止）
             StartStandbyFadeIn();
         }
+    }
+
+    /// <summary>動画を静止画にしたパッドを、撮っておいた画像で出す（静止画パッドと同じく _fgStandbyImage に載せる、v3.2.14〜）</summary>
+    private void ShowStillSnapshot(BitmapSource snap, int rot, double fadeInSec, double startSec)
+    {
+        // 前に出していた動画は止める（黒いレイヤーの下で回り続けないように）
+        var mpStop = _mediaPlayer;
+        Task.Run(() => { try { mpStop.Stop(); } catch { } });
+        StandbyImage.Source = snap;
+        if (_fgStandbyImage != null) _fgStandbyImage.Source = snap;
+        ShowFgStandby(1.0);
+        _stillSnapshot   = true;
+        _stillRotation   = rot;
+        _videoVisible    = true;
+        _imageShown      = true; // フェードアウトは静止画と同じく画像を消す
+        _pendingFadeInSec = 0;
+        IsBuffering      = false;
+        if (fadeInSec > 0.01) StartContentFadeIn(fadeInSec, isImage: true);
+        else SetStandbyImageOpacity(1.0);
+        Logger.Log($"[MW] Still frame from snapshot: {System.IO.Path.GetFileName(_currentFilePath)} at {startSec:F2}s rot={rot}");
+        // 映像が出たことを知らせる（MainWindow が保留している音声＝PIC は無音、を始める。VLC のときと同じ）
+        long ms = (long)(startSec * 1000);
+        int session = _playSession;
+        Dispatcher.BeginInvoke(() => { if (session == _playSession && _stillSnapshot) VideoShown?.Invoke(ms); });
     }
 
     public void PauseVideo()
@@ -920,6 +964,21 @@ public partial class MovieWindow : Window
     {
         if (!_stillFrame) return;
         _stillFrameSec = sec;
+        if (_stillSnapshot && _currentFilePath != null)
+        {
+            // 撮っておいた画像で出している: その位置の画像があれば差し替え、なければ VLC で出し直す
+            if (StillFrameCache.TryGet(_currentFilePath, sec, _stillRotation) is { } snap)
+            {
+                StandbyImage.Source = snap;
+                if (_fgStandbyImage != null) _fgStandbyImage.Source = snap;
+            }
+            else
+            {
+                PlayVideo(_currentFilePath, sec, sec < 0.005 ? PadSettings.StillFrameAtZeroEndSec : sec,
+                          AfterPlaybackBehavior.FreezeLastFrame, 0, _stillRotation);
+            }
+            return;
+        }
         _mediaPlayer.Time = (long)(sec * 1000);
     }
 

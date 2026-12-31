@@ -1041,12 +1041,30 @@ public partial class MainWindow : Window
         if (BgLoadText.Visibility != Visibility.Visible) BgLoadText.Visibility = Visibility.Visible;
     }
 
+    private long _stillSyncTick;
+
+    /// <summary>
+    /// 動画を静止画にしたパッドの止める位置のコマを、裏で画像にしておく（v3.2.14〜）。いらなくなったものは消す。
+    /// 1 秒ごとに全バンクを見る（位置・回転・ファイルの変更、パッドの削除、プロジェクトの切り替えをまとめて拾う）
+    /// </summary>
+    private void SyncStillFrames()
+    {
+        var list = new List<(string, double, int)>();
+        if (_project != null)
+            foreach (var bank in _project.Banks)
+                foreach (var pad in bank.Pads)
+                    if (pad.IsStillFrame && System.IO.File.Exists(pad.FilePath))
+                        list.Add((pad.FilePath!, pad.StartPositionSec, PadSettings.NormalizeRotation(pad.RotationDeg)));
+        ikePon.UI.Windows.StillFrameCache.Sync(list);
+    }
+
     private void UiTimer_Tick(object? sender, EventArgs e)
     {
         UpdateWave();   // 波形の再生位置・残り時間（v2.5.3〜）
         UpdateMeters(); // 出力メーター（v2.5.5〜）
         UpdateConfirmButtons(); // インフォメーションの Y・N（v2.5.6〜）
         UpdateBgLoadText();     // 裏で読み込み中の表示（v3.0.7〜）
+        if (Environment.TickCount64 - _stillSyncTick >= 1000) { _stillSyncTick = Environment.TickCount64; SyncStillFrames(); }
 
         // 読み込み中アニメーション（ドット数を 1→2→3→1 でサイクル）
         string loadingPrefix = L.S("Str_Info_Loading");
