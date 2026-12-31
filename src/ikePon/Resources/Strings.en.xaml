@@ -39,9 +39,11 @@
     <sys:String x:Key="Str_Info_StandbyOff">Standby image OFF</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_PaSeparate">PA Separate Mode</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_MidiDevice">MIDI Input Device</sys:String>
+    <sys:String x:Key="Str_Dlg_Settings_AudioDriver">Output Driver</sys:String>
+    <sys:String x:Key="Str_Dlg_Settings_AudioDriverWasapi">WASAPI (Windows standard)</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_RapidFire">Interlock (Rapid Fire Prevention)</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_Preload">Preload Limit</sys:String>
-    <sys:String x:Key="Str_Dlg_Settings_PreloadNote">* Preload Limit changes take effect after app restart.</sys:String>
+    <sys:String x:Key="Str_Dlg_Settings_PreloadNote">* Output Driver and Preload Limit changes take effect after app restart.</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_MidiNone">None (disabled)</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_MidiMode">MIDI Input Mode</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_MidiModePad">Pad</sys:String>
@@ -108,6 +110,7 @@
 
     <!-- Info messages -->
     <sys:String x:Key="Str_Info_Ready">Ready</sys:String>
+    <sys:String x:Key="Str_Info_AsioFailed">Could not open ASIO driver "{0}". Using WASAPI instead.</sys:String>
     <sys:String x:Key="Str_Info_Loading">Loading</sys:String>
     <sys:String x:Key="Str_Info_BlackScreen">Display window is black (toggle DISP OFF→ON to fix)</sys:String>
     <sys:String x:Key="Str_Info_Buffering">Buffering...</sys:String>

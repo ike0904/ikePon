@@ -254,7 +254,8 @@
 
         <Separator Background="#383838" Margin="0,8"/>
 
-        <!-- インターロック・プリロード上限（v3.2.7〜 見出しをやめて 1 行ずつに。プリロードは動画パッドの音声も対象） -->
+        <!-- 出力ドライバ・インターロック・プリロード上限（v3.2.7〜 見出しをやめて 1 行ずつに。プリロードは動画パッドの音声も対象。
+             出力ドライバは v3.2.9〜） -->
         <Grid>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
@@ -263,17 +264,20 @@
             <Grid.RowDefinitions>
                 <RowDefinition Height="30"/>
                 <RowDefinition Height="30"/>
+                <RowDefinition Height="30"/>
             </Grid.RowDefinitions>
-            <TextBlock Grid.Row="0" Text="{StaticResource Str_Dlg_Settings_RapidFire}"/>
-            <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+            <TextBlock Grid.Row="0" Text="{StaticResource Str_Dlg_Settings_AudioDriver}"/>
+            <ComboBox x:Name="CbAudioDriver" Grid.Row="0" Grid.Column="1"/>
+            <TextBlock Grid.Row="1" Text="{StaticResource Str_Dlg_Settings_RapidFire}"/>
+            <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                 <TextBox InputMethod.IsInputMethodEnabled="False" x:Name="TbInterlock"
                          KeyDown="NumericBox_KeyDown" LostFocus="NumericBox_LostFocus"
                          PreviewMouseDown="NumericBox_MouseDown" PreviewMouseMove="NumericBox_MouseMove"
                          PreviewMouseUp="NumericBox_MouseUp" MouseWheel="NumericBox_MouseWheel"/>
                 <Label Content="ms" Margin="4,0,0,0"/>
             </StackPanel>
-            <TextBlock Grid.Row="1" Text="{StaticResource Str_Dlg_Settings_Preload}"/>
-            <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+            <TextBlock Grid.Row="2" Text="{StaticResource Str_Dlg_Settings_Preload}"/>
+            <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                 <TextBox InputMethod.IsInputMethodEnabled="False" x:Name="TbPreload"
                          KeyDown="NumericBox_KeyDown" LostFocus="NumericBox_LostFocus"
                          PreviewMouseDown="NumericBox_MouseDown" PreviewMouseMove="NumericBox_MouseMove"

@@ -12,6 +12,8 @@ public class AppSettings
     public float LongFadeDuration { get; set; } = 2.0f;
     public int PreloadThresholdSeconds { get; set; } = 10;
     // 音声出力: true = WASAPI 排他モード、false = 共有モード（Windows のミキサー経由）
+    // 音声出力ドライバ: 空 = WASAPI、それ以外 = その名前の ASIO ドライバ（v3.2.9〜）
+    public string AudioOutputDriver { get; set; } = "";
     public bool AudioOutputExclusive { get; set; } = true;
     // 音声出力のバッファ長（ms）。短いほど反応が速いが、USB DAC などでは音が途切れやすい
     public int AudioBufferMs { get; set; } = 30;

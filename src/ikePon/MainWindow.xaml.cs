@@ -226,7 +226,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         _settings = AppSettings.Load();
-        _engine = new AudioEngine()
+        _engine = new AudioEngine(_settings.AudioOutputDriver)
         {
             ExclusiveMode = _settings.AudioOutputExclusive,
             BufferMs      = _settings.AudioBufferMs,
@@ -310,6 +310,9 @@ public partial class MainWindow : Window
         UpdateTitle();
         UpdateLockButton();
         SetInfo2(L.S("Str_Info_Ready"));
+        // ASIO を開けず WASAPI で出力しているときは警告で知らせる（v3.2.9〜）
+        if (_engine.AsioFailedMessage != null)
+            SetInfo2Warning(L.F("Str_Info_AsioFailed", _settings.AudioOutputDriver));
         Loaded += async (_, _) =>
         {
             // テンプレートパーツはLoaded後に確実に取得できる
@@ -1186,7 +1189,8 @@ public partial class MainWindow : Window
         {
             _gapLogModeLogged = true;
             StartWatchdog();
-            Logger.Log($"[Audio] output={_engine.OutputModeDescription} engineRate={_engine.WaveFormat.SampleRate}");
+            Logger.Log($"[Audio] output={_engine.OutputModeDescription} engineRate={_engine.WaveFormat.SampleRate}" +
+                       (_engine.AsioFailedMessage != null ? $" asioFailed={_engine.AsioFailedMessage}" : ""));
         }
         var (maxGapMs, gapCount, maxReadMs, lastGapAt, samplesPerCall) = _engine.TakeCallbackGapStats();
         int gc0 = GC.CollectionCount(0), gc1 = GC.CollectionCount(1), gc2 = GC.CollectionCount(2);
@@ -4791,6 +4795,7 @@ public partial class MainWindow : Window
     private void Menu_Settings(object sender, RoutedEventArgs e)
     {
         int    prevPreload = _settings.PreloadThresholdSeconds;
+        string prevDriver  = _settings.AudioOutputDriver;
         string prevSlideShow = System.Text.Json.JsonSerializer.Serialize(_settings.SlideShow);
 
         var dlg = new ikePon.UI.Dialogs.SettingsDialog(_settings) { Owner = this };
@@ -4811,7 +4816,8 @@ public partial class MainWindow : Window
             _midi.SetDevice(_settings.SelectedMidiDeviceName);
             _settings.Save();
 
-            bool audioChanged = _settings.PreloadThresholdSeconds != prevPreload;
+            bool audioChanged = _settings.PreloadThresholdSeconds != prevPreload
+                             || _settings.AudioOutputDriver != prevDriver;
 
             if (audioChanged)
             {
