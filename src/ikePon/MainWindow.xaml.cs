@@ -1065,7 +1065,6 @@ public partial class MainWindow : Window
         UpdateMeters(); // 出力メーター（v2.5.5〜）
         UpdateConfirmButtons(); // インフォメーションの Y・N（v2.5.6〜）
         UpdateBgLoadText();     // 裏で読み込み中の表示（v3.0.7〜）
-        UpdateInfoPreview();    // インフォメーションの欄のプレビュー（v3.2.15〜）
         UpdatePreviewPopup();   // 中身の小窓（v3.2.16〜）
         if (Environment.TickCount64 - _stillSyncTick >= 1000) { _stillSyncTick = Environment.TickCount64; SyncStillFrames(); }
 

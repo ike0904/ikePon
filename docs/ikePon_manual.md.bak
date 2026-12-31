@@ -260,7 +260,13 @@ ON なら再生中のタップで一時停止・再開、OFF なら停止しま�
 #### マウスオーバーの表示
 
 押せる場所にマウスを乗せると、うっすら白い枠が付きます（カテゴリ, ‖, ＜, ＞, 再生終了位置での挙動, キーのバッジ, 音量, 時間表示）。押せないとき（LOCK ON 中など）は付きません。
-マウスを乗せている間、メニューバーの右端に「フェードイン：OFF」「背景色：緑（3/8）」のように今の設定が白で表示されます。それ以外の場所では「KEYPAD 1」のようにパッドの番号が表示されます。押せないときは、その理由も表示されます（例：「再生中タップ：停止（SE は一時停止がないので押せません）」「カテゴリ：BGM（LOCK 中は押せません）」）。
+マウスを乗せている間、メニューバーの右端に「フェードイン：OFF」「背景色：緑（3/8）」のように今の設定が白で表示されます。
+
+**中身の小窓：** MOV, PIC のパッド（小さいボタン以外の所）にマウスを乗せて少し待つと、パッドの横に中身が出ます（押す前に確かめられます。手元の画面だけで、DISPLAY には出ません）。
+動画は最初の 1 分でいちばん派手なコマを大きく出し、右下に再生開始位置のコマ、左下に開始の時間を出します。
+静止画にした動画は止める位置のコマ、静止画はその画像です（スライドショーのパッドは出ません）。
+離す・押すと消えます。パッド詳細設定を開いている間は、ダイアログの横に出したままにして、入力中の再生開始位置・回転・ファイルに付いてきます。
+全体設定の「パッドのプレビュー（MOV・PIC）」で OFF にできます。それ以外の場所では「KEYPAD 1」のようにパッドの番号が表示されます。押せないときは、その理由も表示されます（例：「再生中タップ：停止（SE は一時停止がないので押せません）」「カテゴリ：BGM（LOCK 中は押せません）」）。
 
 #### マウスカーソルの形
 
@@ -727,6 +733,7 @@ DISPLAY ON 中に、何らかのトラブルで映像もスタンバイ画像も
 | フェードアウト（STANDBY PIC を OFF にしたとき） | STANDBY PIC を OFF にしたとき、スタンバイ画像をフェードアウトで消すか（6.7 参照） | ON |
 | スライドショー | スライドショーの設定の要約。**設定...** でスライドショー設定を開く（9.3 参照） | — |
 | PAセパレートモード | ON にすると BGM+MOV → L チャンネル、SE → R チャンネルで出力 | OFF |
+| パッドのプレビュー（MOV・PIC） | MOV, PIC のパッドにマウスを乗せると、パッドの横に中身の小窓を出す（5.1 参照）。パッド詳細設定を開いている間は、ダイアログの横に出したままにする | ON |
 | MIDI 入力デバイス | MIDIコントローラーを選択（詳細は「13. MIDIコントロール機能」を参照） | なし（無効） |
 | MIDI入力モード | パッド, キーボード, キーボード（シンプル）（13.2 参照） | パッド |
 | オクターブ補正 | キーボード系モードで受信ノートをオクターブ単位でずらす（-2〜+2） | 0 |
@@ -1247,7 +1254,13 @@ The **key badge** (bottom-right) is the matching PC key. Click it to change the 
 #### Mouse-Over Display
 
 When the mouse is over something you can click, a faint white frame appears (category, ‖, <, >, At End Position and key badges, volume, time display). It does not appear when it cannot be used (e.g. while LOCK is ON).
-While the mouse is over it, the current setting is shown in white at the right end of the menu bar, e.g. "Fade in: OFF", "Background color: Green (3/8)". Elsewhere on the pad, the pad number is shown, e.g. "KEYPAD 1". When it cannot be pressed, the reason is also shown, e.g. "Tap while playing: Stop (SE has no pause, so this cannot be pressed)".
+While the mouse is over it, the current setting is shown in white at the right end of the menu bar, e.g. "Fade in: OFF", "Background color: Green (3/8)".
+
+**Contents window:** Pointing the mouse at a MOV or PIC pad (anywhere except the small buttons) for a moment shows its contents next to the pad (so you can check before pressing; only on your screen, not on DISPLAY).
+For video, the most eye-catching frame in the first minute is shown large, with the Start Position frame at the bottom right and the start time at the bottom left.
+For video set as a still frame, the frame position is shown; for a still image, the image itself (not for slideshow pads).
+It disappears when you move away or press. While the pad details are open, it stays next to the dialog and follows the Start Position, rotation and file being entered.
+It can be turned off with "Pad Preview (MOV, PIC)" in Settings. Elsewhere on the pad, the pad number is shown, e.g. "KEYPAD 1". When it cannot be pressed, the reason is also shown, e.g. "Tap while playing: Stop (SE has no pause, so this cannot be pressed)".
 
 #### Mouse Cursor Shapes
 
@@ -1714,6 +1727,7 @@ Pads that could not be re-linked are shown with a **red blinking border** and a 
 | Fade Out (when STANDBY PIC is turned off) | Whether the standby image fades out when STANDBY PIC is turned OFF (see 6.7) | ON |
 | Slideshow | Summary of the slideshow settings. **Settings...** opens Slideshow Settings (see 9.3) | — |
 | PA Separate Mode | ON routes BGM+MOV → Left channel, SE → Right channel | OFF |
+| Pad Preview (MOV, PIC) | Pointing the mouse at a MOV or PIC pad shows a small window with its contents next to the pad (see 5.1). While the pad details are open, it stays next to the dialog | ON |
 | MIDI Input Device | Select a MIDI controller (see section 13 for details) | None |
 | MIDI Input Mode | Pad, Keyboard, Keyboard (Simple) (see 13.2) | Pad |
 | Octave Offset | Shifts received notes by octaves in keyboard modes (-2 to +2) | 0 |

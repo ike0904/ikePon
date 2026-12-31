@@ -240,55 +240,6 @@ public partial class MainWindow
     }
 
     /// <summary>UI タイマーから毎回呼ぶ（33ms）。</summary>
-    // インフォメーションの欄のプレビュー（v3.2.15〜）
-    private string? _infoPreviewKey; // 出しているコマ（null = 出していない）
-
-    /// <summary>
-    /// WAVE に出している動画パッド（MOV・静止画にした動画）の開始位置（静止画は止める位置）のコマを、インフォメーションの欄の左に出す。
-    /// 動画パッドでなければ隠して、文字を全幅に戻す。UI タイマーから呼ぶ
-    /// </summary>
-    private void UpdateInfoPreview()
-    {
-        var pad = _waveKey >= 0 ? PadAt(_waveKey) : null;
-        bool video = pad != null && pad.IsVideo && !string.IsNullOrEmpty(pad.FilePath)
-                     && System.IO.File.Exists(pad.FilePath);
-        if (!video)
-        {
-            if (InfoPreviewBorder.Visibility != Visibility.Collapsed)
-            {
-                InfoPreviewBorder.Visibility = Visibility.Collapsed;
-                InfoLine2.Margin = new Thickness(0, 0, 52, 0);
-                InfoPreview.Source = null;
-            }
-            _infoPreviewKey = null;
-            return;
-        }
-        if (InfoPreviewBorder.Visibility != Visibility.Visible)
-        {
-            InfoPreviewBorder.Visibility = Visibility.Visible;
-            InfoLine2.Margin = new Thickness(66, 0, 52, 0);
-        }
-        string path = pad!.FilePath!;
-        double sec  = pad.StartPositionSec;
-        int    rot  = PadSettings.NormalizeRotation(pad.RotationDeg);
-        string key  = ikePon.UI.Windows.StillFrameCache.KeyOf(path, sec, rot);
-        if (key == _infoPreviewKey) return;
-        if (ikePon.UI.Windows.StillFrameCache.TryGetPreview(path, sec, rot) is { } bmp)
-        {
-            InfoPreview.Source = bmp;
-            _infoPreviewKey = key;
-            return;
-        }
-        if (ikePon.UI.Windows.StillFrameCache.PreviewFailed(path, sec, rot))
-        {
-            InfoPreview.Source = null; // 撮れない動画（黒のまま）
-            _infoPreviewKey = key;
-            return;
-        }
-        // 撮れるまでは前のコマを出しておく（動かしている途中は、撮り終えるたびに今の位置を撮る）
-        ikePon.UI.Windows.StillFrameCache.RequestPreview(path, sec, rot);
-    }
-
     private void UpdateWave()
     {
         if (_waveKey < 0) return;

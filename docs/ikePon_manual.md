@@ -262,7 +262,8 @@ ON なら再生中のタップで一時停止・再開、OFF なら停止しま�
 押せる場所にマウスを乗せると、うっすら白い枠が付きます（カテゴリ, ‖, ＜, ＞, 再生終了位置での挙動, キーのバッジ, 音量, 時間表示）。押せないとき（LOCK ON 中など）は付きません。
 マウスを乗せている間、メニューバーの右端に「フェードイン：OFF」「背景色：緑（3/8）」のように今の設定が白で表示されます。
 
-**中身の小窓：** MOV, PIC のパッド（小さいボタン以外の所）にマウスを乗せて少し待つと、パッドの横に中身が出ます（押す前に確かめられます。手元の画面だけで、DISPLAY には出ません）。
+**中身の小窓：** MOV, PIC のパッド（小さいボタン以外の所）にマウスを乗せて少し待つと、中身が出ます（押す前に確かめられます。手元の画面だけで、DISPLAY には出ません）。
+出る場所は、KEYPAD を田の字に 4 つに分けたうち、乗せたパッドと同じ上下で左右が反対の 4 つのパッドの真ん中です（例：パッド 1 なら 3, 4, 7, 8 の真ん中）。ウィンドウを大きくすると大きく出ます。
 動画は最初の 1 分でいちばん派手なコマを大きく出し、右下に再生開始位置のコマ、左下に開始の時間を出します。
 静止画にした動画は止める位置のコマ、静止画はその画像です（スライドショーのパッドは出ません）。
 離す・押すと消えます。パッド詳細設定を開いている間は、ダイアログの横に出したままにして、入力中の再生開始位置・回転・ファイルに付いてきます。
@@ -374,7 +375,6 @@ ON なら再生中のタップで一時停止・再開、OFF なら停止しま�
 最後に再生した・右クリックした・設定を変えた **BGM, MOV, SE のパッド** の波形を表示します（PIC のパッドでは切り替わりません。静止画にした動画は PIC でも表示します。起動直後・プロジェクトを開いた直後は空です）。見出しにはカテゴリと表示名、表示していないバンクのパッドなら「[A]」などのバンク名が付きます。
 
 - **SE が鳴り終わったとき：** その SE の前に表示していた BGM, MOV がまだ鳴っていれば、そちらの波形に戻ります
-- **映像のプレビュー：** 動画のパッド（MOV、静止画にした動画）を表示しているときは、インフォメーションの左端に再生開始位置（静止画にした動画は止める位置）のコマが小さく出ます。位置を変えると付いてきます。手元の画面だけで、DISPLAY には出ません
 - **波形の高さ：** パッドの音量に合わせて変わります。100% を超えて音が割れる部分はオレンジで表示されます
 
 - **再生中：** 再生位置に白い線、右上に「残り」の時間が表示されます。線が右端まで来ると、次の画面へ送ります
@@ -733,7 +733,7 @@ DISPLAY ON 中に、何らかのトラブルで映像もスタンバイ画像も
 | フェードアウト（STANDBY PIC を OFF にしたとき） | STANDBY PIC を OFF にしたとき、スタンバイ画像をフェードアウトで消すか（6.7 参照） | ON |
 | スライドショー | スライドショーの設定の要約。**設定...** でスライドショー設定を開く（9.3 参照） | — |
 | PAセパレートモード | ON にすると BGM+MOV → L チャンネル、SE → R チャンネルで出力 | OFF |
-| パッドのプレビュー（MOV・PIC） | MOV, PIC のパッドにマウスを乗せると、パッドの横に中身の小窓を出す（5.1 参照）。パッド詳細設定を開いている間は、ダイアログの横に出したままにする | ON |
+| パッドのプレビュー（MOV・PIC） | MOV, PIC のパッドにマウスを乗せると、中身の小窓を出す（5.1 参照）。パッド詳細設定を開いている間は、ダイアログの横に出したままにする | ON |
 | MIDI 入力デバイス | MIDIコントローラーを選択（詳細は「13. MIDIコントロール機能」を参照） | なし（無効） |
 | MIDI入力モード | パッド, キーボード, キーボード（シンプル）（13.2 参照） | パッド |
 | オクターブ補正 | キーボード系モードで受信ノートをオクターブ単位でずらす（-2〜+2） | 0 |
@@ -1256,7 +1256,8 @@ The **key badge** (bottom-right) is the matching PC key. Click it to change the 
 When the mouse is over something you can click, a faint white frame appears (category, ‖, <, >, At End Position and key badges, volume, time display). It does not appear when it cannot be used (e.g. while LOCK is ON).
 While the mouse is over it, the current setting is shown in white at the right end of the menu bar, e.g. "Fade in: OFF", "Background color: Green (3/8)".
 
-**Contents window:** Pointing the mouse at a MOV or PIC pad (anywhere except the small buttons) for a moment shows its contents next to the pad (so you can check before pressing; only on your screen, not on DISPLAY).
+**Contents window:** Pointing the mouse at a MOV or PIC pad (anywhere except the small buttons) for a moment shows its contents (so you can check before pressing; only on your screen, not on DISPLAY).
+It appears in the middle of the four pads on the opposite left/right side of the same upper/lower half of the KEYPAD (e.g. for pad 1, in the middle of 3, 4, 7 and 8). It gets larger when the window is larger.
 For video, the most eye-catching frame in the first minute is shown large, with the Start Position frame at the bottom right and the start time at the bottom left.
 For video set as a still frame, the frame position is shown; for a still image, the image itself (not for slideshow pads).
 It disappears when you move away or press. While the pad details are open, it stays next to the dialog and follows the Start Position, rotation and file being entered.
@@ -1368,7 +1369,6 @@ Rapid re-triggering of the same pad (within 100 ms by default) is ignored. This 
 Shows the waveform of the **BGM, MOV or SE pad** you last played, right-clicked or changed the settings of (PIC pads do not change it, except video set as a still frame; it is empty right after launch and after opening a project). The heading shows the category and display name, plus the bank such as "[A]" if the pad is in a bank that is not shown.
 
 - **When an SE finishes:** If the BGM or MOV shown before that SE is still playing, the waveform switches back to it
-- **Video preview:** While a video pad (MOV, or video set as a still frame) is shown, a small frame at the Start Position (the frame position for a still frame) appears at the left end of the information area. It follows when you change the position. It is shown only on your screen, not on DISPLAY
 - **Waveform height:** Follows the pad volume. Parts that clip above 100% are shown in orange
 
 - **While playing:** A white line shows the playback position, and the time "Left" is shown at the top right. When the line reaches the right edge, the view moves on to the next screen
@@ -1727,7 +1727,7 @@ Pads that could not be re-linked are shown with a **red blinking border** and a 
 | Fade Out (when STANDBY PIC is turned off) | Whether the standby image fades out when STANDBY PIC is turned OFF (see 6.7) | ON |
 | Slideshow | Summary of the slideshow settings. **Settings...** opens Slideshow Settings (see 9.3) | — |
 | PA Separate Mode | ON routes BGM+MOV → Left channel, SE → Right channel | OFF |
-| Pad Preview (MOV, PIC) | Pointing the mouse at a MOV or PIC pad shows a small window with its contents next to the pad (see 5.1). While the pad details are open, it stays next to the dialog | ON |
+| Pad Preview (MOV, PIC) | Pointing the mouse at a MOV or PIC pad shows a small window with its contents (see 5.1). While the pad details are open, it stays next to the dialog | ON |
 | MIDI Input Device | Select a MIDI controller (see section 13 for details) | None |
 | MIDI Input Mode | Pad, Keyboard, Keyboard (Simple) (see 13.2) | Pad |
 | Octave Offset | Shifts received notes by octaves in keyboard modes (-2 to +2) | 0 |

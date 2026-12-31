@@ -11,7 +11,8 @@ using ikePon.UI.Windows;
 namespace ikePon;
 
 // 中身の小窓（v3.2.16〜）。手元の画面だけに出す（DISPLAY には出さない）。全体設定の「パッドのプレビュー」で OFF にできる
-//  - MOV・PIC のパッドにマウスを乗せて少し待つと、パッドの横に出す（押す前に中身がわかる）。動画は最初の 1 分でいちばん派手なコマを大きく、
+//  - MOV・PIC のパッドにマウスを乗せて少し待つと、KEYPAD を田の字に分けた「同じ上下で反対の左右」の 2×2 パッドの真ん中に出す
+//    （v3.2.17〜。例: パッド 1 なら 3・4・7・8 の真ん中。乗せたパッドに重ならず、ウィンドウの大きさに合わせて大きくなる）（押す前に中身がわかる）。動画は最初の 1 分でいちばん派手なコマを大きく、
 //    隅に開始位置のコマと時間。静止画にした動画は止める位置のコマ、静止画はその画像。離す・押すと消える
 //  - パッド詳細設定を開いているあいだは、ダイアログの横に出したままにする（マウスを動かしても消えない）。入力中の開始位置（静止画は止める位置）・
 //    回転・ファイルに付いてくる
@@ -23,6 +24,7 @@ public partial class MainWindow
     private Popup? _previewPopup;
     private Image _previewMain = null!, _previewInset = null!;
     private Border _previewInsetBorder = null!;
+    private Grid _previewGrid = null!;
     private TextBlock _previewLabel = null!;
 
     private int  _hoverPadIdx = -1;    // マウスが乗っているパッド（0〜15。-1 = なし）
@@ -59,7 +61,7 @@ public partial class MainWindow
             HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom,
             Margin = new Thickness(6, 0, 0, 6),
         };
-        var grid = new Grid { Width = PreviewW, Height = PreviewH, Background = Brushes.Black };
+        var grid = _previewGrid = new Grid { Width = PreviewW, Height = PreviewH, Background = Brushes.Black };
         grid.Children.Add(_previewMain);
         grid.Children.Add(_previewInsetBorder);
         grid.Children.Add(_previewLabel);
@@ -69,7 +71,7 @@ public partial class MainWindow
             Placement = PlacementMode.Custom, StaysOpen = true, IsHitTestVisible = false, Focusable = false,
             AllowsTransparency = false,
         };
-        // 右に入らなければ左（どちらも 6px あけて、パッド・ダイアログに重ねない）。入らなければ WPF が画面内に寄せる
+        // パッド詳細設定のとき: ダイアログの右に入らなければ左（どちらも 6px あけて、ダイアログに重ねない）。入らなければ WPF が画面内に寄せる
         _previewPopup.CustomPopupPlacementCallback = (popupSize, targetSize, _) =>
         [
             new CustomPopupPlacement(new Point(targetSize.Width + 6, 0), PopupPrimaryAxis.Horizontal),
@@ -89,12 +91,14 @@ public partial class MainWindow
 
         UIElement? anchor;
         string? path; double sec; int rot; bool isImage, isStill, highlight;
+        PlacementMode mode; double offX = 0, offY = 0, w = PreviewW, h = PreviewH;
         if (_previewDialog != null)
         {
             // パッド詳細設定: 入力中の値で（マウスがどこにあっても出したまま）
             var t = _previewDialog.PreviewTarget;
             if (t.path == null || _previewDialog.Content is not UIElement root) { HidePreviewPopup(); return; }
             anchor = root; path = t.path; sec = t.sec; rot = t.rot; isImage = t.isImage; isStill = t.isStill; highlight = false;
+            mode = PlacementMode.Custom;
         }
         else
         {
@@ -104,7 +108,17 @@ public partial class MainWindow
                          && Mouse.LeftButton == MouseButtonState.Released && Mouse.RightButton == MouseButtonState.Released
                          && Environment.TickCount64 - _hoverEnterTick >= HoverDelayMs && IsActive;
             if (!ready || pad == null || !PreviewTargetOf(pad, out path, out isImage, out isStill)) { HidePreviewPopup(); return; }
-            anchor = padBtn; sec = pad.StartPositionSec; rot = PadSettings.NormalizeRotation(pad.RotationDeg); highlight = !isImage && !isStill;
+            sec = pad.StartPositionSec; rot = PadSettings.NormalizeRotation(pad.RotationDeg); highlight = !isImage && !isStill;
+            // 田の字の反対側（同じ上下・反対の左右）の 2×2 パッドの真ん中に、16:9 で入るだけ大きく
+            int row = _hoverPadIdx / 4, col = _hoverPadIdx % 4;
+            int r0 = row < 2 ? 0 : 2, c0 = col < 2 ? 2 : 0;
+            var tl = _padButtons[r0 * 4 + c0];
+            var br = _padButtons[(r0 + 1) * 4 + c0 + 1];
+            Point q = br.TranslatePoint(new Point(br.ActualWidth, br.ActualHeight), tl);
+            w = Math.Max(160, Math.Min(q.X - 8, (q.Y - 8) * 16 / 9));
+            h = Math.Round(w * 9 / 16);
+            offX = (q.X - w) / 2 - 1; offY = (q.Y - h) / 2 - 1; // 枠の 1px
+            anchor = tl; mode = PlacementMode.Relative;
         }
 
         EnsurePreviewPopup();
@@ -131,11 +145,21 @@ public partial class MainWindow
         if (_previewLabel.Text != label) _previewLabel.Text = label;
         _previewLabel.Visibility = label.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
 
-        if (!ReferenceEquals(_previewPopup!.PlacementTarget, anchor))
+        if (_previewGrid.Width != w || _previewGrid.Height != h)
+        {
+            _previewGrid.Width = w; _previewGrid.Height = h;
+            // 右下の開始位置のコマは 3 割の大きさ（最小 96×54）
+            _previewInsetBorder.Width  = Math.Max(96, Math.Round(w * 0.3));
+            _previewInsetBorder.Height = Math.Round(_previewInsetBorder.Width * 9 / 16);
+        }
+        if (!ReferenceEquals(_previewPopup!.PlacementTarget, anchor) || _previewPopup.Placement != mode)
         {
             _previewPopup.IsOpen = false;
             _previewPopup.PlacementTarget = anchor;
+            _previewPopup.Placement = mode;
         }
+        if (_previewPopup.HorizontalOffset != offX) _previewPopup.HorizontalOffset = offX;
+        if (_previewPopup.VerticalOffset   != offY) _previewPopup.VerticalOffset   = offY;
         if (!_previewPopup.IsOpen) _previewPopup.IsOpen = true;
     }
 
