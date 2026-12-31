@@ -4110,6 +4110,7 @@ public partial class MainWindow : Window
         _playback.SwitchBank(bankIndex);
         UpdateBankLoading();
         UpdateBankHighlight();
+        MarkDirty(); // 開いているバンクも .ikp に保存するので、切り替えただけでも変更あり（v3.2.10〜）
         string msg = L.F("Str_Info_BankSwitched", BankNames[bankIndex]);
         if (_bankLoading) _pendingBankSwitchMsg = msg; // 読み込み中なら読み終えてから表示
         else              SetInfo2(msg);               // 裏で読み込み済み
