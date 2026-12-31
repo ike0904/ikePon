@@ -177,21 +177,19 @@
 
             <!-- ====== TALK ボタン（TALK モード時のみ。MemGrid と同じ高さの領域に配置） ====== -->
             <Grid x:Name="TalkPanel" Grid.Row="2" Visibility="Collapsed" HorizontalAlignment="Center">
-                <!-- ON/OFF ボタン 70×70 の中の右上に、モードの T（押すたびに切替）/ H（押している間だけ）を重ねる（v3.1.2〜）。
-                     T/H はパッドのフェードインバッジと同じ 16×16。ON/OFF ボタンの子にすると押したときに ON/OFF 側の
-                     PreviewMouseDown も動くので、兄弟として上に重ねている。
+                <!-- ON/OFF ボタン 70×70 の中の右上に、モード切り替えのアイコンボタン 1 つを重ねる（v3.1.3〜）。
+                     押すたびに ⇄（押すたびに切替）と ↓＿（押している間だけ）が入れ替わる。キー表示（塗りの四角に文字）と
+                     見分けられるよう、塗りなし・枠線だけ・文字なしにしている。TALK 中は薄くして押しても変わらない。
+                     ON/OFF ボタンの子にすると押したときに ON/OFF 側の PreviewMouseDown も動くので、兄弟として上に重ねている。
+                     v3.1.2 は T / H の 2 つ（16×16、灰色の地）。
                      v2.5.9〜v3.1.1 は 2×2（上の段に 切替 / 押す間 34×34、下の段に ON/OFF 70×34）、
                      v2.5.7〜v2.5.8 は 51×51 を真ん中に、v2.5.6 は 34×34、v2.5.2〜v2.5.5 は 72×72 -->
                 <Grid.Resources>
                     <Style x:Key="TalkModeButton" TargetType="Button">
-                        <Setter Property="Width" Value="16"/>
+                        <Setter Property="Width" Value="20"/>
                         <Setter Property="Height" Value="16"/>
-                        <Setter Property="Margin" Value="1,0,0,0"/>
-                        <Setter Property="FontSize" Value="9"/>
-                        <Setter Property="FontWeight" Value="Bold"/>
-                        <Setter Property="Background" Value="#444"/>
-                        <Setter Property="Foreground" Value="#888"/>
-                        <Setter Property="BorderBrush" Value="Transparent"/>
+                        <Setter Property="Background" Value="Transparent"/>
+                        <Setter Property="BorderBrush" Value="#6A8AB8"/>
                         <Setter Property="BorderThickness" Value="1"/>
                         <Setter Property="Cursor" Value="Hand"/>
                         <Setter Property="Focusable" Value="False"/>
@@ -254,10 +252,18 @@
                         </ControlTemplate>
                     </Button.Template>
                 </Button>
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,5,5,0">
-                    <Button x:Name="TalkModeToggleBtn" Style="{StaticResource TalkModeButton}" Content="T" Click="TalkModeToggle_Click"/>
-                    <Button x:Name="TalkModeHoldBtn"   Style="{StaticResource TalkModeButton}" Content="H" Click="TalkModeHold_Click"/>
-                </StackPanel>
+                <Button x:Name="TalkModeBtn" Style="{StaticResource TalkModeButton}" Click="TalkMode_Click"
+                        HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,5,5,0">
+                    <Grid Width="14" Height="12">
+                        <!-- 押すたびに切替: 左右の矢印 ⇄ -->
+                        <Path x:Name="IconTalkToggle" Stroke="#CFE0FF" StrokeThickness="1.3" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                              Data="M 1.5 3.5 L 12.5 3.5 M 10 1 L 12.5 3.5 L 10 6 M 12.5 8.5 L 1.5 8.5 M 4 6 L 1.5 8.5 L 4 11"/>
+                        <!-- 押している間だけ: 下向きの矢印で台を押す ↓＿ -->
+                        <Path x:Name="IconTalkHold" Stroke="#CFE0FF" StrokeThickness="1.3" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                              Visibility="Collapsed"
+                              Data="M 7 0.5 L 7 7.5 M 4 4.8 L 7 7.8 L 10 4.8 M 2 11 L 12 11"/>
+                    </Grid>
+                </Button>
             </Grid>
         </Grid>
     </Border>
