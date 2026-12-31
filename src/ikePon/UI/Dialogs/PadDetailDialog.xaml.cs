@@ -70,8 +70,14 @@ public partial class PadDetailDialog : Window
     private readonly float _fadeOutSec;
     private bool _valuesLoaded; // LoadValues 中の SelectionChanged では重なりチェックしない
 
-    public PadDetailDialog(PadSettings padSettings, float fileTotalSec, float fadeInSec, float fadeOutSec)
+    // 動画に音があるか（v3.2.25〜。「動画を静止画にする」を外したとき、音のある動画は MOV に戻す）
+    private readonly bool _videoHasAudio;
+    // 「動画を静止画にする」で PIC に変える前のカテゴリ（外したらこれに戻す。null = 変えていない）
+    private AudioCategory? _catBeforeStill;
+
+    public PadDetailDialog(PadSettings padSettings, float fileTotalSec, float fadeInSec, float fadeOutSec, bool videoHasAudio = false)
     {
+        _videoHasAudio = videoHasAudio;
         _padSettings  = padSettings;
         _fileTotalSec = fileTotalSec;
         _fadeInSec    = fadeInSec;
@@ -350,7 +356,8 @@ public partial class PadDetailDialog : Window
         ResultPadGain            = padGainInt / 100.0f;
         ResultStartSec           = startSec;
         ResultEndSec             = endSec;
-        ResultAfterPlayback      = CbAfterPlayback.SelectedIndex switch
+        // 静止画にした動画は、見た目は「そのまま終了」（グレー）だが、中では止める位置のコマで止めて出しておく（v3.2.25〜）
+        ResultAfterPlayback      = IsStillFrameNow() ? AfterPlaybackBehavior.FreezeLastFrame : CbAfterPlayback.SelectedIndex switch
         {
             AfterFreeze => AfterPlaybackBehavior.FreezeLastFrame,
             AfterLoop   => AfterPlaybackBehavior.Loop,
@@ -460,7 +467,20 @@ public partial class PadDetailDialog : Window
     {
         if (TbEndPos == null) return;
         bool on = StillFrameChecked;
-        if (on && SelectedCategory() != AudioCategory.Picture) CbCategory.SelectedIndex = 3; // MOV なら PIC にする（v3.0.14〜）
+        if (on && SelectedCategory() != AudioCategory.Picture)
+        {
+            _catBeforeStill = SelectedCategory();
+            CbCategory.SelectedIndex = 3; // MOV なら PIC にする（v3.0.14〜）
+        }
+        else if (!on && _valuesLoaded && SelectedCategory() == AudioCategory.Picture)
+        {
+            // 外したら元のカテゴリへ（v3.2.25〜。それまでは PIC＝音なしのままで、音が出なくなっていた）。
+            // 開いたときから静止画だったものは、音のある動画なら MOV に
+            var back = _catBeforeStill ?? (_videoHasAudio ? AudioCategory.Movie : (AudioCategory?)null);
+            if (back is { } cat)
+                CbCategory.SelectedIndex = cat switch { AudioCategory.Movie => 0, AudioCategory.BGM => 1, AudioCategory.SE => 2, _ => 3 };
+            _catBeforeStill = null;
+        }
         TbEndPos.IsEnabled = on ? false : !PadSettings.IsSlideShowPath(TbFilePath.Text.Trim());
         TbEndPos.Opacity   = TbEndPos.IsEnabled ? 1.0 : 0.4;
         if (on) MirrorStillFrameEnd();
@@ -490,7 +510,7 @@ public partial class PadDetailDialog : Window
 
     /// <summary>終了位置でフェードアウトする設定か（「そのまま終了」「次を再生」かつフェードアウト ON）。</summary>
     private bool EndFadeActive() =>
-        CkFadeOut.IsChecked == true && CbAfterPlayback.SelectedIndex is AfterStop or AfterNext && !IsImageFileSelected();
+        CkFadeOut.IsChecked == true && CbAfterPlayback.SelectedIndex is AfterStop or AfterNext && !IsImageFileSelected() && !IsStillFrameNow();
 
     // フェードアウト・フェードインを ON にした結果、「そのまま終了」でのフェードアウトが開始位置・フェードインと重なる場合は警告して OFF に戻す
     private void CkFadeIn_Checked(object sender, RoutedEventArgs e)
@@ -544,14 +564,15 @@ public partial class PadDetailDialog : Window
         if (!CbAfterNext.IsEnabled && CbAfterPlayback.SelectedIndex == AfterNext)
             CbAfterPlayback.SelectedIndex = AfterStop;
 
-        // 開始位置＝終了位置の動画は「最終フレームで止める」固定（静止画として表示）
+        // 静止画にした動画は、ただの静止画 PIC と同じく「そのまま終了」でグレー（v3.2.25〜。v3.2.24 までは「最終フレームで止める」固定と表示）。
+        // 中の動き（止める位置のコマで出しておく）は ResultAfterPlayback で FreezeLastFrame にする
         bool still = IsStillFrameNow();
-        CbAfterStop.IsEnabled    = !still;
+        CbAfterPlayback.IsEnabled = !still;
+        CbAfterPlayback.Opacity   = still ? 0.4 : 1.0; // ほかの押せない欄と同じく薄く（暗いプルダウンは押せなくても見た目が変わらない）
+        CbAfterStop.IsEnabled     = true;
         if (still)
         {
-            CbAfterLoop.IsEnabled = false;
-            CbAfterNext.IsEnabled = false;
-            CbAfterPlayback.SelectedIndex = AfterFreeze;
+            CbAfterPlayback.SelectedIndex = AfterStop;
             return;
         }
 

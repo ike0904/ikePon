@@ -2799,7 +2799,8 @@ public partial class MainWindow : Window
         if (pad == null) return;
 
         float totalSec = _playback.GetPadTotalTime(padIndex);
-        var dlg = new PadDetailDialog(pad, totalSec, _settings.FadeInDuration, Math.Max(_settings.LongFadeDuration, 0.01f)) { Owner = this };
+        bool hasAudio = !_engine.GetSource(_playback.ActiveBank, padIndex).IsSilentVideo; // 静止画をやめたとき MOV に戻すか（v3.2.25〜）
+        var dlg = new PadDetailDialog(pad, totalSec, _settings.FadeInDuration, Math.Max(_settings.LongFadeDuration, 0.01f), hasAudio) { Owner = this };
         ikePon.UI.DialogPlacement.Attach(dlg, _settings, "PadDetail");
         // 試聴（v3.0.13〜）: 入力中の値をパッドに仮に入れて鳴らす。閉じたら止めて元の値に戻す（OK ならこのあと改めて入れる）
         int key = ViewKey(padIndex);

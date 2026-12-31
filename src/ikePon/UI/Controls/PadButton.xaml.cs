@@ -362,7 +362,7 @@ public partial class PadButton : UserControl
         }));
         if (el == FadeInBadge)  return L.F("Str_Hint_FadeIn",  OnOff(_fadeIn));
         if (el == FadeOutBadge) return L.F("Str_Hint_FadeOut", OnOff(_fadeOut));
-        if (el == AfterPlaybackBadge) return L.F("Str_Hint_After", _afterPlayback switch
+        if (el == AfterPlaybackBadge) return L.F("Str_Hint_After", IsStillVideo ? L.S("Str_Dlg_Pad_AfterStop") : _afterPlayback switch
         {
             AfterPlaybackBehavior.Loop            => L.S("Str_Dlg_Pad_AfterLoop"),
             AfterPlaybackBehavior.FreezeLastFrame => L.S("Str_Dlg_Pad_AfterFreeze"),
@@ -834,13 +834,16 @@ public partial class PadButton : UserControl
         IconFadeOut.Stroke = _fadeOut ? BrushFadeInOn : BrushFadeInOff;
     }
 
+    /// <summary>静止画にした動画（PIC。v3.2.25〜 再生終了位置での挙動は、ただの静止画と同じく「そのまま終了」でグレーに見せる）</summary>
+    private bool IsStillVideo => !_isImagePad && _category == AudioCategory.Picture && PadSettings.IsStillFramePos(_syncedStartSec, _endSec);
+
     private void UpdateAfterPlaybackIcon()
     {
         IconStop.Visibility   = Visibility.Collapsed;
         IconFreeze.Visibility = Visibility.Collapsed;
         IconLoop.Visibility   = Visibility.Collapsed;
         IconNext.Visibility   = Visibility.Collapsed;
-        switch (_afterPlayback)
+        switch (IsStillVideo ? AfterPlaybackBehavior.Stop : _afterPlayback)
         {
             case AfterPlaybackBehavior.PlayNext:
                 IconNext.Visibility = Visibility.Visible; break;
