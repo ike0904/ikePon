@@ -2795,11 +2795,10 @@ public partial class MainWindow : Window
             TriggerPadWithMovie(key, startAt: fromSec);
         };
         dlg.PreviewStopRequested += () => StopPreview(key);
-        _previewDialog = dlg; // 開いている間は中身の小窓をダイアログの横に出したままにする（v3.2.16〜）
-        HidePreviewPopup();
+        BeginDialogPreview(dlg); // 開いている間は中身の小窓を出したままにする（v3.2.16〜。v3.2.18〜 動かせて場所を覚える）
         bool confirmed;
         try { confirmed = dlg.ShowDialog() == true; }
-        finally { _previewDialog = null; HidePreviewPopup(); }
+        finally { EndDialogPreview(); }
         Keyboard.ClearFocus(); // ダイアログを閉じた後にパッドへのフォーカス移動を防ぐ
         if (previewed)
         {

@@ -32,27 +32,66 @@ public static class DialogPlacement
     [DllImport("user32.dll", CharSet = CharSet.Auto)] private static extern bool GetMonitorInfo(IntPtr hMon, ref MonitorInfo mi);
     [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
 
-    /// <summary>dlg を開く前に呼ぶ。key は画面ごとの名前（設定ファイルの DialogPositions のキー）</summary>
-    public static void Attach(Window dlg, AppSettings settings, string key)
+    /// <summary>dlg を開く前に呼ぶ。key は画面ごとの名前（設定ファイルの DialogPositions のキー）。
+    /// firstPlacement: 覚えた場所がないときの置き方（大きさが決まってから呼ぶ。null なら親の真ん中）</summary>
+    public static void Attach(Window dlg, AppSettings settings, string key, Action<Window>? firstPlacement = null)
     {
         bool hasSaved = settings.DialogPositions.TryGetValue(key, out var saved);
-        if (hasSaved) dlg.WindowStartupLocation = WindowStartupLocation.Manual;
+        if (hasSaved || firstPlacement != null) dlg.WindowStartupLocation = WindowStartupLocation.Manual;
 
         dlg.SourceInitialized += (_, _) =>
         {
             if (hasSaved) MoveIntoMainMonitor(dlg, saved!.X, saved.Y);
         };
         // 大きさが決まってからもう一度、メインのモニターに収まっているか確かめる（真ん中に出したときも）
-        dlg.ContentRendered += (_, _) => KeepInMainMonitor(dlg);
-
-        dlg.Closing += (_, _) =>
+        dlg.ContentRendered += (_, _) =>
         {
-            var hwnd = new WindowInteropHelper(dlg).Handle;
-            if (hwnd == IntPtr.Zero || !GetWindowRect(hwnd, out var r)) return;
-            if (GetWork(hwnd) is not { } work) return;
-            settings.DialogPositions[key] = new DialogPosition { X = r.Left - work.Left, Y = r.Top - work.Top };
-            settings.Save();
+            if (!hasSaved && firstPlacement != null) firstPlacement(dlg);
+            KeepInMainMonitor(dlg);
         };
+
+        dlg.Closing += (_, _) => Save(dlg, settings, key);
+    }
+
+    /// <summary>今の位置を覚える（閉じるとき。持ち主といっしょに閉じる窓は Closing が来ないので、持ち主の Closing から呼ぶ）</summary>
+    public static void Save(Window dlg, AppSettings settings, string key)
+    {
+        var hwnd = new WindowInteropHelper(dlg).Handle;
+        if (hwnd == IntPtr.Zero || !dlg.IsVisible || !GetWindowRect(hwnd, out var r)) return;
+        if (GetWork(hwnd) is not { } work) return;
+        settings.DialogPositions[key] = new DialogPosition { X = r.Left - work.Left, Y = r.Top - work.Top };
+        settings.Save();
+    }
+
+    /// <summary>
+    /// win を target（ダイアログ）に重ならないように、メインのモニターの中で右・左・下・上の順に 8px あけて置く（v3.2.18〜）。
+    /// どこにも入らなければ右に置いて画面内に寄せる
+    /// </summary>
+    public static void PlaceBeside(Window win, Window target)
+    {
+        var hwnd = new WindowInteropHelper(win).Handle;
+        var th   = new WindowInteropHelper(target).Handle;
+        if (GetWork(MainHwnd()) is not { } work || !GetWindowRect(hwnd, out var r) || !GetWindowRect(th, out var t)) return;
+        int w = r.Right - r.Left, h = r.Bottom - r.Top;
+        const int gap = 8;
+        (int x, int y)[] cands =
+        [
+            (t.Right + gap, t.Top),
+            (t.Left - gap - w, t.Top),
+            (t.Left, t.Bottom + gap),
+            (t.Left, t.Top - gap - h),
+        ];
+        var (x, y) = cands[0];
+        foreach (var c in cands)
+        {
+            // 横に置くときは縦を、縦に置くときは横を画面内に寄せてから、入るか見る
+            var (cx, cy) = c;
+            if (c == cands[0] || c == cands[1]) cy = Math.Max(work.Top, Math.Min(cy, work.Bottom - h));
+            else cx = Math.Max(work.Left, Math.Min(cx, work.Right - w));
+            if (cx >= work.Left && cy >= work.Top && cx + w <= work.Right && cy + h <= work.Bottom) { (x, y) = (cx, cy); break; }
+        }
+        (x, y) = Clamp(x, y, w, h, work);
+        SetWindowPos(hwnd, IntPtr.Zero, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
     }
 
     private static IntPtr MainHwnd()
