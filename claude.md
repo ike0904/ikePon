@@ -12,6 +12,13 @@
 
 ## 作業記録 (v3.3.0 / 2026-12-31)
 
+### itch.io へのアップロード ※プロンプト直接指示
+
+- 「BOOTH と itch へのアップロードもできるの？」「itch をまずやって」→ butler（itch.io 公式の CLI、%LOCALAPPDATA%utler）を入れてログインし、`butler push release\ikePon330.zip ike0904/ikepon:windows --userversion 3.3.0`（ビルド #2998277）
+- Chrome で編集ページ: 手で上げていた古い ikePon320.zip を「Hide this file」で隠し、新しいファイルの表示名を ikePon330.zip に。説明文を docs/store/itch_en.txt の Description に差し替え（今までのページは v2.7.0 のころの文のままだった）。保存の前に利用者に確認
+- 「いかにも使ってる感じのスクショ」→ セカンドディスプレイにメイン画面（MOV 再生中）・DISPLAY（ロゴ動画）・中身の小窓（タイトル画面）を並べて撮影（docs/store/screenshot_inuse_en.png / _ja.png、撮影用に abc.ikp の写しのパッド E を quiz_title.png の PIC、R をロゴ動画の MOV に）
+- スクショ: ファイル入力欄をページ内に出す方法で、使用中のスクショと撮り直した英語の 3 枚（メイン画面・全体設定・スライドショー設定）を追加し、古い 3 枚を消して並べ替え（使用中を先頭）。公開ページで 8 枚になったことを確認
+
 ### v3.3.0 リリース ※プロンプト直接指示
 
 - 「OK 3.3.0 でリリースして。3.2 は世に出していないので履歴をまとめて」→ 公開版のため、v3.2.1〜v3.2.28 の作業記録を消去（内容は git 履歴・仕様書のバージョン履歴に残っている）
