@@ -25,9 +25,11 @@ public static class StillFrameCache
         $"{path.ToLowerInvariant()}|{Math.Round(sec, 2):F2}|{((rotationDeg % 360) + 360) % 360}";
 
     /// <summary>撮ってあればその画像（UI スレッドで呼ぶ）。なければ null</summary>
-    public static BitmapSource? TryGet(string path, double sec, int rotationDeg)
+    public static BitmapSource? TryGet(string path, double sec, int rotationDeg) =>
+        _jpegs.TryGetValue(KeyOf(path, sec, rotationDeg), out var jpeg) ? Decode(jpeg) : null;
+
+    private static BitmapSource? Decode(byte[] jpeg)
     {
-        if (!_jpegs.TryGetValue(KeyOf(path, sec, rotationDeg), out var jpeg)) return null;
         try
         {
             var bmp = new BitmapImage();
@@ -59,6 +61,68 @@ public static class StillFrameCache
         foreach (var k in _failed.Keys) if (!keys.Contains(k)) _failed.TryRemove(k, out _);
         if (!_queue.IsEmpty && Interlocked.CompareExchange(ref _working, 1, 0) == 0)
             Task.Run(Work);
+    }
+
+    // ------------------------------------------------------------------
+    // インフォメーションの欄のプレビュー（v3.2.15〜）: WAVE に出している動画パッドの開始位置（静止画は止める位置）のコマ。
+    // 小さく撮って持つ。頼まれるのはいつも最新の 1 つだけ（動かしている途中は、撮り終えるたびにその時点の位置を撮る＝間引き）
+    // ------------------------------------------------------------------
+    private const int PreviewWidth = 320;
+    private const int MaxPreviews  = 40;
+    private static readonly ConcurrentDictionary<string, byte[]> _previews = new();
+    private static readonly ConcurrentQueue<string> _previewOrder = new(); // 古い順（MaxPreviews を超えたら古いものから消す）
+    private static (string key, string path, double sec, int rot)? _previewReq;
+    private static readonly object _previewLock = new();
+    private static bool _previewWorking;
+
+    /// <summary>プレビューの画像（撮ってあれば。静止画用に撮ったものも使う）。なければ null</summary>
+    public static BitmapSource? TryGetPreview(string path, double sec, int rotationDeg)
+    {
+        string key = KeyOf(path, sec, rotationDeg);
+        if (_previews.TryGetValue(key, out var p)) return Decode(p);
+        return _jpegs.TryGetValue(key, out var j) ? Decode(j) : null;
+    }
+
+    /// <summary>撮れなかった位置か（プレビューを「なし」にする）</summary>
+    public static bool PreviewFailed(string path, double sec, int rotationDeg) =>
+        _failed.ContainsKey("p|" + KeyOf(path, sec, rotationDeg));
+
+    /// <summary>プレビューを撮ってもらう（前の頼みは捨てて、これだけ）</summary>
+    public static void RequestPreview(string path, double sec, int rotationDeg)
+    {
+        string key = KeyOf(path, sec, rotationDeg);
+        lock (_previewLock)
+        {
+            _previewReq = (key, path, Math.Round(sec, 2), rotationDeg);
+            if (_previewWorking) return;
+            _previewWorking = true;
+        }
+        Task.Run(PreviewWork);
+    }
+
+    private static void PreviewWork()
+    {
+        while (true)
+        {
+            (string key, string path, double sec, int rot) req;
+            lock (_previewLock)
+            {
+                if (_previewReq == null) { _previewWorking = false; return; }
+                req = _previewReq.Value;
+                _previewReq = null;
+            }
+            if (_previews.ContainsKey(req.key) || _jpegs.ContainsKey(req.key)) continue;
+            byte[]? jpeg = Capture(req.path, req.sec, req.rot, out string? err, PreviewWidth);
+            if (jpeg == null)
+            {
+                _failed["p|" + req.key] = true;
+                Logger.Log($"[StillFrame] preview failed {Path.GetFileName(req.path)} at {req.sec:F2}s: {err}");
+                continue;
+            }
+            _previews[req.key] = jpeg;
+            _previewOrder.Enqueue(req.key);
+            while (_previewOrder.Count > MaxPreviews && _previewOrder.TryDequeue(out var old)) _previews.TryRemove(old, out _);
+        }
     }
 
     private static void Work()
@@ -108,7 +172,8 @@ public static class StillFrameCache
 
     [DllImport("ole32.dll")] private static extern int PropVariantClear(IntPtr pvar);
 
-    private static byte[]? Capture(string path, double sec, int rotationDeg, out string? error)
+    /// <param name="maxWidth">0 より大きければ、この幅まで縮める（プレビュー）</param>
+    private static byte[]? Capture(string path, double sec, int rotationDeg, out string? error, int maxWidth = 0)
     {
         error = null;
         IMFSourceReader? reader = null;
@@ -192,6 +257,11 @@ public static class StillFrameCache
             // 動画に入っている回転（iPhone の縦動画など。VLC も従う）＋パッドの回転
             int angle = (IkeSlideShow.VideoRotation.Read(path) + rotationDeg) % 360;
             if (angle != 0) bmp = new TransformedBitmap(bmp, new RotateTransform(angle));
+            if (maxWidth > 0 && bmp.PixelWidth > maxWidth)
+            {
+                double s = (double)maxWidth / bmp.PixelWidth;
+                bmp = new TransformedBitmap(bmp, new ScaleTransform(s, s));
+            }
             var enc = new JpegBitmapEncoder { QualityLevel = 92 };
             enc.Frames.Add(BitmapFrame.Create(bmp));
             using var ms = new MemoryStream();

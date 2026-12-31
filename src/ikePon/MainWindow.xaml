@@ -483,6 +483,11 @@
                     <Border x:Name="InfoLine2Border" Grid.Row="0" Background="Transparent"
                             CornerRadius="3" Padding="4,2" Margin="2,0,2,4" Height="38">
                         <Grid>
+                            <!-- WAVE に出している動画パッドの開始位置（静止画は止める位置）のコマ（v3.2.15〜。動画パッドのときだけ。DISPLAY には出さない） -->
+                            <Border x:Name="InfoPreviewBorder" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                    Width="60" Height="34" Background="Black" Visibility="Collapsed">
+                                <Image x:Name="InfoPreview" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
+                            </Border>
                             <TextBlock x:Name="InfoLine2"
                                        Text="{StaticResource Str_Info_Ready}"
                                        FontSize="12"

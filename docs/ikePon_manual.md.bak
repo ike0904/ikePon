@@ -185,6 +185,7 @@
 
 動画を静止画として出すときは、パッド詳細設定の「動画を静止画にする」をチェックします（再生開始位置のフレームで止めます。先頭のフレームなら `0:00.00`）。
 この場合カテゴリは PIC になり、「再生終了位置での挙動」は「最終フレームで停止」に固定されます。
+止める位置のコマは裏で画像にしておくので、押すとすぐに出ます（画像にできない形式の動画は、出るまで少し時間がかかります）。
 
 ### 4.4 パッドの並べ替え・カット・コピー・ペースト
 
@@ -1170,6 +1171,7 @@ With "Stop" or "Play Next PIC", it disappears after one pass (when the display t
 
 To show a video as a still image, check "Still Frame" in the pad details (it stops at the Start Position frame; `0:00.00` for the first frame).
 In this case the category becomes PIC, and "At End Position" is fixed to "Freeze Last Frame".
+The frame is prepared as an image in the background, so it appears as soon as you press the pad (for video formats that cannot be converted, it takes a moment to appear).
 
 ### 4.4 Rearranging Pads, Cut, Copy and Paste
 
