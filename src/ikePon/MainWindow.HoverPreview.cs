@@ -41,14 +41,23 @@ public partial class MainWindow
         // 動画を流す（v3.2.20〜。音なし。DISPLAY の VLC とは別。開くまでは Main の画像を見せておく）
         public readonly MediaElement Video;
         private readonly RotateTransform _videoRotate = new();
-        private readonly System.Windows.Threading.DispatcherTimer _loopTimer;
+        private readonly System.Windows.Threading.DispatcherTimer _tick;
         private string? _videoPath;
         private int _videoRot;
-        private double _videoFrom, _videoLen; // _videoLen <= 0 なら流しっぱなし（試聴）
         private bool _videoReady;
         public readonly Border InsetBorder;
         public readonly TextBlock Label;
         public string MainKey = "", InsetKey = "";
+
+        // 流し方（v3.2.21〜）: Loop = from から 10 秒をくり返す / Audition = 試聴（終了位置での挙動・フェードを再現）/ AfterEnd = 試聴が終わったあとの 5 秒
+        private enum Mode { None, Loop, Audition, AfterEnd }
+        private Mode _mode;
+        private double _loopFrom;
+        private AuditionSpec _au;
+        private long _auStartTick, _afterEndTick;
+        private bool _ended; // 試聴中にファイルの最後まで来た
+        /// <summary>試聴の再現が終わった（そのまま終了・最終フレームで止めるの 5 秒後）。10 秒のくり返しに戻してよい</summary>
+        public event Action? AuditionFinished;
 
         public PreviewPane(double w, double h)
         {
@@ -78,23 +87,22 @@ public partial class MainWindow
             };
             Video.MediaOpened += (_, _) =>
             {
-                Video.Position = TimeSpan.FromSeconds(_videoFrom);
+                // 試聴は音が先に鳴り始めているので、開くまでにかかった分を足して合わせる
+                double pos = _mode == Mode.Audition ? _au.From + (Environment.TickCount64 - _auStartTick) / 1000.0 : _loopFrom;
+                Video.Position = TimeSpan.FromSeconds(pos);
                 Video.Play();
                 _videoReady = true;
                 // 1 コマ目が出るまで少し待ってから画像と入れ替える（黒が一瞬見えないように）
                 var t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
-                t.Tick += (_, _) => { t.Stop(); if (_videoReady) Video.Visibility = Visibility.Visible; };
+                t.Tick += (_, _) => { t.Stop(); if (_videoReady && _mode != Mode.AfterEnd) Video.Visibility = Visibility.Visible; };
                 t.Start();
             };
             // 小窓が出る前に開こうとした Play は効かないので、出たときにもう一度（v3.2.20〜）
-            Video.Loaded += (_, _) => { if (_videoPath != null) Video.Play(); };
-            Video.MediaEnded  += (_, _) => Restart();
+            Video.Loaded += (_, _) => { if (_videoPath != null && _mode is Mode.Loop or Mode.Audition) Video.Play(); };
+            Video.MediaEnded  += (_, _) => { if (_mode == Mode.Loop) Seek(_loopFrom); else if (_mode == Mode.Audition) _ended = true; };
             Video.MediaFailed += (_, e) => { Logger.Log($"[Preview] video failed: {_videoPath} ({e.ErrorException?.Message})"); StopVideo(); };
-            _loopTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
-            _loopTimer.Tick += (_, _) =>
-            {
-                if (_videoReady && _videoLen > 0 && Video.Position.TotalSeconds >= _videoFrom + _videoLen) Restart();
-            };
+            _tick = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(40) };
+            _tick.Tick += (_, _) => OnTick();
             Root.Children.Add(Main);
             Root.Children.Add(Video);
             Root.Children.Add(InsetBorder);
@@ -102,34 +110,134 @@ public partial class MainWindow
             Resize(w, h);
         }
 
-        /// <summary>from 秒から len 秒をくり返し流す（len &lt;= 0 なら最後まで流す）。同じものならそのまま</summary>
-        public void PlayVideo(string path, double from, double len, int rot)
+        /// <summary>from 秒から 10 秒をくり返し流す（同じものならそのまま。試聴の再現中は何もしない）</summary>
+        public void PlayLoop(string path, double from, int rot)
         {
-            int angle = (IkeSlideShow.VideoRotation.Read(path) + rot) % 360;
-            if (_videoPath != null && string.Equals(_videoPath, path, StringComparison.OrdinalIgnoreCase)
-                && Math.Abs(_videoFrom - from) < 0.005 && _videoLen == len && _videoRot == angle) return;
-            bool samePath = _videoPath != null && string.Equals(_videoPath, path, StringComparison.OrdinalIgnoreCase) && _videoRot == angle;
-            _videoFrom = from; _videoLen = len; _videoRot = angle;
-            _videoRotate.Angle = angle;
-            if (samePath && _videoReady)
+            if (_mode is Mode.Audition or Mode.AfterEnd) return;
+            int angle = Angle(path, rot);
+            if (_mode == Mode.Loop && SameVideo(path, angle) && Math.Abs(_loopFrom - from) < 0.005) return;
+            _mode = Mode.Loop;
+            _loopFrom = from;
+            Video.Opacity = 1;
+            Main.Visibility = Visibility.Visible;
+            Open(path, angle, from);
+        }
+
+        /// <summary>試聴を再現する（音といっしょに。終了位置での挙動・フェードイン・フェードアウトも）</summary>
+        public void PlayAudition(string path, AuditionSpec spec, int rot)
+        {
+            _mode = Mode.Audition;
+            _au = spec;
+            _auStartTick = Environment.TickCount64;
+            _ended = false;
+            Main.Visibility = Visibility.Visible;
+            Video.Opacity = spec.FadeIn > 0.01 ? 0 : 1;
+            Open(path, Angle(path, rot), spec.From);
+        }
+
+        /// <summary>試聴をやめて 10 秒のくり返しに戻せる状態にする（■ 停止）</summary>
+        public void CancelAudition()
+        {
+            if (_mode is not (Mode.Audition or Mode.AfterEnd)) return;
+            _mode = Mode.None;
+            Video.Opacity = 1;
+            Main.Visibility = Visibility.Visible;
+        }
+
+        private int Angle(string path, int rot) => (IkeSlideShow.VideoRotation.Read(path) + rot) % 360;
+
+        private bool SameVideo(string path, int angle) =>
+            _videoPath != null && string.Equals(_videoPath, path, StringComparison.OrdinalIgnoreCase) && _videoRot == angle;
+
+        private void Open(string path, int angle, double pos)
+        {
+            if (SameVideo(path, angle) && _videoReady)
             {
-                Video.Position = TimeSpan.FromSeconds(from); // 同じファイルで位置だけ変わった
-                Video.Play();
+                Seek(pos); // 同じファイル: 位置だけ変える
+                if (_mode != Mode.AfterEnd) Video.Visibility = Visibility.Visible;
             }
             else
             {
                 _videoPath = path;
+                _videoRot = angle;
+                _videoRotate.Angle = angle;
                 _videoReady = false;
                 Video.Visibility = Visibility.Hidden;
                 Video.Source = new Uri(path);
                 Video.Play(); // 開く（MediaOpened で位置を合わせる）
             }
-            _loopTimer.Start();
+            _tick.Start();
+        }
+
+        private void Seek(double sec)
+        {
+            Video.Position = TimeSpan.FromSeconds(sec);
+            Video.Play();
+        }
+
+        private void OnTick()
+        {
+            if (!_videoReady && _mode != Mode.AfterEnd) return;
+            switch (_mode)
+            {
+                case Mode.Loop:
+                    if (Video.Position.TotalSeconds >= _loopFrom + PreviewLoopSec) Seek(_loopFrom);
+                    break;
+
+                case Mode.Audition:
+                {
+                    double pos = Video.Position.TotalSeconds;
+                    double end = _au.End > 0 ? _au.End
+                               : Video.NaturalDuration.HasTimeSpan ? Video.NaturalDuration.TimeSpan.TotalSeconds : double.MaxValue;
+                    // フェードイン（試聴を始めてから）・フェードアウト（終了位置の手前）。音と同じ時間
+                    double op = 1;
+                    double el = (Environment.TickCount64 - _auStartTick) / 1000.0;
+                    if (_au.FadeIn > 0.01 && el < _au.FadeIn) op = el / _au.FadeIn;
+                    if (_au.FadeOut > 0.01 && pos > end - _au.FadeOut) op = Math.Min(op, (end - pos) / _au.FadeOut);
+                    Video.Opacity = Math.Clamp(op, 0, 1);
+                    if (!_ended && pos < end - 0.03) break;
+                    _ended = false;
+                    switch (_au.After)
+                    {
+                        case AfterPlaybackBehavior.Loop:
+                            // ループ: ループ再生開始位置（なければ再生開始位置）へ。折り返しではフェードしない
+                            Video.Opacity = 1;
+                            Seek(_au.LoopStart);
+                            break;
+                        case AfterPlaybackBehavior.FreezeLastFrame:
+                            // 最終フレームで止める: 止めたまま 5 秒
+                            Video.Pause();
+                            Video.Opacity = 1;
+                            _mode = Mode.AfterEnd; _afterEndTick = Environment.TickCount64;
+                            break;
+                        default:
+                            // そのまま終了（次を再生も、この小窓ではここで終わり）: 黒にして 5 秒
+                            Video.Pause();
+                            Video.Visibility = Visibility.Hidden;
+                            Main.Visibility = Visibility.Hidden;
+                            _mode = Mode.AfterEnd; _afterEndTick = Environment.TickCount64;
+                            break;
+                    }
+                    break;
+                }
+
+                case Mode.AfterEnd:
+                    if (Environment.TickCount64 - _afterEndTick < AfterEndWaitMs) break;
+                    // 5 秒たったら 10 秒のくり返しへ（呼び出し側が PlayLoop する）
+                    _mode = Mode.None;
+                    Video.Opacity = 1;
+                    Main.Visibility = Visibility.Visible;
+                    AuditionFinished?.Invoke();
+                    break;
+            }
         }
 
         public void StopVideo()
         {
-            _loopTimer.Stop();
+            _tick.Stop();
+            _mode = Mode.None;
+            Main.Visibility = Visibility.Visible;
+            Video.Opacity = 1;
             if (_videoPath == null) return;
             _videoPath = null;
             _videoReady = false;
@@ -137,14 +245,6 @@ public partial class MainWindow
             Video.Stop();
             Video.Close();
             Video.Source = null;
-        }
-
-        private void Restart()
-        {
-            if (_videoPath == null) return;
-            if (_videoLen <= 0) { Video.Pause(); return; } // 試聴: 最後まで来たら止めておく
-            Video.Position = TimeSpan.FromSeconds(_videoFrom);
-            Video.Play();
         }
 
         public void Resize(double w, double h)
@@ -173,10 +273,14 @@ public partial class MainWindow
 
     /// <summary>流す長さ（再生開始位置から 10 秒をくり返す、v3.2.20〜）</summary>
     private const double PreviewLoopSec = 10;
+    /// <summary>試聴が「そのまま終了」「最終フレームで止める」で終わったあと、10 秒のくり返しに戻るまで（v3.2.21〜）</summary>
+    private const int AfterEndWaitMs = 5000;
 
-    // 試聴中（v3.2.20〜。詳細設定の小窓で、試聴の位置から音といっしょに流す）
-    private double _auditionFromSec = -1;
-    private int _auditionKey = -1;
+    /// <summary>試聴の再現に使う値（v3.2.21〜）。End &lt;= 0 はファイルの最後。LoopStart はループで戻る位置</summary>
+    private readonly record struct AuditionSpec(double From, double End, AfterPlaybackBehavior After, double LoopStart, double FadeIn, double FadeOut);
+
+    // 試聴（v3.2.20〜。詳細設定の小窓で、試聴の位置から音といっしょに流す。v3.2.21〜 終了位置での挙動・フェードも再現）
+    private AuditionSpec? _auditionToStart; // 次のタイマーで小窓の試聴を始める
 
     /// <summary>パッド詳細設定を開いたときに呼ぶ（ダイアログが出てから小窓のウィンドウを作る。モーダルの外のウィンドウは押せなくなるため）</summary>
     private void BeginDialogPreview(PadDetailDialog dlg)
@@ -206,18 +310,23 @@ public partial class MainWindow
         dlg.Closing += (_, _) => { if (_dialogPreviewWin != null) UI.DialogPlacement.Save(_dialogPreviewWin, _settings, "PadPreview"); };
     }
 
-    /// <summary>詳細設定の試聴が始まった・止まったとき（v3.2.20〜。fromSec &lt; 0 = 止まった）</summary>
-    private void NoteAudition(int key, double fromSec)
+    /// <summary>詳細設定の試聴が始まった（pad は入力中の値を入れたもの）・止まった（pad = null）とき（v3.2.20〜）</summary>
+    private void NoteAudition(PadSettings? pad, double fromSec)
     {
-        _auditionKey = fromSec >= 0 ? key : -1;
-        _auditionFromSec = fromSec;
-        if (_dialogPane != null && fromSec >= 0) _dialogPane.StopVideo(); // 頭から開き直して音と合わせる
+        if (pad == null) { _auditionToStart = null; _dialogPane?.CancelAudition(); return; }
+        _auditionToStart = new AuditionSpec(
+            From: fromSec,
+            End: pad.EndPositionSec,
+            After: pad.AfterPlayback,
+            LoopStart: pad.LoopStartSec >= 0 ? pad.LoopStartSec : pad.StartPositionSec,
+            FadeIn: _playback.FadeInSecOf(pad),
+            FadeOut: _playback.EndFadeSecOf(pad));
     }
 
     /// <summary>パッド詳細設定を閉じたときに呼ぶ</summary>
     private void EndDialogPreview()
     {
-        _auditionKey = -1; _auditionFromSec = -1;
+        _auditionToStart = null;
         _dialogPane?.StopVideo();
         _previewDialog = null;
         if (_dialogPreviewWin != null)
@@ -270,7 +379,7 @@ public partial class MainWindow
         }
         FillPane(_hoverPane!, path!, sec, rot, isImage, isStill);
         // 動画は再生開始位置から 10 秒をくり返し流す（音なし。開くまでは開始位置のコマ）
-        if (!isImage && !isStill) _hoverPane!.PlayVideo(path!, sec, PreviewLoopSec, rot);
+        if (!isImage && !isStill) _hoverPane!.PlayLoop(path!, sec, rot);
         else _hoverPane!.StopVideo();
         _hoverPane!.Resize(w, h);
         if (!ReferenceEquals(_previewPopup.PlacementTarget, tl))
@@ -321,12 +430,15 @@ public partial class MainWindow
             return;
         }
         FillPane(_dialogPane, t.path, t.sec, t.rot, t.isImage, t.isStill);
-        // 試聴が終わったら（パッドが止まったら）10 秒のくり返しに戻す
-        if (_auditionKey >= 0 && StateAt(_auditionKey) == ikePon.Audio.PadPlayState.Idle && _pendingAudioKey != _auditionKey)
-        { _auditionKey = -1; _auditionFromSec = -1; }
-        if (t.isImage || t.isStill) _dialogPane.StopVideo();
-        else if (_auditionKey >= 0) _dialogPane.PlayVideo(t.path, _auditionFromSec, 0, t.rot); // 試聴: その位置から音といっしょに
-        else _dialogPane.PlayVideo(t.path, t.sec, PreviewLoopSec, t.rot);                     // 再生開始位置から 10 秒をくり返す
+        if (t.isImage || t.isStill) { _auditionToStart = null; _dialogPane.StopVideo(); }
+        else if (_auditionToStart is { } au)
+        {
+            // 試聴: その位置から音といっしょに。終了位置での挙動（ループ・最終フレーム・そのまま終了）とフェードも再現し、
+            // 終わったら 5 秒おいて 10 秒のくり返しへ（PreviewPane が戻す）
+            _auditionToStart = null;
+            _dialogPane.PlayAudition(t.path, au, t.rot);
+        }
+        else _dialogPane.PlayLoop(t.path, t.sec, t.rot); // 再生開始位置から 10 秒をくり返す（試聴の再現中は何もしない）
         var (w, h) = PreviewSize(); // パッドのプレビューと同じ大きさ（v3.2.19〜）
         _dialogPane.Resize(w, h);
         if (!_dialogPreviewWin.IsVisible) _dialogPreviewWin.Show();

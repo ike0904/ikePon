@@ -2797,15 +2797,15 @@ public partial class MainWindow : Window
             StopPreview(key);
             // パッドのプレビューが ON なら、試聴の映像は DISPLAY に出さない（音だけ。中身は横の小窓で見える、v3.2.19〜）
             _auditionNoVideoKey = _settings.PadHoverPreview ? key : -1;
-            NoteAudition(key, fromSec); // 小窓でも試聴の位置から流す（v3.2.20〜）
             pad.CopyFrom(original);
             ApplyPadDialogResult(pad, dlg, keepFile: true);
+            NoteAudition(pad, fromSec); // 小窓でも試聴の位置から流す（v3.2.20〜。v3.2.21〜 終了位置での挙動も再現）
             ApplyPadSettingsToEngine(padIndex, pad);
             previewed = true;
             Logger.Log($"[MW] Preview pad={padIndex + 1} from {fromSec:F2}s");
             TriggerPadWithMovie(key, startAt: fromSec);
         };
-        dlg.PreviewStopRequested += () => { StopPreview(key); NoteAudition(key, -1); };
+        dlg.PreviewStopRequested += () => { StopPreview(key); NoteAudition(null, -1); };
         BeginDialogPreview(dlg); // 開いている間は中身の小窓を出したままにする（v3.2.16〜。v3.2.18〜 動かせて場所を覚える）
         bool confirmed;
         try { confirmed = dlg.ShowDialog() == true; }

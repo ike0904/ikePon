@@ -158,7 +158,7 @@
 | フェードアウト | チェックすると、終わるとき（再生終了位置で終わるとき、タップで止めるとき）にフェードアウトします。時間は全体設定の「フェードアウト時間」で一括指定（4.3 参照） |
 | 再生終了位置での挙動 | `そのまま終了`, `最終フレームで停止`（MOV, PIC の動画のみ）, `ループ`（SE・静止画以外。スライドショーは可）, `次のBGMを再生`（カテゴリにより `次のMOVを再生`, `次のPICを再生`。SE・表示時間が空欄の静止画以外。スライドショーは可。7.6 参照） |
 | 再生中タップで一時停止 | チェックすると、再生中のタップで一時停止・再開します。チェックしないと停止します（5.2 参照）。SE・静止画は選択不可 |
-| 試聴 | `▶ 開始から`, `▶ 終了 5 秒前`, `■ 停止`。OK を押す前の入力中の値で、このパッドをいつもどおり再生します（全体設定の「パッドのプレビュー」が ON なら、MOV, PIC の映像は DISPLAY に出さず、横の小窓で確かめます。OFF なら DISPLAY に出します）。再生終了位置・ループのつなぎ目などを、聞きながら・見ながら調整できます。ダイアログを閉じると止まり、キャンセルなら元の設定のままです。ファイルを変えたときは使えません |
+| 試聴 | `▶ 開始から`, `▶ 終了 5 秒前`, `■ 停止`。OK を押す前の入力中の値で、このパッドをいつもどおり再生します（全体設定の「パッドのプレビュー」が ON なら、MOV, PIC の映像は DISPLAY に出さず、横の小窓で確かめます。OFF なら DISPLAY に出します）。再生終了位置・ループのつなぎ目などを、聞きながら・見ながら調整できます。ダイアログを閉じると止まり、キャンセルなら元の設定のままです。ファイルを変えたとき・静止画のパッドでは使えません |
 
 再生開始位置・再生終了位置・ループ再生開始位置は、マウスのドラッグ・ホイールで **1 秒単位**（`Shift` を押しながらで **10 秒単位**）で調整できます。
 
@@ -264,9 +264,9 @@ ON なら再生中のタップで一時停止・再開、OFF なら停止しま�
 
 **中身の小窓：** MOV, PIC のパッド（小さいボタン以外の所）にマウスを乗せて少し待つと、中身が出ます（押す前に確かめられます。手元の画面だけで、DISPLAY には出ません）。
 出る場所は、KEYPAD を田の字に 4 つに分けたうち、乗せたパッドと同じ上下で左右が反対の 4 つのパッドの真ん中です（例：パッド 1 なら 3, 4, 7, 8 の真ん中）。ウィンドウを大きくすると大きく出ます。
-動画は最初の 1 分でいちばん派手なコマを大きく出し、右下に再生開始位置のコマ、左下に開始の時間を出します。
+動画は再生開始位置から 10 秒を音なしでくり返し流し、左下に開始の時間を出します。
 静止画にした動画は止める位置のコマ、静止画はその画像です（スライドショーのパッドは出ません）。
-離す・押すと消えます。パッド詳細設定を開いている間は、ダイアログの横に出したままにして、入力中の再生開始位置・回転・ファイルに付いてきます。このときの小窓はドラッグで動かせ、次に開くときはその場所に出ます（初めはダイアログに重ならない横）。
+離す・押すと消えます。パッド詳細設定を開いている間は、ダイアログの横に出したままにして、入力中の再生開始位置・回転・ファイルに付いてきます。このときの小窓はドラッグで動かせ、次に開くときはその場所に出ます（初めはダイアログに重ならない横）。試聴中は、試聴の位置から音といっしょに流れます。
 全体設定の「パッドのプレビュー（MOV・PIC）」で OFF にできます。それ以外の場所では「KEYPAD 1」のようにパッドの番号が表示されます。押せないときは、その理由も表示されます（例：「再生中タップ：停止（SE は一時停止がないので押せません）」「カテゴリ：BGM（LOCK 中は押せません）」）。
 
 #### マウスカーソルの形
@@ -1152,7 +1152,7 @@ Open by right-clicking a pad and selecting **Details...**, or point the mouse at
 | Fade Out | When checked, fades out when the pad ends (at the End Position, or when stopped by a tap). The duration is set by "Fade Out Duration" in Settings (see 4.3) |
 | At End Position | `Stop`, `Freeze Last Frame` (MOV and PIC video only), `Loop` (not for SE or still images; available for slideshows), `Play Next BGM` (`Play Next MOV`, `Play Next PIC` by category; not for SE or still images with a blank display time; available for slideshows; see 7.6) |
 | Pause on Tap | When checked, tapping a playing pad pauses/resumes it. When unchecked, the tap stops it (see 5.2). Not available for SE or still images |
-| Preview | `▶ Start`, `▶ End −5 s`, `■ Stop`. Plays this pad as usual with the values being entered, before you press OK (if "Pad Preview" is ON in Settings, MOV and PIC pictures are not shown on DISPLAY and you check them in the small window instead; if OFF, they are shown on DISPLAY). Use it to adjust the End Position, loop seams, etc. while listening and watching. Playback stops when the dialog closes; Cancel keeps the original settings. Not available after changing the file |
+| Preview | `▶ Start`, `▶ End −5 s`, `■ Stop`. Plays this pad as usual with the values being entered, before you press OK (if "Pad Preview" is ON in Settings, MOV and PIC pictures are not shown on DISPLAY and you check them in the small window instead; if OFF, they are shown on DISPLAY). Use it to adjust the End Position, loop seams, etc. while listening and watching. Playback stops when the dialog closes; Cancel keeps the original settings. Not available after changing the file or for still image pads |
 
 Start Position, End Position, and Loop Start Position can be adjusted by mouse drag or wheel in **1-second steps** (**10-second steps** while holding `Shift`).
 
@@ -1258,9 +1258,9 @@ While the mouse is over it, the current setting is shown in white at the right e
 
 **Contents window:** Pointing the mouse at a MOV or PIC pad (anywhere except the small buttons) for a moment shows its contents (so you can check before pressing; only on your screen, not on DISPLAY).
 It appears in the middle of the four pads on the opposite left/right side of the same upper/lower half of the KEYPAD (e.g. for pad 1, in the middle of 3, 4, 7 and 8). It gets larger when the window is larger.
-For video, the most eye-catching frame in the first minute is shown large, with the Start Position frame at the bottom right and the start time at the bottom left.
+For video, 10 seconds from the Start Position are played repeatedly without sound, with the start time at the bottom left.
 For video set as a still frame, the frame position is shown; for a still image, the image itself (not for slideshow pads).
-It disappears when you move away or press. While the pad details are open, it stays next to the dialog and follows the Start Position, rotation and file being entered. This window can be dragged, and it opens at the same place next time (the first time, beside the dialog without overlapping it).
+It disappears when you move away or press. While the pad details are open, it stays next to the dialog and follows the Start Position, rotation and file being entered. This window can be dragged, and it opens at the same place next time (the first time, beside the dialog without overlapping it). While previewing with the Preview buttons, it plays along with the sound from the preview position.
 It can be turned off with "Pad Preview (MOV, PIC)" in Settings. Elsewhere on the pad, the pad number is shown, e.g. "KEYPAD 1". When it cannot be pressed, the reason is also shown, e.g. "Tap while playing: Stop (SE has no pause, so this cannot be pressed)".
 
 #### Mouse Cursor Shapes
