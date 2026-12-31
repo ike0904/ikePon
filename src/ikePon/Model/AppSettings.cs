@@ -28,7 +28,7 @@ public class AppSettings
     public bool StandbyFadeIn { get; set; } = true;
     // STANDBY PIC を OFF にしたとき、スタンバイ画像をフェードアウトで消す（時間は全体設定のフェードアウト時間、v2.9.3〜）
     public bool StandbyFadeOut { get; set; } = true;
-    // スライドショー（スタンバイ画像のフォルダ・フォルダのパッドで共通、v2.9.2〜）
+    // スライドショー（スタンバイ画像のフォルダ・パッドのフォルダで共通、v2.9.2〜）
     public SlideShowSettings SlideShow { get; set; } = new();
     public double? MovieWindowX { get; set; }
     public double? MovieWindowY { get; set; }

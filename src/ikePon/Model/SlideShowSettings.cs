@@ -1,7 +1,7 @@
 namespace ikePon.Model;
 
 /// <summary>
-/// スライドショーの設定（v2.9.2〜）。スタンバイ画像にフォルダを指定したとき・フォルダのパッドで共通。
+/// スライドショーの設定（v2.9.2〜）。スタンバイ画像にフォルダを指定したとき・パッドのフォルダで共通。
 /// 再生はイケスライドショーの再生部品（IkeSlideShow.Core）が行う。ikePon では PIC 扱いで、動画の音は出さない
 /// </summary>
 public class SlideShowSettings

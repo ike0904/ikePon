@@ -1,12 +1,12 @@
 <div style="page-break-after: always; text-align: center; padding-top: 55mm;">
 <p style="font-size: 26pt; font-weight: bold; color: #1a1a2e; margin: 0 0 24px;">ikePon</p>
 <p style="font-size: 13pt; color: #333; margin: 0 0 16px;">ユーザーマニュアル / User Manual</p>
-<p style="font-size: 11pt; color: #888; margin: 0 0 32px;">v3.1.0</p>
+<p style="font-size: 11pt; color: #888; margin: 0 0 32px;">v3.2.0</p>
 <p style="font-size: 10pt; color: #555; margin: 0;">日本語マニュアルは次のページから始まります。</p>
 <p style="font-size: 10pt; color: #555; margin: 0;">English manual starts on the second half of this document.</p>
 </div>
 
-# ikePon v3.1 ユーザーマニュアル
+# ikePon v3.2 ユーザーマニュアル
 
 ---
 
@@ -598,15 +598,15 @@ LOCK, FULL SCREEN, DISPLAY, STANDBY PIC は、メニューバーの行（Languag
 MC やアナウンスの最中に、BGM・動画の音から **声の帯域（約 600 Hz〜3.7 kHz）だけを下げて**、話し声を聞き取りやすくする機能です。BGM 全体の音量を下げずに、声とぶつかる部分だけを抑えます。
 
 | 操作 | 動作 |
-|:---|:---------|
-| ON/OFF ボタン<br>（クリック、`M` キー） | TALK の ON / OFF（ON 中はボタンの枠が黄色） |
+|:------|:---------|
+| ON/OFF ボタン<br>（クリック、`M` キー） | TALK の ON / OFF（ON 中はボタンの枠が黄色になり、フェーダーを含めた TALK の列全体が赤くなる） |
 | TALK フェーダー | ON 中にどれだけ下げるかを設定（0〜127。127 で約 -15 dB） |
-| 切替, 押す間 ボタン | トークボタンモードを選択（下表。選んでいる方の枠が黄色） |
+| モードボタン<br>（ON/OFF の中の右上） | トークボタンモードを切り替え（下表。押すたびに絵が変わる）。TALK が ON の間は薄くなり、押しても変わらない |
 
 | トークボタンモード | 動作 |
-|:---|:---------|
-| 切替（初期値） | ボタン・`M` キー・フットスイッチを押すたびに ON / OFF が切り替わる |
-| 押す間 | ボタン（マウス）・`M` キー・フットスイッチのどれかを押している間だけ ON。離すと元の状態に戻る |
+|:------|:---------|
+| ⇄ 押すたびに切り替え（初期値） | ボタン・`M` キー・フットスイッチを押すたびに ON / OFF が切り替わる |
+| ↓ 押している間だけ | ボタン（マウス）・`M` キー・フットスイッチのどれかを押している間だけ ON。離すと元の状態に戻る |
 
 - SE には効きません（MOV/BGM のみ）
 - ON / OFF やフェーダー操作による変化はなめらかに行われるため、ノイズは出ません
@@ -665,7 +665,7 @@ STANDBY PIC ボタンで、スタンバイ画像を消して黒にすること�
 | 次に出すとき | 続きから（前回の続き）, 最初から（1 枚目から）。1 周で終わったスライドショーは、続きからでも最初から | 続きから |
 | サブフォルダも含める | フォルダの中のフォルダの写真・動画も流す | ON |
 | 横倒しの写真を自動回転 | 顔・文字の向きで、横倒しの写真をまっすぐにする | ON |
-| AI モデルでも向きを判定 | 自動回転に AI モデルも使う（試験的。初回に約 80 MB をダウンロード） | OFF |
+| AI モデルでも向きを判定 | 自動回転に AI モデルも使う（試験的）。初回だけ約 80 MB の AI モデルを追加でダウンロードします（オンにしたときに確認を表示。イケスライドショーと共通なので、どちらかで 1 回ダウンロードすれば済みます） | OFF |
 
 ### 9.4 黒画面検出
 
@@ -978,8 +978,8 @@ MIDI キーボードの鍵盤に ikePon の機能を割り当てます。白鍵�
 
 | バージョン | 日付 | 内容 |
 |:---|:------|:--------------------|
-| v3.1.0 | 2026-12-30 | スライドショーを追加（フォルダの写真・動画をゆっくりズーム・移動しながら流す。スタンバイ画像・パッドのどちらでも。イケスライドショーの再生部分を組み込み）。<br>スライドショー設定を追加（表示秒数, 動きの強さ, 順番, 動画の長さ, 次に出すとき, サブフォルダ, 自動回転）。<br>フォルダをパッドにドロップするとスライドショーのパッドになるよう変更（空いているパッドへの自動配置は、バンクボタンへのドロップのみ）。<br>STANDBY PIC ボタンを追加（スタンバイ画像の ON/OFF。`0` キー・MIDI でも操作でき、LOCK ON 中も使える。右クリックでカット・フェードを選べる）。<br>キーの割り当てを変更（LOCK `7`、FULL SCREEN `8`、DISPLAY `9`、STANDBY PIC `0`）。<br>映像の回転を追加（パッド詳細設定、PIC のパッドの回転ボタン）。写真を向きの情報（EXIF）に従って表示し、HEIC, HEIF に対応。<br>長い曲・大きな動画を、先頭を読んだらすぐ使えるよう変更（残りは再生しながら裏で読み込み、KEYPAD の見出しに件数を表示）。<br>「動画を静止画にする」を追加し、止める位置を波形の欄で見ながら変えられるよう変更（先頭のフレームも指定可）。<br>パッド詳細設定に試聴（開始から, 終了 5 秒前, 停止）を追加し、`Ctrl+D` で開けるよう変更。<br>波形の右クリックに、開始位置・終了位置・ループ開始位置のリセットを追加。<br>動画ウィンドウの映像が映る部分（タイトルバーを除く）を常に 16:9 にし、サイズも映る部分で扱うよう変更（初期 1280×720、最小 320×180）。<br>動作環境を .NET 10 に変更。<br>その他軽微な修正（設定画面の見た目をそろえ、チェックボックスを Windows 標準の見た目に、`Enter` で OK・`Esc` でキャンセル、Y/N 確認中の `ESC` でキャンセル、PIC の音量表示を消す、2 回目以降の動画の再生でシークが音だけになる不具合、DISPLAY を表示したまま終了すると動画ウィンドウの位置・サイズが保存されない不具合の修正など）。 |
-| v2.7.0 | 2026-12-29 | 画面を 16:9 にして配置を変更（LOCK, FULL SCREEN, DISPLAY はメニューバーの行へ、バンクは横 4 × 縦 2）。<br>波形（WAVE）を追加（BGM, MOV, SE の再生位置・残り時間の表示、クリックでシーク、拡大・縮小・スクロール。高さはパッドの音量に合わせ、音が割れる部分をオレンジで表示）。<br>波形の上で再生開始位置・再生終了位置・ループ再生開始位置を表示し、右クリック・ドラッグで変えられるよう変更。<br>出力メーター（OUT）を追加。<br>「素材ごとまとめて保存」を追加（フォルダに .ikp と Media フォルダを作り、使っているファイルをコピー）。<br>`.ikp` と同じフォルダより下にあるファイルは、`.ikp` から見た場所で保存するよう変更（フォルダごと別のドライブ・PC へ移しても開ける）。<br>キーの割り当てを変更（バンク `U` `I` `O` `P` / `J` `K` `L` `;`、TALK `M`）。<br>マウスを乗せたパッドの音量を `↑` `↓`、再生位置を `←` `→` で変えられるよう変更。<br>パッド・バンクの名前をその場で変えられるよう変更（`Ctrl+R`、右クリックの「名前を変更」）。<br>キーバッジのクリックで背景色を切り替えられるよう変更（`Shift`+クリックで逆順）。<br>TALK にトークボタンモードの「切替」「押す間」ボタンを追加。<br>その他軽微な修正（インフォメーション欄に Y, N ボタン、右クリックメニューに「キャンセル」とメニュー表示中の `ESC` はメニューを閉じるだけに、メイン画面の最大化でモニター全体に表示、マウスを乗せた場所の説明、前のプロジェクトへ戻すときの確認、`Ctrl+Q` で終了、MIDI の FULL SCREEN, DISPLAY（ノート 58, 59、キーボードモードの C#4, D#4）を廃止、音量を直接入力したあとの元に戻すの不具合修正など）。 |
+| v3.2.0 | 2026-12-31 | スライドショーを追加（フォルダの写真・動画をゆっくりズーム・移動しながら流す。スタンバイ画像・パッドのどちらでも。イケスライドショーの再生部分を組み込み）。<br>スライドショー設定を追加（表示秒数, 動きの強さ, 順番, 動画の長さ, 次に出すとき, サブフォルダ, 自動回転）。<br>フォルダをパッドにドロップするとスライドショーのパッドになるよう変更（空いているパッドへの自動配置は、バンクボタンへのドロップのみ）。<br>STANDBY PIC ボタンを追加（スタンバイ画像の ON/OFF。`0` キー・MIDI でも操作でき、LOCK ON 中も使える。右クリックでカット・フェードを選べる）。<br>キーの割り当てを変更（LOCK `7`、FULL SCREEN `8`、DISPLAY `9`、STANDBY PIC `0`）。<br>TALK の ON/OFF ボタンを大きくし、TALK 中はフェーダーを含めた TALK の列を赤で表示するよう変更。トークボタンモードは ON/OFF ボタンの中のボタン 1 つで切り替え（TALK 中は変えられない）。<br>映像の回転を追加（パッド詳細設定、PIC のパッドの回転ボタン）。写真を向きの情報（EXIF）に従って表示し、HEIC, HEIF に対応。<br>長い曲・大きな動画を、先頭を読んだらすぐ使えるよう変更（残りは再生しながら裏で読み込み、KEYPAD の見出しに件数を表示）。<br>「動画を静止画にする」を追加し、止める位置を波形の欄で見ながら変えられるよう変更（先頭のフレームも指定可）。<br>パッド詳細設定に試聴（開始から, 終了 5 秒前, 停止）を追加し、`Ctrl+D` で開けるよう変更。<br>波形の右クリックに、開始位置・終了位置・ループ開始位置のリセットを追加。<br>動画ウィンドウの映像が映る部分（タイトルバーを除く）を常に 16:9 にし、サイズも映る部分で扱うよう変更（初期 1280×720、最小 320×180）。<br>動作環境を .NET 10 に変更。<br>その他軽微な修正（設定画面の見た目をそろえ、チェックボックスを Windows 標準の見た目に、`Enter` で OK・`Esc` でキャンセル、Y/N 確認中の `ESC` でキャンセル、PIC の音量表示を消す、小さいボタン・キー表示の大きさを 18×18 にそろえる、スライドショーの AI モデルのダウンロード前に確認を表示、素材ごとまとめて保存の確認・完了画面を暗い色に、2 回目以降の動画の再生でシークが音だけになる不具合、DISPLAY を表示したまま終了すると動画ウィンドウの位置・サイズが保存されない不具合の修正など）。 |
+| v2.7.0 | 2026-12-29 | 画面を 16:9 にして配置を変更（LOCK, FULL SCREEN, DISPLAY はメニューバーの行へ、バンクは横 4 × 縦 2）。<br>波形（WAVE）を追加（BGM, MOV, SE の再生位置・残り時間の表示、クリックでシーク、拡大・縮小・スクロール。高さはパッドの音量に合わせ、音が割れる部分をオレンジで表示）。<br>波形の上で再生開始位置・再生終了位置・ループ再生開始位置を表示し、右クリック・ドラッグで変えられるよう変更。<br>出力メーター（OUT）を追加。<br>「素材ごとまとめて保存」を追加（フォルダに .ikp と Media フォルダを作り、使っているファイルをコピー）。<br>`.ikp` と同じフォルダより下にあるファイルは、`.ikp` から見た場所で保存するよう変更（フォルダごと別のドライブ・PC へ移しても開ける）。<br>キーの割り当てを変更（バンク `U` `I` `O` `P` / `J` `K` `L` `;`、TALK `M`）。<br>マウスを乗せたパッドの音量を `↑` `↓`、再生位置を `←` `→` で変えられるよう変更。<br>パッド・バンクの名前をその場で変えられるよう変更（`Ctrl+R`、右クリックの「名前を変更」）。<br>キーバッジのクリックで背景色を切り替えられるよう変更（`Shift`+クリックで逆順）。<br>TALK にトークボタンモードを選ぶボタンを追加。<br>その他軽微な修正（インフォメーション欄に Y, N ボタン、右クリックメニューに「キャンセル」とメニュー表示中の `ESC` はメニューを閉じるだけに、メイン画面の最大化でモニター全体に表示、マウスを乗せた場所の説明、前のプロジェクトへ戻すときの確認、`Ctrl+Q` で終了、MIDI の FULL SCREEN, DISPLAY（ノート 58, 59、キーボードモードの C#4, D#4）を廃止、音量を直接入力したあとの元に戻すの不具合修正など）。 |
 | v2.4.0 | 2026-12-26 | 「再生終了位置での挙動」に「次を再生」（➾）を追加（同じバンクの同じカテゴリの次のパッドへ進む）。<br>パッド・バンクの D&D で「挿入」「入れ替え」「上書き」を選べるよう変更。<br>パッド・バンクのカット・コピー・ペースト・削除に対応（右クリック, `Ctrl+X`, `Ctrl+C`, `Ctrl+V`, `Del`）。<br>フォルダをパッド・バンクにドロップすると、空いているパッドへ自動で配置。<br>再生中でもバンクを切り替えられるよう変更（再生は止まらない）。<br>フェードアウトを独立した設定（＞ バッジ）に、再生中タップを「停止」「一時停止」（‖ バッジ）に変更。<br>再生中に次のパッドを出したとき、即座に切り替えるよう変更（BGM のフェードアウト ON → フェードイン ON はクロスフェード）。<br>静止画の「再生終了位置」を表示時間として使えるよう変更。<br>LOCK OFF なら再生中もバッジを切り替えられるよう変更（LOCK ON 中はパッドの音量も変更不可）。<br>パッドの小ボタンにマウスを乗せると、メニューバー右端に説明を表示。<br>メニューに Language を追加。<br>音声出力でブザーのような音が鳴り続けることがある不具合を修正。<br>その他軽微な修正（読み込みの高速化、アイコン・色・マウスオーバー表示の調整、ダイアログのチェックボックス化など）。 |
 | v2.1.0 | 2026-12-21 | パッドごとのフェードイン（＜ バッジ）を追加。<br>動画を PIC にすると音無しで映像だけを流せ、BGM と同時に使えるよう変更（静止画も PIC）。<br>MOV と BGM を同時に鳴らさないよう変更。<br>MOV, PIC の動画で再生開始位置と再生終了位置を同じにして、そのフレームを静止画として表示できるよう変更。<br>スタンバイ画像のフェードインを ON/OFF できるよう変更（時間は全体設定のフェードイン時間）。<br>TALK 機能を追加（BGM・動画の声の帯域を下げて、MC を聞き取りやすくする）。<br>ミキサーを TALK, MOV/BGM, SE, MASTER の 4 本に変更。<br>MIDI にキーボードモード, オクターブ補正, CC 1, 7, 64（ピックアップ方式）, MIDI モニターを追加し、パッドモードのノート割り当てを変更。<br>ファイルメニューに「最近使ったファイル」を追加。<br>アプリ終了の確認を Y/N で表示し、未保存のときは警告色で表示するよう変更。<br>音声出力の安定性を向上。<br>その他軽微な修正・不具合の修正。 |
 | v1.7.0 | 2026-07-24 | 動画ウィンドウのサイズを変えたとき、16:9 を自動で保つよう変更。<br>連打防止時間の初期値を 500 ms から 100 ms に変更。<br>MOV の「最終フレームで停止」中に、右クリックのフェードアウト・カットアウト・一時停止／再開と ALL CUT が効くよう改善。<br>その他軽微な修正・安定性の向上。 |
@@ -990,7 +990,7 @@ MIDI キーボードの鍵盤に ikePon の機能を割り当てます。白鍵�
 
 <!-- EN_START -->
 
-# ikePon v3.1 User Manual
+# ikePon v3.2 User Manual
 
 ---
 
@@ -1582,15 +1582,15 @@ Press the **MU** button below each fader to mute that category (yellow border in
 During MCs or announcements, TALK **reduces only the vocal range (approx. 600 Hz–3.7 kHz)** of BGM/video audio so speech is easier to hear. Only the part that clashes with the voice is lowered, not the overall BGM volume.
 
 | Action | Result |
-|:---|:---------|
-| ON/OFF button<br>(click, `M` key) | Turn TALK ON / OFF (yellow border while ON) |
+|:------|:---------|
+| ON/OFF button<br>(click, `M` key) | Turn TALK ON / OFF (while ON, the button border turns yellow and the whole TALK column, including the fader, turns red) |
 | TALK fader | Sets how much to cut while ON (0–127; 127 ≈ -15 dB) |
-| Tgl, Hold buttons | Select the talk button mode (below; the selected one has a yellow border) |
+| Mode button<br>(top right inside the ON/OFF button) | Switches the talk button mode (below; the icon changes with each press). Dimmed and does nothing while TALK is ON |
 
 | Talk Button Mode | Behavior |
-|:---|:---------|
-| Tgl (default) | Each press of the button, `M` key, or foot switch toggles ON / OFF |
-| Hold | ON only while the button (mouse), `M` key, or foot switch is held. Returns to the previous state on release |
+|:------|:---------|
+| ⇄ Each press toggles (default) | Each press of the button, `M` key, or foot switch toggles ON / OFF |
+| ↓ On while held | ON only while the button (mouse), `M` key, or foot switch is held. Returns to the previous state on release |
 
 - Does not affect SE (MOV/BGM only)
 - Changes from ON / OFF or fader moves are smoothed, so no clicks or noise
@@ -1649,7 +1649,7 @@ Detailed settings are in Slideshow Settings, opened with **Settings...** next to
 | Next time shown | Continue (from where it left off), From start (from the first item). A slideshow that ended after one pass starts from the beginning even with Continue | Continue |
 | Include subfolders | Also plays photos and videos in folders inside the folder | ON |
 | Auto-rotate sideways photos | Straightens sideways photos using the direction of faces and text | ON |
-| Also use the AI model | Also uses an AI model for auto-rotation (experimental; about 80 MB is downloaded the first time) | OFF |
+| Also use the AI model | Also uses an AI model for auto-rotation (experimental). The AI model (about 80 MB) is downloaded once, the first time (a confirmation is shown when you turn it on; it is shared with ikeSlideShow, so one download in either app is enough) | OFF |
 
 ### 9.4 Black Screen Detection
 
@@ -1962,8 +1962,8 @@ The right end of the menu bar shows the incoming MIDI message and the function a
 
 | Version | Date | Notes |
 |:---|:------|:--------------------|
-| v3.1.0 | 2026-12-30 | Added the slideshow (plays the photos and videos in a folder with a slow zoom and pan; for the standby image or a pad; uses the playback part of ikeSlideShow).<br>Added Slideshow Settings (display time, motion strength, order, video length, next time shown, subfolders, auto-rotate).<br>Dropping a folder onto a pad now makes it a slideshow pad (automatic placement into empty pads is now only by dropping onto a bank button).<br>Added the STANDBY PIC button (turns the standby image ON/OFF; also with the `0` key and MIDI, and usable while LOCK is ON; right-click to choose cut or fade).<br>Changed the key assignments (LOCK `7`, FULL SCREEN `8`, DISPLAY `9`, STANDBY PIC `0`).<br>Added picture rotation (pad details, rotate button on PIC pads). Photos are shown according to their orientation information (EXIF), and HEIC and HEIF are supported.<br>Long songs and large videos can now be used as soon as their beginning is loaded (the rest is loaded in the background while playing; the count is shown in the KEYPAD heading).<br>Added "Still Frame", and the frame position can be changed in the waveform area while watching (the first frame can also be chosen).<br>Added Preview (Start, End −5 s, Stop) to the pad details, which can now be opened with `Ctrl+D`.<br>Added resetting the Start, End and Loop Start positions to the waveform right-click menu.<br>The picture area of the video window (excluding the title bar) is now always 16:9, and the window size is based on it (default 1280×720, minimum 320×180).<br>Now requires .NET 10.<br>Other minor fixes (consistent look of the settings dialogs, standard Windows check boxes, `Enter` for OK and `Esc` for Cancel, `ESC` cancels a Y/N confirmation, no volume display on PIC pads, fixed seeking moving only the sound on the second and later video playback, fixed the video window position and size not being saved when exiting with DISPLAY on, etc.). |
-| v2.7.0 | 2026-12-29 | The screen is now 16:9 with a new layout (LOCK, FULL SCREEN, DISPLAY moved to the menu bar row; banks are 4 across × 2 rows).<br>Added the waveform (WAVE): playback position and time left for BGM, MOV and SE, click to seek, zoom and scroll; the height follows the pad volume, and clipping parts are shown in orange.<br>The Start, End and Loop Start positions are shown on the waveform and can be changed by right-clicking or dragging.<br>Added the output meter (OUT).<br>Added "Save with Media" (creates a folder with the .ikp and a Media folder and copies the files in use).<br>Files in the same folder as the `.ikp` or below it are now saved relative to the `.ikp` (the folder can be moved to another drive or PC).<br>Changed the key assignments (banks `U` `I` `O` `P` / `J` `K` `L` `;`, TALK `M`).<br>Point the mouse at a pad and use `↑` `↓` to change its volume or `←` `→` to change the playback position.<br>Pads and banks can be renamed in place (`Ctrl+R`, "Rename" in the right-click menu).<br>Clicking a key badge changes the background color (`Shift`+click for reverse order).<br>Added the "Tgl" and "Hold" talk button mode buttons to TALK.<br>Other minor fixes (Y, N buttons in the information area, "Cancel" in the right-click menus and `ESC` while a menu is open only closes the menu, maximizing the main window shows it on the whole monitor, descriptions of what the mouse is over, confirmation when undoing back to the previous project, `Ctrl+Q` to exit, removed MIDI FULL SCREEN and DISPLAY (notes 58, 59; C#4, D#4 in Keyboard mode), fixed Undo after typing a volume directly, etc.). |
+| v3.2.0 | 2026-12-31 | Added the slideshow (plays the photos and videos in a folder with a slow zoom and pan; for the standby image or a pad; uses the playback part of ikeSlideShow).<br>Added Slideshow Settings (display time, motion strength, order, video length, next time shown, subfolders, auto-rotate).<br>Dropping a folder onto a pad now makes it a slideshow pad (automatic placement into empty pads is now only by dropping onto a bank button).<br>Added the STANDBY PIC button (turns the standby image ON/OFF; also with the `0` key and MIDI, and usable while LOCK is ON; right-click to choose cut or fade).<br>Changed the key assignments (LOCK `7`, FULL SCREEN `8`, DISPLAY `9`, STANDBY PIC `0`).<br>The TALK ON/OFF button is now larger, and the TALK column, including the fader, is shown in red while TALK is on. The talk button mode is switched with a single button inside the ON/OFF button (it cannot be changed while TALK is on).<br>Added picture rotation (pad details, rotate button on PIC pads). Photos are shown according to their orientation information (EXIF), and HEIC and HEIF are supported.<br>Long songs and large videos can now be used as soon as their beginning is loaded (the rest is loaded in the background while playing; the count is shown in the KEYPAD heading).<br>Added "Still Frame", and the frame position can be changed in the waveform area while watching (the first frame can also be chosen).<br>Added Preview (Start, End −5 s, Stop) to the pad details, which can now be opened with `Ctrl+D`.<br>Added resetting the Start, End and Loop Start positions to the waveform right-click menu.<br>The picture area of the video window (excluding the title bar) is now always 16:9, and the window size is based on it (default 1280×720, minimum 320×180).<br>Now requires .NET 10.<br>Other minor fixes (consistent look of the settings dialogs, standard Windows check boxes, `Enter` for OK and `Esc` for Cancel, `ESC` cancels a Y/N confirmation, no volume display on PIC pads, small buttons and key badges unified to 18×18, a confirmation before downloading the slideshow AI model, dark confirmation and completion dialogs for Save with Media, fixed seeking moving only the sound on the second and later video playback, fixed the video window position and size not being saved when exiting with DISPLAY on, etc.). |
+| v2.7.0 | 2026-12-29 | The screen is now 16:9 with a new layout (LOCK, FULL SCREEN, DISPLAY moved to the menu bar row; banks are 4 across × 2 rows).<br>Added the waveform (WAVE): playback position and time left for BGM, MOV and SE, click to seek, zoom and scroll; the height follows the pad volume, and clipping parts are shown in orange.<br>The Start, End and Loop Start positions are shown on the waveform and can be changed by right-clicking or dragging.<br>Added the output meter (OUT).<br>Added "Save with Media" (creates a folder with the .ikp and a Media folder and copies the files in use).<br>Files in the same folder as the `.ikp` or below it are now saved relative to the `.ikp` (the folder can be moved to another drive or PC).<br>Changed the key assignments (banks `U` `I` `O` `P` / `J` `K` `L` `;`, TALK `M`).<br>Point the mouse at a pad and use `↑` `↓` to change its volume or `←` `→` to change the playback position.<br>Pads and banks can be renamed in place (`Ctrl+R`, "Rename" in the right-click menu).<br>Clicking a key badge changes the background color (`Shift`+click for reverse order).<br>Added buttons to choose the talk button mode in TALK.<br>Other minor fixes (Y, N buttons in the information area, "Cancel" in the right-click menus and `ESC` while a menu is open only closes the menu, maximizing the main window shows it on the whole monitor, descriptions of what the mouse is over, confirmation when undoing back to the previous project, `Ctrl+Q` to exit, removed MIDI FULL SCREEN and DISPLAY (notes 58, 59; C#4, D#4 in Keyboard mode), fixed Undo after typing a volume directly, etc.). |
 | v2.4.0 | 2026-12-26 | Added "Play Next" (➾) to "At End Position" (moves on to the next pad of the same category in the bank).<br>Pad and bank D&D now let you choose Insert, Swap or Overwrite.<br>Added Cut, Copy, Paste and Delete for pads and banks (right-click, `Ctrl+X`, `Ctrl+C`, `Ctrl+V`, `Del`).<br>Dropping a folder onto a pad or bank places its files into the empty pads automatically.<br>Banks can now be switched during playback (playback does not stop).<br>Fade Out is now a separate setting (> badge), and Tap While Playing is now "stop" or "pause" (‖ badge).<br>Starting the next pad during playback now switches immediately (BGM with Fade Out ON → BGM with Fade In ON crossfades).<br>The End Position of a still image can now be used as its display time.<br>With LOCK OFF, badges can be changed during playback (with LOCK ON, pad volume cannot be changed either).<br>Pointing the mouse at a small pad button shows its description at the right end of the menu bar.<br>Added the Language menu.<br>Fixed: a buzzing sound could continue in audio output.<br>Other minor fixes (faster loading, adjusted icons, colors and mouse-over display, check boxes in dialogs, etc.). |
 | v2.1.0 | 2026-12-21 | Added per-pad Fade In (< badge).<br>Video set to PIC now plays picture only, without sound, and can be used together with BGM (still images are PIC too).<br>MOV and BGM no longer play at the same time.<br>For MOV and PIC video, the Start Position and End Position can be the same, showing that frame as a still image.<br>The standby image fade-in can now be turned ON/OFF (duration is the Fade In Duration in Settings).<br>Added TALK (lowers the vocal range of BGM/video so MCs are easier to hear).<br>Mixer is now TALK, MOV/BGM, SE, MASTER.<br>Added MIDI Keyboard modes, Octave Offset, CC 1, 7, 64 (pickup mode) and the MIDI monitor, and changed the Pad mode note assignments.<br>Added "Recent Files" to the File menu.<br>Exiting the app now asks Y/N, shown in the warning color when there are unsaved changes.<br>Improved audio output stability.<br>Other minor fixes and bug fixes. |
 | v1.7.0 | 2026-07-24 | The video window now keeps 16:9 automatically when resized.<br>Changed the default rapid-fire prevention time from 500 ms to 100 ms.<br>While a MOV is frozen on the last frame, right-click Fade Out, Cut Out, Pause/Resume and ALL CUT now work.<br>Other minor fixes and stability improvements. |

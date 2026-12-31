@@ -39,11 +39,9 @@
     <sys:String x:Key="Str_Info_StandbyOff">Standby image OFF</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_PaSeparate">PA Separate Mode</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_MidiDevice">MIDI Input Device</sys:String>
-    <sys:String x:Key="Str_Dlg_Settings_Interlock">Interlock</sys:String>
-    <sys:String x:Key="Str_Dlg_Settings_RapidFire">Rapid Fire Prevention</sys:String>
-    <sys:String x:Key="Str_Dlg_Settings_Audio">Audio Settings</sys:String>
+    <sys:String x:Key="Str_Dlg_Settings_RapidFire">Interlock (Rapid Fire Prevention)</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_Preload">Preload Limit</sys:String>
-    <sys:String x:Key="Str_Dlg_Settings_AudioNote">* Audio setting changes take effect after app restart.</sys:String>
+    <sys:String x:Key="Str_Dlg_Settings_PreloadNote">* Preload Limit changes take effect after app restart.</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_MidiNone">None (disabled)</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_MidiMode">MIDI Input Mode</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_MidiModePad">Pad</sys:String>
@@ -289,7 +287,7 @@
     <sys:String x:Key="Str_SlideShow_SumRotateAi">auto-rotate (AI)</sys:String>
     <sys:String x:Key="Str_SlideShow_SumSep"> / </sys:String>
     <sys:String x:Key="Str_SlideShow_Title">Slideshow Settings</sys:String>
-    <sys:String x:Key="Str_SlideShow_Hint">Shared by the standby image folder and folder pads</sys:String>
+    <sys:String x:Key="Str_SlideShow_Hint">Shared by the standby image folder and pad folders</sys:String>
     <sys:String x:Key="Str_SlideShow_Seconds">Display time</sys:String>
     <sys:String x:Key="Str_SlideShow_Motion">Motion strength (0–10)</sys:String>
     <sys:String x:Key="Str_SlideShow_Order">Order</sys:String>

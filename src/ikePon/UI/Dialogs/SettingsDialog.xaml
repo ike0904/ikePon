@@ -192,7 +192,7 @@
 
         <Separator Background="#383838" Margin="0,8"/>
 
-        <!-- スライドショー（スタンバイ画像のフォルダ・フォルダのパッドで共通、v2.9.2〜）。中身は別の画面で設定する -->
+        <!-- スライドショー（スタンバイ画像のフォルダ・パッドのフォルダで共通、v2.9.2〜）。中身は別の画面で設定する -->
         <Grid Height="30">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/>
@@ -254,15 +254,14 @@
 
         <Separator Background="#383838" Margin="0,8"/>
 
-        <!-- インターロック -->
-        <TextBlock Text="{StaticResource Str_Dlg_Settings_Interlock}" FontWeight="Bold" FontSize="12"
-                   Foreground="#AAAAAA" Margin="0,0,0,4"/>
+        <!-- インターロック・プリロード上限（v3.2.7〜 見出しをやめて 1 行ずつに。プリロードは動画パッドの音声も対象） -->
         <Grid>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="210"/>
             </Grid.ColumnDefinitions>
             <Grid.RowDefinitions>
+                <RowDefinition Height="30"/>
                 <RowDefinition Height="30"/>
             </Grid.RowDefinitions>
             <TextBlock Grid.Row="0" Text="{StaticResource Str_Dlg_Settings_RapidFire}"/>
@@ -273,23 +272,8 @@
                          PreviewMouseUp="NumericBox_MouseUp" MouseWheel="NumericBox_MouseWheel"/>
                 <Label Content="ms" Margin="4,0,0,0"/>
             </StackPanel>
-        </Grid>
-
-        <Separator Background="#383838" Margin="0,8"/>
-
-        <!-- オーディオ設定 -->
-        <TextBlock Text="{StaticResource Str_Dlg_Settings_Audio}" FontWeight="Bold" FontSize="12"
-                   Foreground="#AAAAAA" Margin="0,0,0,4"/>
-        <Grid>
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="210"/>
-            </Grid.ColumnDefinitions>
-            <Grid.RowDefinitions>
-                <RowDefinition Height="30"/>
-            </Grid.RowDefinitions>
-            <TextBlock Grid.Row="0" Text="{StaticResource Str_Dlg_Settings_Preload}"/>
-            <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+            <TextBlock Grid.Row="1" Text="{StaticResource Str_Dlg_Settings_Preload}"/>
+            <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                 <TextBox InputMethod.IsInputMethodEnabled="False" x:Name="TbPreload"
                          KeyDown="NumericBox_KeyDown" LostFocus="NumericBox_LostFocus"
                          PreviewMouseDown="NumericBox_MouseDown" PreviewMouseMove="NumericBox_MouseMove"
@@ -298,7 +282,7 @@
             </StackPanel>
         </Grid>
 
-        <TextBlock Text="{StaticResource Str_Dlg_Settings_AudioNote}"
+        <TextBlock Text="{StaticResource Str_Dlg_Settings_PreloadNote}"
                    FontSize="10" Foreground="#AAAAAA" Margin="0,2,0,0" TextWrapping="Wrap"/>
 
         <Separator Background="#383838" Margin="0,12"/>

@@ -728,8 +728,8 @@ DISPLAY ON 中に、何らかのトラブルで映像もスタンバイ画像も
 | MIDI 入力デバイス | MIDIコントローラーを選択（詳細は「13. MIDIコントロール機能」を参照） | なし（無効） |
 | MIDI入力モード | パッド, キーボード, キーボード（シンプル）（13.2 参照） | パッド |
 | オクターブ補正 | キーボード系モードで受信ノートをオクターブ単位でずらす（-2〜+2） | 0 |
-| 連打防止時間 | 同一パッドの連打を無視する時間 | 100 ms |
-| プリロード上限 | 最初に読み込む秒数。ここまで読んだらパッドを使え、残りは再生しながら裏で読み込みます（変更後は再起動が必要） | 10 秒 |
+| インターロック（連打防止時間） | 同一パッドの連打を無視する時間 | 100 ms |
+| プリロード上限 | 最初に読み込む秒数（動画パッドの音声も）。ここまで読んだらパッドを使え、残りは再生しながら裏で読み込みます（変更後は再起動が必要） | 10 秒 |
 
 **注意：** プリロード上限を変更して OK を押すと、再起動確認が表示されます。`Y` で即座にアプリを再起動します。表示言語はメニューの Language で切り替えます（3 参照）。
 
@@ -1712,8 +1712,8 @@ Pads that could not be re-linked are shown with a **red blinking border** and a 
 | MIDI Input Device | Select a MIDI controller (see section 13 for details) | None |
 | MIDI Input Mode | Pad, Keyboard, Keyboard (Simple) (see 13.2) | Pad |
 | Octave Offset | Shifts received notes by octaves in keyboard modes (-2 to +2) | 0 |
-| Rapid Fire Prevention | Ignore interval for repeated presses on the same pad | 100 ms |
-| Preload Limit | Seconds loaded first. A pad can be used once this much is loaded, and the rest is loaded in the background while playing (restart required after change) | 10 sec |
+| Interlock (Rapid Fire Prevention) | Ignore interval for repeated presses on the same pad | 100 ms |
+| Preload Limit | Seconds loaded first (including the audio of video pads). A pad can be used once this much is loaded, and the rest is loaded in the background while playing (restart required after change) | 10 sec |
 
 **Note:** If you change the Preload Limit and press OK, a restart confirmation appears. Press `Y` to restart the app immediately. The display language is switched from the Language menu (see 3).
 

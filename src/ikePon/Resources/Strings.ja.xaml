@@ -39,11 +39,9 @@
     <sys:String x:Key="Str_Info_StandbyOff">スタンバイ画像消去中</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_PaSeparate">PAセパレートモード</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_MidiDevice">MIDI入力デバイス</sys:String>
-    <sys:String x:Key="Str_Dlg_Settings_Interlock">インターロック</sys:String>
-    <sys:String x:Key="Str_Dlg_Settings_RapidFire">連打防止時間</sys:String>
-    <sys:String x:Key="Str_Dlg_Settings_Audio">オーディオ設定</sys:String>
+    <sys:String x:Key="Str_Dlg_Settings_RapidFire">インターロック（連打防止時間）</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_Preload">プリロード上限</sys:String>
-    <sys:String x:Key="Str_Dlg_Settings_AudioNote">※ オーディオ設定の変更はアプリ再起動後に反映されます。</sys:String>
+    <sys:String x:Key="Str_Dlg_Settings_PreloadNote">※ プリロード上限の変更はアプリ再起動後に反映されます。</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_MidiNone">なし（無効）</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_MidiMode">MIDI入力モード</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_MidiModePad">パッド</sys:String>
@@ -289,7 +287,7 @@
     <sys:String x:Key="Str_SlideShow_SumRotateAi">自動回転(AI)</sys:String>
     <sys:String x:Key="Str_SlideShow_SumSep">・</sys:String>
     <sys:String x:Key="Str_SlideShow_Title">スライドショー設定</sys:String>
-    <sys:String x:Key="Str_SlideShow_Hint">スタンバイ画像のフォルダ・フォルダのパッドで共通</sys:String>
+    <sys:String x:Key="Str_SlideShow_Hint">スタンバイ画像のフォルダ・パッドのフォルダで共通</sys:String>
     <sys:String x:Key="Str_SlideShow_Seconds">表示秒数</sys:String>
     <sys:String x:Key="Str_SlideShow_Motion">動きの強さ（0〜10）</sys:String>
     <sys:String x:Key="Str_SlideShow_Order">順番</sys:String>
