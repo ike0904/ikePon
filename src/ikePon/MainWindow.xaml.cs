@@ -1923,7 +1923,7 @@ public partial class MainWindow : Window
             if (_videoLoopingKey != capturedPad) return;
             // _videoLoopingKey は通常ループ時は VideoShown まで保持（黄色枠維持）
 
-            bool displayOn      = _movieCtrl.DisplayActive;
+            bool displayOn      = VideoOutFor(capturedPad); // 試聴で映像を出さないときは音だけでループ（v3.2.19〜）
             bool sessionChanged = _movieLoopSession != capturedSess;
 
             if (!displayOn || sessionChanged)
@@ -1971,6 +1971,12 @@ public partial class MainWindow : Window
     // ------------------------------------------------------------------
     /// <param name="key">パッドの通し番号（bank * 16 + pad）。表示中以外のバンクのパッドも指定できる</param>
     /// <param name="fromLoop">「次の同じカテゴリを再生」が次のパッドを出すとき true（その状態は呼び出し元が管理する）</param>
+    // 試聴で映像を DISPLAY に出さないパッド（v3.2.19〜。パッドのプレビューが ON のとき。-1 = なし）
+    private int _auditionNoVideoKey = -1;
+
+    /// <summary>このパッドの映像を DISPLAY に出すか（DISPLAY ON で、試聴の映像なしでない）</summary>
+    private bool VideoOutFor(int key) => _movieCtrl.DisplayActive && key != _auditionNoVideoKey;
+
     private void TriggerPadWithMovie(int key, bool fadeOut = false, bool stopImmediate = false, bool fromLoop = false,
                                      float? startAt = null)
     {
@@ -1988,6 +1994,8 @@ public partial class MainWindow : Window
 
         if (isImagePad)
         {
+            // 試聴で映像を出さない静止画は何もしない（音がない。中身は小窓で見える、v3.2.19〜）
+            if (key == _auditionNoVideoKey && !fadeOut && !stopImmediate) return;
             // 静止画パッド: 音声なし、映像のみ制御
             if (stopImmediate)
             {
@@ -2091,7 +2099,7 @@ public partial class MainWindow : Window
             CancelVideoLoop(); _currentMovieKey = key;
             _movieSecTick = -1; // 前の再生の時計を止める（最初の映像が出たら StartMovieWallClock で始める、v3.0.6〜）
             _currentVideoIsPic = pad.Category == AudioCategory.Picture;
-            if (_movieCtrl.DisplayActive)
+            if (VideoOutFor(key))
             {
                 // DISPLAY ON: VideoShown 発火まで音声を保留
                 _movieCtrl.PlayVideo(pad.FilePath!, startSecOverride, pad.EndPositionSec, PlaybackController.VideoAfterOf(pad),
@@ -2787,6 +2795,8 @@ public partial class MainWindow : Window
         dlg.PreviewRequested += fromSec =>
         {
             StopPreview(key);
+            // パッドのプレビューが ON なら、試聴の映像は DISPLAY に出さない（音だけ。中身は横の小窓で見える、v3.2.19〜）
+            _auditionNoVideoKey = _settings.PadHoverPreview ? key : -1;
             pad.CopyFrom(original);
             ApplyPadDialogResult(pad, dlg, keepFile: true);
             ApplyPadSettingsToEngine(padIndex, pad);
@@ -2803,6 +2813,7 @@ public partial class MainWindow : Window
         if (previewed)
         {
             StopPreview(key);
+            _auditionNoVideoKey = -1;
             pad.CopyFrom(original);
             ApplyPadSettingsToEngine(padIndex, pad);
         }
@@ -3862,6 +3873,7 @@ public partial class MainWindow : Window
             var pad = PadAt(i);
             if (!IsVideoPad(pad)) continue;
             if (string.IsNullOrEmpty(pad!.FilePath)) continue;
+            if (i == _auditionNoVideoKey) continue; // 試聴で映像を出さないパッド（v3.2.19〜）
             float pos       = SrcAt(i).PlaybackPosition;
             float totalSec  = SrcAt(i).FileTotalSec;
             double startSec = pos * totalSec;

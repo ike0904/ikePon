@@ -19,7 +19,7 @@ namespace ikePon;
 public partial class MainWindow
 {
     private const int HoverDelayMs = 350;
-    private const double DialogPreviewW = 384, DialogPreviewH = 216;
+    private const double DialogPreviewW = 384, DialogPreviewH = 216; // 大きさを決められないとき（パッドがまだ並んでいないなど）
 
     private Popup? _previewPopup;
     private PreviewPane? _hoverPane;
@@ -60,7 +60,8 @@ public partial class MainWindow
                 HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom,
                 Margin = new Thickness(6, 0, 0, 6),
             };
-            Root = new Grid { Background = Brushes.Black };
+            // 画素にそろえて描く（1px の枠の内側にぴったり 16:9 を置く。にじみ・すき間の黒い線を出さない）
+            Root = new Grid { Background = Brushes.Black, UseLayoutRounding = true, SnapsToDevicePixels = true };
             Root.Children.Add(Main);
             Root.Children.Add(InsetBorder);
             Root.Children.Add(Label);
@@ -98,7 +99,8 @@ public partial class MainWindow
         dlg.ContentRendered += (_, _) =>
         {
             if (_previewDialog != dlg) return;
-            _dialogPane = new PreviewPane(DialogPreviewW, DialogPreviewH);
+            var (pw, ph) = PreviewSize();
+            _dialogPane = new PreviewPane(pw, ph);
             var win = new Window
             {
                 Owner = dlg, WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false,
@@ -151,15 +153,14 @@ public partial class MainWindow
         double sec = pad.StartPositionSec;
         int rot = PadSettings.NormalizeRotation(pad.RotationDeg);
 
-        // 田の字の反対側（同じ上下・反対の左右）の 2×2 パッドの真ん中に、16:9 で入るだけ大きく
+        // 田の字の反対側（同じ上下・反対の左右）の 2×2 パッドの真ん中に
         int row = _hoverPadIdx / 4, col = _hoverPadIdx % 4;
         int r0 = row < 2 ? 0 : 2, c0 = col < 2 ? 2 : 0;
         var tl = _padButtons[r0 * 4 + c0];
         var br = _padButtons[(r0 + 1) * 4 + c0 + 1];
         Point q = br.TranslatePoint(new Point(br.ActualWidth, br.ActualHeight), tl);
-        double w = Math.Max(160, Math.Min(q.X - 8, (q.Y - 8) * 16 / 9));
-        double h = Math.Round(w * 9 / 16);
-        double offX = (q.X - w) / 2 - 1, offY = (q.Y - h) / 2 - 1; // 枠の 1px
+        var (w, h) = PreviewSize();
+        double offX = Math.Round((q.X - w) / 2) - 1, offY = Math.Round((q.Y - h) / 2) - 1; // 枠の 1px
 
         if (_previewPopup == null)
         {
@@ -182,6 +183,21 @@ public partial class MainWindow
         if (!_previewPopup.IsOpen) _previewPopup.IsOpen = true;
     }
 
+    /// <summary>
+    /// 小窓の中（枠の内側）の大きさ: 2×2 パッドに 16:9 で入る大きさの 9 割（v3.2.19〜。v3.2.17〜v3.2.18 は 4px ずつあけただけで大きすぎた）。
+    /// 幅を 16 の倍数にして、高さがちょうど 9/16 になるようにする（端数で左右に黒い線が出ないように）。パッド詳細設定の小窓も同じ大きさ
+    /// </summary>
+    private (double w, double h) PreviewSize()
+    {
+        var tl = _padButtons[0];
+        var br = _padButtons[5];
+        if (tl == null || br == null || tl.ActualWidth <= 0) return (DialogPreviewW, DialogPreviewH);
+        Point q = br.TranslatePoint(new Point(br.ActualWidth, br.ActualHeight), tl);
+        double fit = Math.Min(q.X, q.Y * 16 / 9) * 0.9;
+        double w = Math.Max(160, Math.Floor(fit / 16) * 16);
+        return (w, w * 9 / 16);
+    }
+
     /// <summary>パッド詳細設定の横の小窓: 入力中の値で（マウスがどこにあっても出したまま）。出すものがなければ隠す</summary>
     private void UpdateDialogPreview()
     {
@@ -193,6 +209,8 @@ public partial class MainWindow
             return;
         }
         FillPane(_dialogPane, t.path, t.sec, t.rot, t.isImage, t.isStill, highlight: false);
+        var (w, h) = PreviewSize(); // パッドのプレビューと同じ大きさ（v3.2.19〜）
+        _dialogPane.Resize(w, h);
         if (!_dialogPreviewWin.IsVisible) _dialogPreviewWin.Show();
     }
 
@@ -242,7 +260,13 @@ public partial class MainWindow
             bmp = StillFrameCache.TryGetPreview(path, sec, rot);
             if (bmp == null && !StillFrameCache.PreviewFailed(path, sec, rot)) StillFrameCache.RequestPreview(path, sec, rot);
         }
-        if (bmp != null) { img.Source = bmp; curKey = key; return; }
+        if (bmp != null)
+        {
+            // ほぼ 16:9 の画像（ほとんどの動画）は枠いっぱいに（縮めたときの端数で左右・上下に細い黒い線が出ないように）。それ以外は全体が入るように
+            double aspect = (double)bmp.PixelWidth / Math.Max(1, bmp.PixelHeight);
+            img.Stretch = Math.Abs(aspect - 16.0 / 9.0) < 0.02 ? Stretch.UniformToFill : Stretch.Uniform;
+            img.Source = bmp; curKey = key; return;
+        }
         // 撮れるまでは前の画像を残す（同じファイルで位置を動かしている途中）。別のファイル・なしなら消す。次のタイマーでまた取りに来る
         if (key.Length == 0 || !SamePath(curKey, key)) { img.Source = null; curKey = key.Length == 0 ? "" : "-"; }
     }

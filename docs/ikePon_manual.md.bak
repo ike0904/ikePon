@@ -266,7 +266,7 @@ ON なら再生中のタップで一時停止・再開、OFF なら停止しま�
 出る場所は、KEYPAD を田の字に 4 つに分けたうち、乗せたパッドと同じ上下で左右が反対の 4 つのパッドの真ん中です（例：パッド 1 なら 3, 4, 7, 8 の真ん中）。ウィンドウを大きくすると大きく出ます。
 動画は最初の 1 分でいちばん派手なコマを大きく出し、右下に再生開始位置のコマ、左下に開始の時間を出します。
 静止画にした動画は止める位置のコマ、静止画はその画像です（スライドショーのパッドは出ません）。
-離す・押すと消えます。パッド詳細設定を開いている間は、ダイアログの横に出したままにして、入力中の再生開始位置・回転・ファイルに付いてきます。
+離す・押すと消えます。パッド詳細設定を開いている間は、ダイアログの横に出したままにして、入力中の再生開始位置・回転・ファイルに付いてきます。このときの小窓はドラッグで動かせ、次に開くときはその場所に出ます（初めはダイアログに重ならない横）。
 全体設定の「パッドのプレビュー（MOV・PIC）」で OFF にできます。それ以外の場所では「KEYPAD 1」のようにパッドの番号が表示されます。押せないときは、その理由も表示されます（例：「再生中タップ：停止（SE は一時停止がないので押せません）」「カテゴリ：BGM（LOCK 中は押せません）」）。
 
 #### マウスカーソルの形
@@ -1260,7 +1260,7 @@ While the mouse is over it, the current setting is shown in white at the right e
 It appears in the middle of the four pads on the opposite left/right side of the same upper/lower half of the KEYPAD (e.g. for pad 1, in the middle of 3, 4, 7 and 8). It gets larger when the window is larger.
 For video, the most eye-catching frame in the first minute is shown large, with the Start Position frame at the bottom right and the start time at the bottom left.
 For video set as a still frame, the frame position is shown; for a still image, the image itself (not for slideshow pads).
-It disappears when you move away or press. While the pad details are open, it stays next to the dialog and follows the Start Position, rotation and file being entered.
+It disappears when you move away or press. While the pad details are open, it stays next to the dialog and follows the Start Position, rotation and file being entered. This window can be dragged, and it opens at the same place next time (the first time, beside the dialog without overlapping it).
 It can be turned off with "Pad Preview (MOV, PIC)" in Settings. Elsewhere on the pad, the pad number is shown, e.g. "KEYPAD 1". When it cannot be pressed, the reason is also shown, e.g. "Tap while playing: Stop (SE has no pause, so this cannot be pressed)".
 
 #### Mouse Cursor Shapes
