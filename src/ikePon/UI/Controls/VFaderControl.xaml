@@ -234,7 +234,7 @@
                                     <!-- マウスオーバーでうっすら明るく（v2.3.6〜） -->
                                     <Border x:Name="Hover" Background="#18FFFFFF" CornerRadius="2" Visibility="Collapsed" IsHitTestVisible="False"/>
                                     <!-- ON/OFF はボタンの上下左右の真ん中（v3.1.2〜） -->
-                                    <TextBlock Text="ON/OFF" FontSize="11" FontWeight="Bold" Foreground="White"
+                                    <TextBlock Text="ON/OFF" FontSize="12" FontWeight="Bold" Foreground="White"
                                                HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                     <Border Style="{StaticResource KeyBadge}" Margin="0,0,3,3">
                                         <TextBlock Text="M" Style="{StaticResource KeyBadgeText}"/>
