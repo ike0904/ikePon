@@ -793,9 +793,9 @@
                                             <Rectangle x:Name="OutClipR" Fill="#FF3030" Height="4" VerticalAlignment="Top" Visibility="Hidden"/>
                                         </Grid>
                                     </Border>
-                                    <TextBlock x:Name="OutLabelL" Grid.Row="2" Grid.Column="0" Text="L" FontSize="10" FontWeight="SemiBold"
+                                    <TextBlock x:Name="OutLabelL" Grid.Row="2" Grid.Column="0" Text="L" FontSize="12" FontWeight="SemiBold"
                                                Foreground="#AAAAAA" HorizontalAlignment="Center" Margin="0,4,0,0"/>
-                                    <TextBlock x:Name="OutLabelR" Grid.Row="2" Grid.Column="1" Text="R" FontSize="10" FontWeight="SemiBold"
+                                    <TextBlock x:Name="OutLabelR" Grid.Row="2" Grid.Column="1" Text="R" FontSize="12" FontWeight="SemiBold"
                                                Foreground="#AAAAAA" HorizontalAlignment="Center" Margin="0,4,0,0"/>
                                 </Grid>
                             </Border>

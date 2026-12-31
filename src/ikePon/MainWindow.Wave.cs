@@ -363,7 +363,7 @@ public partial class MainWindow
         WaveTitle.Inlines.Add(new Run(cat)
         {
             Foreground = catBrush,
-            FontFamily = new FontFamily("Consolas"), FontWeight = FontWeights.Bold, FontSize = 11
+            FontFamily = new FontFamily("Consolas"), FontWeight = FontWeights.Bold, FontSize = 12
         });
         WaveTitle.Inlines.Add(new Run($"  {prefix}{KeyboardMapper.PadLabels[padIdx]}  {name}"));
     }

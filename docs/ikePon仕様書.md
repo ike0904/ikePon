@@ -1250,3 +1250,4 @@ src/ikePon/
 | v3.2.3 | TALK の ON/OFF の文字を 11 → 12 に（TALK の名前・バンクと同じ大きさ） |
 | v3.2.4 | メニューバーのボタン（LOCK・FULL SCREEN・DISPLAY・STANDBY PIC）のキー表示の文字を 11 → 12 に（ほかのキー表示と同じ。枠はどれも 18×18） |
 | v3.2.5 | FULL SCREEN・DISPLAY・STANDBY PIC の文字を 11 → 12 に（幅 120 のままで収まる） |
+| v3.2.6 | 文字を 12 に: OUT メーターの L・R（10）、ミキサーの M1〜M3・MU（11）、WAVE の見出しのカテゴリ名（11）、ESC / SPC / ENT のキー表示（10.5。幅は今のまま、横を 0.875 倍に縮めて縦長に） |

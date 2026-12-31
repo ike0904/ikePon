@@ -100,8 +100,14 @@
                 <Setter Property="HorizontalAlignment" Value="Center"/>
                 <Setter Property="VerticalAlignment" Value="Center"/>
             </Style>
+            <!-- ESC / SPC / ENT。文字は 12 だが、幅は 10.5 のときのまま（横を 0.875 倍に縮めて縦長に）にして高さ 18・幅 30 の枠に収める（v3.2.6〜） -->
             <Style x:Key="KeyBadgeTextWide" TargetType="TextBlock" BasedOn="{StaticResource KeyBadgeText}">
-                <Setter Property="FontSize" Value="10.5"/>
+                <Setter Property="FontSize" Value="12"/>
+                <Setter Property="LayoutTransform">
+                    <Setter.Value>
+                        <ScaleTransform ScaleX="0.875" ScaleY="1"/>
+                    </Setter.Value>
+                </Setter>
             </Style>
         </ResourceDictionary>
     </Application.Resources>
