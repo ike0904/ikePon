@@ -32,7 +32,7 @@
     <sys:String x:Key="Str_Dlg_Settings_FadeOutTime">Fade Out Duration</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_Sec">sec</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_StandbyImage">Standby Image</sys:String>
-    <sys:String x:Key="Str_Dlg_Settings_StandbyHint">Change image or folder: Drag &amp; drop here (a folder plays as a slideshow)</sys:String>
+    <sys:String x:Key="Str_Dlg_Settings_StandbyHint">Change image, video or folder: Drag &amp; drop here (a video loops without sound; a folder plays as a slideshow)</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_FadeInTime">Fade In Duration</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_StandbyFadeIn">Fade In</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_StandbyFadeOut">Fade Out (when STANDBY PIC is turned off)</sys:String>

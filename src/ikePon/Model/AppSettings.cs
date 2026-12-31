@@ -24,7 +24,7 @@ public class AppSettings
     public int MovieMonitorIndex { get; set; } = 1;
     public bool DisplayOutputActive { get; set; } = false;
     public string MovieStandbyImagePath { get; set; } = "";
-    // スタンバイ画像（静止画）の回転（0 / 90 / 180 / 270、右回り。v3.2.11〜。フォルダのスライドショーには効かない）
+    // スタンバイ画像（静止画・動画）の回転（0 / 90 / 180 / 270、右回り。v3.2.11〜、動画は v3.2.12〜。フォルダのスライドショーには効かない）
     public int StandbyRotationDeg { get; set; } = 0;
     // フェードイン時間（パッドのフェードイン・スタンバイ画像のフェードイン共通）。旧スタンバイ画像フェードイン時間の保存値を引き継ぐ
     [System.Text.Json.Serialization.JsonPropertyName("StandbyFadeInDuration")]

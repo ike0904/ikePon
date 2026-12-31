@@ -92,10 +92,9 @@ public partial class SettingsDialog : Window
     {
         if (!e.Data.GetDataPresent(DataFormats.FileDrop)) return;
         if (e.Data.GetData(DataFormats.FileDrop) is not string[] files) return;
-        var imageExts = new[] { ".png", ".jpg", ".jpeg", ".bmp", ".gif", ".webp", ".tiff", ".tif", ".heic", ".heif" };
-        // フォルダならスライドショー（v2.9.2〜）
+        // フォルダならスライドショー（v2.9.2〜）。動画なら音なしでループ（v3.2.12〜）
         string? file = files.FirstOrDefault(Directory.Exists)
-                    ?? files.FirstOrDefault(f => imageExts.Contains(Path.GetExtension(f), StringComparer.OrdinalIgnoreCase));
+                    ?? files.FirstOrDefault(f => PadSettings.IsImagePath(f) || PadSettings.IsVideoPath(f));
         if (file == null) return;
         // 別の画像にしたら回転は 0 から（パッドにファイルを入れたときと同じ）
         if (!string.Equals(TbMovieStandby.Text, file, StringComparison.OrdinalIgnoreCase)) CbStandbyRotation.SelectedIndex = 0;
@@ -104,7 +103,7 @@ public partial class SettingsDialog : Window
         e.Handled = true;
     }
 
-    /// <summary>スタンバイ画像の回転は静止画のときだけ（空・フォルダのスライドショーはグレー、v3.2.11〜）</summary>
+    /// <summary>スタンバイ画像の回転は静止画・動画のときだけ（空・フォルダのスライドショーはグレー、v3.2.11〜。動画は v3.2.12〜）</summary>
     private void UpdateStandbyRotationState()
     {
         string path = TbMovieStandby.Text.Trim();

@@ -92,7 +92,7 @@ public partial class MovieWindow : Window
     /// </summary>
     public bool IsBlackScreen =>
         !IsBuffering && !_videoVisible && (_fgStandbyImage?.Source ?? StandbyImage.Source) == null && _slide == null
-        && StandbyEnabled; // STANDBY PIC OFF でわざと黒にしているときは警告しない
+        && !StandbyVideoShown && StandbyEnabled; // STANDBY PIC OFF でわざと黒にしているときは警告しない
 
     // WH_MOUSE_LL フック（ダブルクリック検出）
     private IntPtr _mouseHook = IntPtr.Zero;
@@ -501,6 +501,7 @@ public partial class MovieWindow : Window
         StandbyImage.Source = null;
         if (_fgStandbyImage != null) _fgStandbyImage.Source = null;
         HideSlideShow();
+        HideStandbyVideo();
         SetStandbyImageOpacity(1.0);
     }
 
@@ -510,10 +511,19 @@ public partial class MovieWindow : Window
         // フォルダならスライドショー（v2.9.2〜）
         if (IsSlideShowFolder(path))
         {
+            StopStandbyVideo();
             ShowSlideShow(path!);
             return;
         }
         HideSlideShow();
+        // 動画ならスタンバイ動画（音なし・ループ、v3.2.12〜）
+        if (!string.IsNullOrEmpty(path) && VideoExts.Contains(System.IO.Path.GetExtension(path)))
+        {
+            ShowStandbyVideo(path);
+            return;
+        }
+        if (path == null) HideStandbyVideo(); // STANDBY PIC OFF: 次に ON にしたら続きから
+        else StopStandbyVideo();
         // 写真の向き（EXIF）に従う（v3.0.2〜）。そのうえで全体設定の回転をかける（v3.2.11〜）
         var bmp = OrientedImage.Load(path, PadSettings.NormalizeRotation(_settings.StandbyRotationDeg));
         StandbyImage.Source = bmp;
@@ -543,6 +553,7 @@ public partial class MovieWindow : Window
         StandbyImage.Source = null;
         if (_fgStandbyImage != null) _fgStandbyImage.Source = null;
         HideSlideShow();
+        HideStandbyVideo();
         ShowFgStandby(1.0); // 黒画面で即時覆う（スタンバイ画像なし）
         Logger.Log($"[MW] PrepareForPlay: session={_playSession}");
     }
@@ -851,6 +862,7 @@ public partial class MovieWindow : Window
         if (_fgStandbyImage != null) _fgStandbyImage.Opacity = opacity;
         else StandbyImage.Opacity = opacity;
         if (_slide != null) _slide.Opacity = opacity; // スライドショーも静止画と同じくフェードする
+        if (_standbyVideo != null) _standbyVideo.Opacity = opacity; // スタンバイ動画も（v3.2.12〜）
     }
 
     // 映像を停止してスタンバイ画像を表示する（MovieController からも呼び出し可）
@@ -1182,6 +1194,7 @@ public partial class MovieWindow : Window
             // WPF 側 StandbyLayer は _fgStandbyLayer が引き継ぐため非表示にする
             StandbyLayer.Visibility = Visibility.Collapsed;
             MoveSlideShowToFgLayer();
+            MoveStandbyVideoToFgLayer();
         }
         catch (Exception ex) { Logger.Log($"[BG] CacheFgWin: {ex.Message}"); }
     }
@@ -1402,6 +1415,7 @@ public partial class MovieWindow : Window
         StopStandbyFadeIn();
         StopContentFadeIn();
         ResetSlideShows(reshow: false);
+        StopStandbyVideo();
 
         StoreWindowBounds();
 

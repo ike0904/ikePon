@@ -32,7 +32,7 @@
     <sys:String x:Key="Str_Dlg_Settings_FadeOutTime">フェードアウト時間</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_Sec">秒</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_StandbyImage">スタンバイ画像</sys:String>
-    <sys:String x:Key="Str_Dlg_Settings_StandbyHint">別の画像・フォルダに変更：ここへドラッグ＆ドロップ（フォルダならスライドショー）</sys:String>
+    <sys:String x:Key="Str_Dlg_Settings_StandbyHint">別の画像・動画・フォルダに変更：ここへドラッグ＆ドロップ（動画は音なしでループ、フォルダならスライドショー）</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_FadeInTime">フェードイン時間</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_StandbyFadeIn">フェードイン</sys:String>
     <sys:String x:Key="Str_Dlg_Settings_StandbyFadeOut">フェードアウト（STANDBY PIC を OFF にしたとき）</sys:String>
