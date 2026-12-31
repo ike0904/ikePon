@@ -139,23 +139,21 @@ public partial class VFaderControl : UserControl
     private bool _isTalkMomentary;
 
     // トークボタンモードのボタン（v2.5.9〜。右クリックのメニューと同じ）
-    private void TalkModeToggle_Click(object sender, RoutedEventArgs e) => TalkMomentaryRequested?.Invoke(this, false);
-    private void TalkModeHold_Click(object sender, RoutedEventArgs e)   => TalkMomentaryRequested?.Invoke(this, true);
+    // 1 つのボタンで押すたびに入れ替える（v3.1.3〜）。TALK 中は誤クリックでモードが変わらないよう受け付けない
+    private void TalkMode_Click(object sender, RoutedEventArgs e)
+    {
+        if (_isTalkOn) return;
+        TalkMomentaryRequested?.Invoke(this, !_isTalkMomentary);
+    }
 
     private void UpdateTalkModeButtons()
     {
-        foreach (var (btn, on) in new[] { (TalkModeToggleBtn, !_isTalkMomentary), (TalkModeHoldBtn, _isTalkMomentary) })
-        {
-            // パッドのフェードインバッジと同じ灰色の地。選んでいる方は黄枠・白文字（v3.1.2〜）
-            btn.Background  = on ? BrushTalkModeOnBg : BrushTalkModeOffBg;
-            btn.BorderBrush = on ? BrushMemBorderYellow : Brushes.Transparent;
-            btn.Foreground  = on ? BrushMemTextMatch : BrushTalkModeOff;
-        }
+        IconTalkToggle.Visibility = _isTalkMomentary ? Visibility.Collapsed : Visibility.Visible;
+        IconTalkHold.Visibility   = _isTalkMomentary ? Visibility.Visible : Visibility.Collapsed;
+        // TALK 中は薄く（押しても変わらない）。IsEnabled を切るとマウスを乗せたときの説明が出ないので見た目だけ
+        TalkModeBtn.Opacity = _isTalkOn ? 0.3 : 1.0;
+        TalkModeBtn.Cursor  = _isTalkOn ? Cursors.Arrow : Cursors.Hand;
     }
-
-    private static readonly SolidColorBrush BrushTalkModeOff   = new(Color.FromRgb(0x88, 0x88, 0x88));
-    private static readonly SolidColorBrush BrushTalkModeOffBg = new(Color.FromRgb(0x44, 0x44, 0x44));
-    private static readonly SolidColorBrush BrushTalkModeOnBg  = new(Color.FromRgb(0x55, 0x48, 0x10));
 
     private bool _talkMouseHolding;
 
@@ -204,6 +202,8 @@ public partial class VFaderControl : UserControl
         TalkBtn.Background      = BrushTalkInactive;
         TalkBtn.BorderBrush     = _isTalkOn ? BrushMemBorderYellow : BrushTalkInactiveBd;
         TalkBtn.BorderThickness = new Thickness(_isTalkOn ? 2.5 : 1);
+        UpdateTalkModeButtons();
+        if (_hintTarget == TalkModeBtn) RaiseHint();
         // TALK 中はフェーダーを含めた縦の列全体を警告色（赤）に（v3.1.2〜。隣とつないだ側の枠も出す）
         bool warn = _isTalkMode && _isTalkOn;
         RootBorder.Background      = warn ? BrushTalkWarnBg : BrushStripBg;
@@ -317,7 +317,7 @@ public partial class VFaderControl : UserControl
 
     private void WireHints()
     {
-        foreach (var el in new FrameworkElement[] { FaderSlider, Mem1, Mem2, Mem3, MuteBtn, TalkBtn, TalkModeToggleBtn, TalkModeHoldBtn })
+        foreach (var el in new FrameworkElement[] { FaderSlider, Mem1, Mem2, Mem3, MuteBtn, TalkBtn, TalkModeBtn })
         {
             el.MouseEnter += (s, _) => { _hintTarget = (FrameworkElement)s; RaiseHint(); };
             el.MouseLeave += (s, _) => { if (_hintTarget == s) { _hintTarget = null; HintChanged?.Invoke(this, null); } };
@@ -335,8 +335,8 @@ public partial class VFaderControl : UserControl
             _ when _hintTarget == FaderSlider => _isTalkMode ? L.F("Str_Hint_FaderTalk", v) : L.F("Str_Hint_Fader", name, v),
             _ when _hintTarget == MuteBtn     => L.F("Str_Hint_Mute", name),
             _ when _hintTarget == TalkBtn     => L.S(IsTalkMomentary ? "Str_Hint_TalkMomentary" : "Str_Hint_TalkToggle"),
-            _ when _hintTarget == TalkModeToggleBtn => L.S("Str_Hint_TalkModeT"),
-            _ when _hintTarget == TalkModeHoldBtn   => L.S("Str_Hint_TalkModeH"),
+            _ when _hintTarget == TalkModeBtn => _isTalkOn ? L.F("Str_Hint_TalkModeLocked", L.S(IsTalkMomentary ? "Str_Menu_TalkModeMomentary" : "Str_Menu_TalkModeToggle"))
+                                                           : L.S(IsTalkMomentary ? "Str_Hint_TalkModeH" : "Str_Hint_TalkModeT"),
             Button b when b.Tag != null       => MemHint(name, Convert.ToInt32(b.Tag)),
             _ => null,
         };

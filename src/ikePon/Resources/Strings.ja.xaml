@@ -186,10 +186,11 @@
     <sys:String x:Key="Str_Hint_MemEmpty">{0} M{1}：クリックで今の音量を登録</sys:String>
     <sys:String x:Key="Str_Hint_MemSet">{0} M{1}（{2}）：クリックでフェード移動・右クリックでメニュー（即座に移動・再登録・削除）</sys:String>
     <sys:String x:Key="Str_Hint_Mute">{0} MU：クリックでミュートの ON / OFF</sys:String>
-    <sys:String x:Key="Str_Hint_TalkToggle">TALK：クリックか M キーで ON / OFF（モードは右上の T / H）</sys:String>
-    <sys:String x:Key="Str_Hint_TalkMomentary">TALK：押している間だけ ON（M キーも。モードは右上の T / H）</sys:String>
-    <sys:String x:Key="Str_Hint_TalkModeT">TALK のモード T（トグル）：ON/OFF を押すたびに ON / OFF を切り替える（クリックでこのモードに）</sys:String>
-    <sys:String x:Key="Str_Hint_TalkModeH">TALK のモード H（ホールド）：ON/OFF を押している間だけ ON（クリックでこのモードに）</sys:String>
+    <sys:String x:Key="Str_Hint_TalkToggle">TALK：クリックか M キーで ON / OFF（モードは右上のアイコン）</sys:String>
+    <sys:String x:Key="Str_Hint_TalkMomentary">TALK：押している間だけ ON（M キーも。モードは右上のアイコン）</sys:String>
+    <sys:String x:Key="Str_Hint_TalkModeT">TALK のモード：押すたびに ON / OFF 切り替え（⇄）。クリックで「押している間だけ ON」に</sys:String>
+    <sys:String x:Key="Str_Hint_TalkModeH">TALK のモード：押している間だけ ON（↓）。クリックで「押すたびに ON / OFF 切り替え」に</sys:String>
+    <sys:String x:Key="Str_Hint_TalkModeLocked">TALK のモード：{0}（TALK 中は変えられません。OFF にしてから）</sys:String>
     <sys:String x:Key="Str_Hint_OutMeter">出力メーター（-48〜0 dB）：クリックで音割れの赤い印を消す</sys:String>
     <sys:String x:Key="Str_Hint_ConfirmYes">Y：はい（Y キーでも）</sys:String>
     <sys:String x:Key="Str_Hint_ConfirmNo">N：いいえ（N キーでも）</sys:String>

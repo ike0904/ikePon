@@ -146,13 +146,16 @@ public partial class VFaderControl : UserControl
     {
         foreach (var (btn, on) in new[] { (TalkModeToggleBtn, !_isTalkMomentary), (TalkModeHoldBtn, _isTalkMomentary) })
         {
-            btn.BorderBrush     = on ? BrushMemBorderYellow : BrushTalkInactiveBd;
-            btn.BorderThickness = new Thickness(on ? 2 : 1);
-            btn.Foreground      = on ? BrushMemTextMatch : BrushTalkModeOff;
+            // パッドのフェードインバッジと同じ灰色の地。選んでいる方は黄枠・白文字（v3.1.2〜）
+            btn.Background  = on ? BrushTalkModeOnBg : BrushTalkModeOffBg;
+            btn.BorderBrush = on ? BrushMemBorderYellow : Brushes.Transparent;
+            btn.Foreground  = on ? BrushMemTextMatch : BrushTalkModeOff;
         }
     }
 
-    private static readonly SolidColorBrush BrushTalkModeOff = new(Color.FromRgb(0x88, 0x99, 0xAA));
+    private static readonly SolidColorBrush BrushTalkModeOff   = new(Color.FromRgb(0x88, 0x88, 0x88));
+    private static readonly SolidColorBrush BrushTalkModeOffBg = new(Color.FromRgb(0x44, 0x44, 0x44));
+    private static readonly SolidColorBrush BrushTalkModeOnBg  = new(Color.FromRgb(0x55, 0x48, 0x10));
 
     private bool _talkMouseHolding;
 
@@ -190,14 +193,34 @@ public partial class VFaderControl : UserControl
         var r = RootBorder.CornerRadius;
         RootBorder.CornerRadius = new CornerRadius(left ? 0 : r.TopLeft, right ? 0 : r.TopRight,
                                                    right ? 0 : r.BottomRight, left ? 0 : r.BottomLeft);
+        _normalBorderThickness = RootBorder.BorderThickness;
     }
+
+    private Thickness _normalBorderThickness = new(1);
+    private static readonly Thickness BasePadding = new(4, 8, 4, 6);  // XAML の RootBorder と同じ
 
     private void UpdateTalkButton()
     {
         TalkBtn.Background      = BrushTalkInactive;
         TalkBtn.BorderBrush     = _isTalkOn ? BrushMemBorderYellow : BrushTalkInactiveBd;
         TalkBtn.BorderThickness = new Thickness(_isTalkOn ? 2.5 : 1);
+        // TALK 中はフェーダーを含めた縦の列全体を警告色（赤）に（v3.1.2〜。隣とつないだ側の枠も出す）
+        bool warn = _isTalkMode && _isTalkOn;
+        RootBorder.Background      = warn ? BrushTalkWarnBg : BrushStripBg;
+        RootBorder.BorderBrush     = warn ? BrushTalkWarnBd : BrushStripBd;
+        var t = warn ? new Thickness(2) : _normalBorderThickness;
+        RootBorder.BorderThickness = t;
+        // 枠が太くなった分だけ内側の余白を減らして、中身が動かないようにする
+        RootBorder.Padding = new Thickness(BasePadding.Left   + _normalBorderThickness.Left   - t.Left,
+                                           BasePadding.Top    + _normalBorderThickness.Top    - t.Top,
+                                           BasePadding.Right  + _normalBorderThickness.Right  - t.Right,
+                                           BasePadding.Bottom + _normalBorderThickness.Bottom - t.Bottom);
     }
+
+    private static readonly SolidColorBrush BrushStripBg    = new(Color.FromRgb(0x25, 0x25, 0x25));
+    private static readonly SolidColorBrush BrushStripBd    = new(Color.FromRgb(0x38, 0x38, 0x38));
+    private static readonly SolidColorBrush BrushTalkWarnBg = new(Color.FromRgb(0x6E, 0x14, 0x14));
+    private static readonly SolidColorBrush BrushTalkWarnBd = new(Color.FromRgb(0xFF, 0x46, 0x46));
 
     public void SetMuted(bool value)
     {
@@ -312,8 +335,8 @@ public partial class VFaderControl : UserControl
             _ when _hintTarget == FaderSlider => _isTalkMode ? L.F("Str_Hint_FaderTalk", v) : L.F("Str_Hint_Fader", name, v),
             _ when _hintTarget == MuteBtn     => L.F("Str_Hint_Mute", name),
             _ when _hintTarget == TalkBtn     => L.S(IsTalkMomentary ? "Str_Hint_TalkMomentary" : "Str_Hint_TalkToggle"),
-            _ when _hintTarget == TalkModeToggleBtn => L.F("Str_Hint_TalkMode", L.S("Str_Menu_TalkModeToggle")),
-            _ when _hintTarget == TalkModeHoldBtn   => L.F("Str_Hint_TalkMode", L.S("Str_Menu_TalkModeMomentary")),
+            _ when _hintTarget == TalkModeToggleBtn => L.S("Str_Hint_TalkModeT"),
+            _ when _hintTarget == TalkModeHoldBtn   => L.S("Str_Hint_TalkModeH"),
             Button b when b.Tag != null       => MemHint(name, Convert.ToInt32(b.Tag)),
             _ => null,
         };
