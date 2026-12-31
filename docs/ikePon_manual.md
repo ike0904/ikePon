@@ -231,7 +231,7 @@ MOV, PIC の動画で再生開始位置と再生終了位置を同じにする�
 カテゴリバッジの右の **‖ バッジ** は「再生中タップで一時停止」の ON/OFF を示します（緑 = ON、薄いグレー = OFF。SE カテゴリ時は非表示）。
 ON なら再生中のタップで一時停止・再開、OFF なら停止します（5.2 参照）。
 
-右上の **＜ バッジ** はフェードイン、**＞ バッジ** はフェードアウトの ON/OFF を示します（明るい = ON、薄い = OFF）。
+右上の **＜ バッジ** はフェードイン、**＞ バッジ** はフェードアウトの ON/OFF を示します（明るい = ON、薄い = OFF）。空きパッドにファイルを入れたとき、＞ は ON になります（フェードアウトがファイルに収まらない短いファイルは OFF）。
 
 その右の **再生終了位置での挙動バッジ** は、再生終了位置での動作を示します（クリックで循環変更）：
 
@@ -260,7 +260,7 @@ ON なら再生中のタップで一時停止・再開、OFF なら停止しま�
 #### マウスオーバーの表示
 
 押せる場所にマウスを乗せると、うっすら白い枠が付きます（カテゴリ, ‖, ＜, ＞, 再生終了位置での挙動, キーのバッジ, 音量, 時間表示）。押せないとき（LOCK ON 中など）は付きません。
-マウスを乗せている間、メニューバーの右端に「フェードイン：OFF」「背景色：緑（3/8）」のように今の設定が白で表示されます。それ以外の場所では「KEYPAD 1」のようにパッドの番号が表示されます。
+マウスを乗せている間、メニューバーの右端に「フェードイン：OFF」「背景色：緑（3/8）」のように今の設定が白で表示されます。それ以外の場所では「KEYPAD 1」のようにパッドの番号が表示されます。押せないときは、その理由も表示されます（例：「再生中タップ：停止（SE は一時停止がないので押せません）」「カテゴリ：BGM（LOCK 中は押せません）」）。
 
 #### マウスカーソルの形
 
@@ -1215,7 +1215,7 @@ Tapping the badge cycles MOV → PIC → BGM → SE → MOV for video and empty 
 The **‖ badge** next to the category badge shows whether "Pause on Tap" is ON (green) or OFF (dim gray). Hidden for SE.
 When ON, tapping a playing pad pauses/resumes it; when OFF, the tap stops it (see 5.2).
 
-The **< badge** (top-right) shows Fade In and the **> badge** shows Fade Out (bright = ON, dim = OFF).
+The **< badge** (top-right) shows Fade In and the **> badge** shows Fade Out (bright = ON, dim = OFF). When you put a file into an empty pad, > is ON (OFF for a file too short for the fade-out).
 
 The **At End Position badge** to its right shows what happens at the End Position (click to cycle):
 
@@ -1244,7 +1244,7 @@ The **key badge** (bottom-right) is the matching PC key. Click it to change the 
 #### Mouse-Over Display
 
 When the mouse is over something you can click, a faint white frame appears (category, ‖, <, >, At End Position and key badges, volume, time display). It does not appear when it cannot be used (e.g. while LOCK is ON).
-While the mouse is over it, the current setting is shown in white at the right end of the menu bar, e.g. "Fade in: OFF", "Background color: Green (3/8)". Elsewhere on the pad, the pad number is shown, e.g. "KEYPAD 1".
+While the mouse is over it, the current setting is shown in white at the right end of the menu bar, e.g. "Fade in: OFF", "Background color: Green (3/8)". Elsewhere on the pad, the pad number is shown, e.g. "KEYPAD 1". When it cannot be pressed, the reason is also shown, e.g. "Tap while playing: Stop (SE has no pause, so this cannot be pressed)".
 
 #### Mouse Cursor Shapes
 

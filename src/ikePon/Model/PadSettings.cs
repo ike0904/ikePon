@@ -15,7 +15,8 @@ public class PadSettings
     public bool FadeIn { get; set; } = false; // 再生開始時にフェードイン（時間は全体設定で一括指定）
     // 終わるときにフェードアウト（時間は全体設定で一括指定、v2.1.2〜）。
     // 「そのまま終了」では終了位置でちょうど消えるように、タップでの停止ではその場からフェードアウトする
-    public bool FadeOut { get; set; } = false;
+    // 初期値は ON（v3.2.8〜。空きパッドも ON にしておき、ファイルを入れたときに収まらなければ OFF にする）
+    public bool FadeOut { get; set; } = true;
 
     /// <summary>終わり方が「そのまま終了」と同じか（そのまま終了・次の同じカテゴリを再生）。終了位置のフェードアウトもこのとき効く。</summary>
     public bool StopsAtEnd => AfterPlayback is AfterPlaybackBehavior.Stop or AfterPlaybackBehavior.PlayNext;

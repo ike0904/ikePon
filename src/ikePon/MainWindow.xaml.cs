@@ -2687,7 +2687,7 @@ public partial class MainWindow : Window
         pad.TapBehavior        = TapBehavior.Stop;
         pad.LoopStartSec       = -1f;
         pad.FadeIn             = false;
-        pad.FadeOut            = false;
+        pad.FadeOut            = true; // 初期値は ON（v3.2.8〜）
         pad.Category           = AudioCategory.BGM; // 空きパッドは全部 BGM（v2.3.5〜）
         _engine.SetPadCategory(bankIdx, padIndex, pad.Category);
         MarkDirty();
@@ -2903,6 +2903,7 @@ public partial class MainWindow : Window
         {
             int p = empty[i];
             var pad = bank.Pads[p];
+            pad.FadeOut     = true; // 空きパッドに入れるときはフェードアウトの初期値 ON（v3.2.8〜。収まらなければ読み込み後に OFF）
             pad.FilePath    = files[i];
             pad.CustomLabel = null;
             pad.RotationDeg = 0;
@@ -2948,6 +2949,7 @@ public partial class MainWindow : Window
                     if (pad.EndPositionSec   > total) pad.EndPositionSec   = -1f;
                     if (pad.LoopStartSec     > total) pad.LoopStartSec     = -1f;
                 }
+                TurnOffFadeOutIfNotFit(pad, total);
             }
             if (files.Count > count) SetInfo2Warning(msg); else SetInfo2(msg);
         });
@@ -2958,6 +2960,7 @@ public partial class MainWindow : Window
         if (_project == null) return;
         PushUndo();
         var pad = _project.Banks[_playback.ActiveBank].Pads[padIndex];
+        bool wasEmpty = string.IsNullOrEmpty(pad.FilePath);
         pad.FilePath = filePath;
         pad.CustomLabel = null; // 表示名は新しいファイル名を採用（前の名前を引き継がない）
         pad.RotationDeg = 0;    // 回転は新しいファイルでは 0 から
@@ -2996,6 +2999,7 @@ public partial class MainWindow : Window
                 if (pad.EndPositionSec   > total) pad.EndPositionSec   = -1f;
                 if (pad.LoopStartSec     > total) pad.LoopStartSec     = -1f;
             }
+            if (wasEmpty) TurnOffFadeOutIfNotFit(pad, total); // 空きパッドのフェードアウト ON（初期値）が短いファイルに収まらないとき
 
             if (src.WasTruncated)
                 SetInfo2Warning(L.F("Str_Info_FileTruncated", padIndex + 1, fname));
@@ -3003,6 +3007,13 @@ public partial class MainWindow : Window
                 SetInfo2(L.F("Str_Info_FileLoaded", padIndex + 1, fname));
         });
         MarkDirty();
+    }
+
+    /// <summary>「そのまま終了」でのフェードアウトがファイルに収まらない（短い SE など）ときは OFF にする（v3.2.8〜。初期値 ON のため）</summary>
+    private void TurnOffFadeOutIfNotFit(PadSettings pad, float totalSec)
+    {
+        if (pad.FadeOut && pad.StopsAtEnd && !_playback.FadeOutFits(pad, pad.FadeIn, totalSec))
+            pad.FadeOut = false;
     }
 
     // ------------------------------------------------------------------
@@ -4658,7 +4669,7 @@ public partial class MainWindow : Window
             pad.TapBehavior        = TapBehavior.Stop;
             pad.LoopStartSec       = -1f;
             pad.FadeIn             = false;
-            pad.FadeOut            = false;
+            pad.FadeOut            = true; // 初期値は ON（v3.2.8〜）
             pad.Category           = AudioCategory.BGM; // 空きパッドは全部 BGM（v2.3.5〜）
             _engine.SetPadCategory(bankIdx, p, pad.Category);
             _missingPads[bankIdx, p] = false;

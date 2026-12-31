@@ -83,8 +83,31 @@ public class ProjectData
             var data = JsonSerializer.Deserialize<ProjectData>(json);
             if (data == null) return null;
             using (var doc = JsonDocument.Parse(json))
+            {
                 if (!doc.RootElement.TryGetProperty(nameof(MixerLayout), out _))
                     data.MixerLayout = 0;
+                // フェードアウトの初期値は v3.2.8 で ON にした。項目がない古いファイル（v2.1.1 以前）は OFF のまま読む
+                if (doc.RootElement.TryGetProperty(nameof(Banks), out var banksEl) && banksEl.ValueKind == JsonValueKind.Array)
+                {
+                    int b = 0;
+                    foreach (var bankEl in banksEl.EnumerateArray())
+                    {
+                        if (b >= data.Banks.Length) break;
+                        if (bankEl.TryGetProperty(nameof(BankData.Pads), out var padsEl) && padsEl.ValueKind == JsonValueKind.Array)
+                        {
+                            int p = 0;
+                            foreach (var padEl in padsEl.EnumerateArray())
+                            {
+                                if (p >= data.Banks[b].Pads.Length) break;
+                                if (!padEl.TryGetProperty(nameof(PadSettings.FadeOut), out _))
+                                    data.Banks[b].Pads[p].FadeOut = false;
+                                p++;
+                            }
+                        }
+                        b++;
+                    }
+                }
+            }
             data.MigrateMixerLayout();
             string dir = Path.GetDirectoryName(Path.GetFullPath(path))!;
             foreach (var bank in data.Banks)
@@ -95,6 +118,7 @@ public class ProjectData
                         pad.FilePath = Path.GetFullPath(Path.Combine(dir, pad.FilePath));
                     pad.NormalizeCategory(); // 旧版で MOV として保存された静止画パッドを PIC へ
                     pad.MigrateLegacyFade(); // v2.1.1 以前のフェードアウト・カットアウト設定を変換
+                    if (string.IsNullOrEmpty(pad.FilePath)) pad.FadeOut = true; // 空きパッドは初期値の ON に（v3.2.8〜）
                 }
             return data;
         }

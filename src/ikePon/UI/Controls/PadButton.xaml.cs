@@ -328,7 +328,11 @@ public partial class PadButton : UserControl
                         : over && canUse() ? BrushHoverFrame
                         : Brushes.Transparent;
             set(brush);
-            if (over && hint == null) hint = HintOf(el);
+            if (over && hint == null)
+            {
+                hint = HintOf(el);
+                if (hint != null && !canUse()) hint += NoUseReason(el); // 押せないときは理由も（v3.2.8〜）
+            }
         }
         if (hint != _hint) { _hint = hint; HintChanged?.Invoke(this, hint); }
     }
@@ -373,6 +377,23 @@ public partial class PadButton : UserControl
         if (el == ProgressBorder) return _state == PadPlayState.Idle ? null : L.S("Str_Hint_Seek");
         if (el == KeyBadge)       return BgColors.Describe(BgColors.PadPalette, _padBgColor);
         return null;
+    }
+
+    /// <summary>押せない小ボタンの説明に足す理由（v3.2.8〜）。理由を出さないものは ""</summary>
+    private string NoUseReason(FrameworkElement el)
+    {
+        if (el == CurrentTimeBox || el == ProgressBorder || (el == VolumeLabel && _volumeIsLabel)) return "";
+        if (!_canEdit) return L.S("Str_Hint_NoUse_Lock");
+        bool isSE = _category == AudioCategory.SE;
+        if (el == CategoryBadge) return L.S("Str_Hint_NoUse_Playing");
+        if (el == TapBehaviorBadge) return L.S(isSE ? "Str_Hint_NoUse_SePause" : "Str_Hint_NoUse_ImagePause");
+        if (el == AfterPlaybackBadge)
+        {
+            if (isSE) return L.S("Str_Hint_NoUse_SeAfter");
+            if (_isImagePad) return L.S("Str_Hint_NoUse_ImageAfter");
+            return L.S("Str_Hint_NoUse_StillFrame");
+        }
+        return "";
     }
 
     // ------------------------------------------------------------------
