@@ -48,6 +48,8 @@ public partial class SettingsDialog : Window
         CbAudioDriver.SelectedIndex = drvIdx;
 
         TbMovieStandby.Text = settings.MovieStandbyImagePath ?? "";
+        CbStandbyRotation.SelectedIndex = PadSettings.NormalizeRotation(settings.StandbyRotationDeg) / 90;
+        UpdateStandbyRotationState();
 
         // MIDIデバイス一覧を列挙
         CbMidiDevice.Items.Add(L.S("Str_Dlg_Settings_MidiNone"));
@@ -67,6 +69,7 @@ public partial class SettingsDialog : Window
         SetResetMenu(TbInterlock,     "100");
         SetResetMenu(TbPreload,       "10");
         SetResetMenu(TbMovieStandby,  "");
+        TbMovieStandby.TextChanged += (_, _) => UpdateStandbyRotationState(); // 右クリックの「初期値に戻す」で空にしたときも
     }
 
     private static void SetResetMenu(TextBox tb, string defaultValue)
@@ -94,8 +97,21 @@ public partial class SettingsDialog : Window
         string? file = files.FirstOrDefault(Directory.Exists)
                     ?? files.FirstOrDefault(f => imageExts.Contains(Path.GetExtension(f), StringComparer.OrdinalIgnoreCase));
         if (file == null) return;
+        // 別の画像にしたら回転は 0 から（パッドにファイルを入れたときと同じ）
+        if (!string.Equals(TbMovieStandby.Text, file, StringComparison.OrdinalIgnoreCase)) CbStandbyRotation.SelectedIndex = 0;
         TbMovieStandby.Text = file;
+        UpdateStandbyRotationState();
         e.Handled = true;
+    }
+
+    /// <summary>スタンバイ画像の回転は静止画のときだけ（空・フォルダのスライドショーはグレー、v3.2.11〜）</summary>
+    private void UpdateStandbyRotationState()
+    {
+        string path = TbMovieStandby.Text.Trim();
+        bool can = path.Length > 0 && !PadSettings.IsSlideShowPath(path);
+        CbStandbyRotation.IsEnabled = can;
+        CbStandbyRotation.Opacity   = can ? 1.0 : 0.4;
+        TxtStandbyRotation.Opacity  = can ? 1.0 : 0.4;
     }
 
     private void BtnSlideShow_Click(object sender, RoutedEventArgs e)
@@ -110,6 +126,8 @@ public partial class SettingsDialog : Window
     private void BtnClearMovieStandby_Click(object sender, RoutedEventArgs e)
     {
         TbMovieStandby.Text = "";
+        CbStandbyRotation.SelectedIndex = 0;
+        UpdateStandbyRotationState();
     }
 
     private void BtnOk_Click(object sender, RoutedEventArgs e)
@@ -130,6 +148,7 @@ public partial class SettingsDialog : Window
             ? drv["ASIO: ".Length..]
             : "";
         _settings.MovieStandbyImagePath   = TbMovieStandby.Text;
+        _settings.StandbyRotationDeg      = CbStandbyRotation.IsEnabled ? Math.Max(0, CbStandbyRotation.SelectedIndex) * 90 : 0;
         _settings.SlideShow               = _slideShow;
         _settings.SelectedMidiDeviceName  = CbMidiDevice.SelectedIndex > 0
             ? (CbMidiDevice.SelectedItem as string ?? "")

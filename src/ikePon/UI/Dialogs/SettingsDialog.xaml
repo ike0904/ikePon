@@ -173,7 +173,7 @@
         <TextBlock Text="{StaticResource Str_Dlg_Settings_StandbyHint}"
                    FontSize="10" Foreground="#AAAAAA" Margin="0,2,0,2" TextWrapping="Wrap"/>
 
-        <!-- スタンバイ画像のフェードイン ON/OFF（時間は上のフェードイン時間）・
+        <!-- スタンバイ画像の回転（静止画のときだけ、v3.2.11〜）・フェードイン ON/OFF（時間は上のフェードイン時間）・
              フェードアウト ON/OFF（STANDBY PIC を OFF にしたとき。時間は上のフェードアウト時間、v2.9.3〜） -->
         <Grid>
             <Grid.ColumnDefinitions>
@@ -183,11 +183,19 @@
             <Grid.RowDefinitions>
                 <RowDefinition Height="30"/>
                 <RowDefinition Height="30"/>
+                <RowDefinition Height="30"/>
             </Grid.RowDefinitions>
-            <TextBlock Grid.Row="0" Text="{StaticResource Str_Dlg_Settings_StandbyFadeIn}"/>
-            <CheckBox x:Name="CkStandbyFadeIn" Grid.Row="0" Grid.Column="1"/>
-            <TextBlock Grid.Row="1" Text="{StaticResource Str_Dlg_Settings_StandbyFadeOut}"/>
-            <CheckBox x:Name="CkStandbyFadeOut" Grid.Row="1" Grid.Column="1"/>
+            <TextBlock x:Name="TxtStandbyRotation" Grid.Row="0" Text="{StaticResource Str_Dlg_Pad_Rotation}"/>
+            <ComboBox x:Name="CbStandbyRotation" Grid.Row="0" Grid.Column="1">
+                <ComboBoxItem Content="{StaticResource Str_Dlg_Pad_Rot0}"/>
+                <ComboBoxItem Content="{StaticResource Str_Dlg_Pad_Rot90}"/>
+                <ComboBoxItem Content="{StaticResource Str_Dlg_Pad_Rot180}"/>
+                <ComboBoxItem Content="{StaticResource Str_Dlg_Pad_Rot270}"/>
+            </ComboBox>
+            <TextBlock Grid.Row="1" Text="{StaticResource Str_Dlg_Settings_StandbyFadeIn}"/>
+            <CheckBox x:Name="CkStandbyFadeIn" Grid.Row="1" Grid.Column="1"/>
+            <TextBlock Grid.Row="2" Text="{StaticResource Str_Dlg_Settings_StandbyFadeOut}"/>
+            <CheckBox x:Name="CkStandbyFadeOut" Grid.Row="2" Grid.Column="1"/>
         </Grid>
 
         <Separator Background="#383838" Margin="0,8"/>

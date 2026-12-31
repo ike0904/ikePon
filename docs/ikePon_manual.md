@@ -721,6 +721,7 @@ DISPLAY ON 中に、何らかのトラブルで映像もスタンバイ画像も
 | フェードイン時間 | パッドのフェードイン、スタンバイ画像のフェードインの秒数（共通） | 1.0 秒 |
 | フェードアウト時間 | パッドのフェードアウト（再生終了位置・タップで止めるとき）、フェーダーのフェード移動、ALL FADE のフェード秒数（共通） | 2.0 秒 |
 | スタンバイ画像 | 動画ウィンドウの背景画像、またはスライドショーのフォルダ（D&D で設定、`×` でクリア） | なし（黒画面） |
+| 映像の回転 | スタンバイ画像の向き（0°, 右に 90°, 180°, 左に 90°）。静止画のときだけ選べる（フォルダのスライドショーはスライドショー設定の自動回転）。別の画像を入れると 0° に戻る | 0°（そのまま） |
 | フェードイン | スタンバイ画像をフェードインで表示するか（STANDBY PIC を ON にしたときも） | ON |
 | フェードアウト（STANDBY PIC を OFF にしたとき） | STANDBY PIC を OFF にしたとき、スタンバイ画像をフェードアウトで消すか（6.7 参照） | ON |
 | スライドショー | スライドショーの設定の要約。**設定...** でスライドショー設定を開く（9.3 参照） | — |
@@ -1706,6 +1707,7 @@ Pads that could not be re-linked are shown with a **red blinking border** and a 
 | Fade In Duration | Fade-in time for pads and the standby image (shared) | 1.0 sec |
 | Fade Out Duration | Fade duration for pad fade-outs (at the End Position and when stopped by a tap), fader moves, and ALL FADE (shared) | 2.0 sec |
 | Standby Image | Background image for the video window, or a folder for a slideshow (drag & drop to set; `×` to clear) | None (black) |
+| Picture Rotation | Orientation of the standby image (0°, 90° right, 180°, 90° left). Only for a still image (a folder slideshow uses auto-rotate in Slideshow Settings). Resets to 0° when another image is dropped | 0° |
 | Fade In | Whether the standby image fades in (also when STANDBY PIC is turned ON) | ON |
 | Fade Out (when STANDBY PIC is turned off) | Whether the standby image fades out when STANDBY PIC is turned OFF (see 6.7) | ON |
 | Slideshow | Summary of the slideshow settings. **Settings...** opens Slideshow Settings (see 9.3) | — |

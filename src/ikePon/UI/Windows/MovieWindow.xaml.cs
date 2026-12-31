@@ -514,7 +514,8 @@ public partial class MovieWindow : Window
             return;
         }
         HideSlideShow();
-        var bmp = OrientedImage.Load(path); // 写真の向き（EXIF）に従う（v3.0.2〜）
+        // 写真の向き（EXIF）に従う（v3.0.2〜）。そのうえで全体設定の回転をかける（v3.2.11〜）
+        var bmp = OrientedImage.Load(path, PadSettings.NormalizeRotation(_settings.StandbyRotationDeg));
         StandbyImage.Source = bmp;
         if (_fgStandbyImage != null) _fgStandbyImage.Source = bmp;
     }
