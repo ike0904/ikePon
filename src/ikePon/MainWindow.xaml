@@ -333,7 +333,7 @@
                                                                 DockPanel.Dock="Right" VerticalAlignment="Center" HorizontalAlignment="Left">
                                                             <TextBlock Text="8" Style="{StaticResource KeyBadgeText}"/>
                                                         </Border>
-                                                        <TextBlock x:Name="FullText" HorizontalAlignment="Center" Text="FULL SCREEN" FontSize="11" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
+                                                        <TextBlock x:Name="FullText" HorizontalAlignment="Center" Text="FULL SCREEN" FontSize="12" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
                                                     </DockPanel>
                                                 </Grid>
                                             </Border>
@@ -372,7 +372,7 @@
                                                                 DockPanel.Dock="Right" VerticalAlignment="Center" HorizontalAlignment="Left">
                                                             <TextBlock Text="9" Style="{StaticResource KeyBadgeText}"/>
                                                         </Border>
-                                                        <TextBlock x:Name="DispText" HorizontalAlignment="Center" Text="DISPLAY" FontSize="11" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
+                                                        <TextBlock x:Name="DispText" HorizontalAlignment="Center" Text="DISPLAY" FontSize="12" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
                                                     </DockPanel>
                                                 </Grid>
                                             </Border>
@@ -412,7 +412,7 @@
                                                                 DockPanel.Dock="Right" VerticalAlignment="Center" HorizontalAlignment="Left">
                                                             <TextBlock Text="0" Style="{StaticResource KeyBadgeText}"/>
                                                         </Border>
-                                                        <TextBlock x:Name="StandbyText" HorizontalAlignment="Center" Text="STANDBY PIC" FontSize="11" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
+                                                        <TextBlock x:Name="StandbyText" HorizontalAlignment="Center" Text="STANDBY PIC" FontSize="12" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
                                                     </DockPanel>
                                                 </Grid>
                                             </Border>
