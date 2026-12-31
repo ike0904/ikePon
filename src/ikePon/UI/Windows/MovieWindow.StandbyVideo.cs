@@ -12,6 +12,10 @@ public partial class MovieWindow
 {
     private MediaElement? _standbyVideo;
     private string? _standbyVideoPath;
+    // 隠すときは止めて閉じ、戻るときに開き直して続きの位置から流す（v3.2.27〜。一時停止して隠したものを再開すると、
+    // パッドの映像のあと止まった絵のままになることがあった）
+    private bool _standbyNeedsOpen;
+    private TimeSpan _standbyResumePos;
     private readonly RotateTransform _standbyVideoRotate = new();
 
     /// <summary>スタンバイ動画を出す。同じ動画を出し直すときは止めたところから続ける</summary>
@@ -37,12 +41,27 @@ public partial class MovieWindow
             // ループ: 終わったら頭に戻す
             _standbyVideo.MediaEnded  += (_, _) => { if (_standbyVideo == null) return; _standbyVideo.Position = TimeSpan.Zero; _standbyVideo.Play(); };
             _standbyVideo.MediaFailed += (_, e) => Logger.Log($"[MW] Standby video failed: {_standbyVideoPath} ({e.ErrorException?.Message})");
+            // 開き直したときは続きの位置から
+            _standbyVideo.MediaOpened += (_, _) =>
+            {
+                if (_standbyVideo == null) return;
+                if (_standbyResumePos > TimeSpan.Zero) _standbyVideo.Position = _standbyResumePos;
+                _standbyVideo.Play();
+            };
         }
         if (!string.Equals(_standbyVideoPath, path, StringComparison.OrdinalIgnoreCase))
         {
             _standbyVideoPath = path;
+            _standbyResumePos = TimeSpan.Zero;
+            _standbyNeedsOpen = false;
             _standbyVideo.Source = new Uri(path);
             Logger.Log($"[MW] Standby video: {path} rotation={_standbyVideoRotate.Angle}");
+        }
+        else if (_standbyNeedsOpen)
+        {
+            _standbyNeedsOpen = false;
+            _standbyVideo.Source = new Uri(path); // 閉じてあるので開き直す（MediaOpened で続きの位置へ）
+            Logger.Log($"[MW] Standby video reopen at {_standbyResumePos.TotalSeconds:F1}s");
         }
         _standbyVideo.Opacity = _fgStandbyImage?.Opacity ?? StandbyImage.Opacity;
         if (_standbyVideo.Parent is Panel old && old != SlideShowHost) old.Children.Remove(_standbyVideo);
@@ -51,11 +70,15 @@ public partial class MovieWindow
         _standbyVideo.Play();
     }
 
-    /// <summary>スタンバイ動画を隠して一時停止する（次に出すときは続きから）</summary>
+    /// <summary>スタンバイ動画を隠して止める（位置を覚えて閉じる。次に出すときは開き直して続きから）</summary>
     private void HideStandbyVideo()
     {
         if (_standbyVideo == null || _standbyVideo.Visibility != Visibility.Visible) return;
-        _standbyVideo.Pause();
+        _standbyResumePos = _standbyVideo.Position;
+        _standbyVideo.Stop();
+        _standbyVideo.Close();
+        _standbyVideo.Source = null;
+        _standbyNeedsOpen = true;
         _standbyVideo.Visibility = Visibility.Collapsed;
     }
 
@@ -68,6 +91,8 @@ public partial class MovieWindow
         if (_standbyVideo.Parent is Panel p) p.Children.Remove(_standbyVideo);
         _standbyVideo = null;
         _standbyVideoPath = null;
+        _standbyNeedsOpen = false;
+        _standbyResumePos = TimeSpan.Zero;
     }
 
     private bool StandbyVideoShown => _standbyVideo != null && _standbyVideo.Visibility == Visibility.Visible;
