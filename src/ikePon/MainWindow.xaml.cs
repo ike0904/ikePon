@@ -3853,6 +3853,7 @@ public partial class MainWindow : Window
     private void StandbyButton_RightClick(object sender, MouseButtonEventArgs e)
     {
         e.Handled = true;
+        if (!HasStandbyImage) return;
         bool on = _movieCtrl.StandbyEnabled;
         var cm = new ContextMenu { PlacementTarget = StandbyButton };
         var cut  = new MenuItem { Header = L.S(on ? "Str_CM_CutOut"  : "Str_CM_CutIn") };
@@ -3865,8 +3866,12 @@ public partial class MainWindow : Window
         cm.IsOpen = true;
     }
 
+    /// <summary>スタンバイ画像が設定されているか。未設定なら STANDBY PIC はグレーアウトして押せない（ON/OFF は覚えておく、v3.2.1〜）</summary>
+    private bool HasStandbyImage => !string.IsNullOrWhiteSpace(_settings.MovieStandbyImagePath);
+
     private void SetStandbyPic(bool on, bool fade)
     {
+        if (!HasStandbyImage) return;
         _movieCtrl.SetStandby(on, fade);
         Logger.Log($"[Main] STANDBY PIC -> {(on ? "ON" : "OFF")} ({(fade ? "fade" : "cut")})");
     }
@@ -3874,20 +3879,25 @@ public partial class MainWindow : Window
     /// <summary>STANDBY PIC の ON/OFF（ボタン・[0] キー・MIDI）。OFF でスタンバイ画像を消して真っ黒に</summary>
     private void ToggleStandbyPic()
     {
+        if (!HasStandbyImage) return;
         _movieCtrl.ToggleStandby();
         Logger.Log($"[Main] STANDBY PIC -> {(_movieCtrl.StandbyEnabled ? "ON" : "OFF")}");
     }
 
     // 色は TALK と同じ: 紺地、ON は黄枠（太）、OFF は青枠。OFF のあいだは右に「スタンバイ画像消去中」
+    // スタンバイ画像が未設定のときはグレーアウト（青枠・消去中は出さない）。ON/OFF はそのまま覚えておき、設定したら戻す（v3.2.1〜）
     private void UpdateStandbyButton(bool isOn)
     {
+        bool enabled = HasStandbyImage;
+        StandbyButton.IsEnabled = enabled;
+        bool showOn = isOn && enabled;
         _standbyBd ??= StandbyButton.Template.FindName("StandbyBd", StandbyButton) as System.Windows.Controls.Border;
         if (_standbyBd != null)
         {
-            _standbyBd.BorderBrush     = isOn ? new SolidColorBrush(Color.FromRgb(0xFF, 0xD7, 0x00)) : new SolidColorBrush(Color.FromRgb(0x2A, 0x4A, 0x7A));
-            _standbyBd.BorderThickness = new Thickness(isOn ? 2.5 : 2);
+            _standbyBd.BorderBrush     = showOn ? new SolidColorBrush(Color.FromRgb(0xFF, 0xD7, 0x00)) : new SolidColorBrush(Color.FromRgb(0x2A, 0x4A, 0x7A));
+            _standbyBd.BorderThickness = new Thickness(showOn ? 2.5 : 2);
         }
-        StandbyOffBadge.Visibility = isOn ? Visibility.Collapsed : Visibility.Visible;
+        StandbyOffBadge.Visibility = enabled && !isOn ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void UpdateFullButton(bool isOn)
@@ -4782,6 +4792,7 @@ public partial class MainWindow : Window
                 _slideShowCounting.Clear();  // 数えている途中の結果は捨てる
             }
             _movieCtrl.ReloadStandbyImage();
+            UpdateStandbyButton(_movieCtrl.StandbyEnabled); // スタンバイ画像の設定／解除でグレーアウトを切り替え
             ApplyMidiSettings();
             _midi.SetDevice(_settings.SelectedMidiDeviceName);
             _settings.Save();

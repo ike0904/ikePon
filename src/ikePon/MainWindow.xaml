@@ -423,6 +423,10 @@
                                                 <Trigger Property="IsPressed" Value="True">
                                                     <Setter TargetName="Hover" Property="Background" Value="#30FFFFFF"/>
                                                 </Trigger>
+                                                <!-- スタンバイ画像が未設定のときはグレーアウト（v3.2.1〜） -->
+                                                <Trigger Property="IsEnabled" Value="False">
+                                                    <Setter TargetName="StandbyBd" Property="Opacity" Value="0.3"/>
+                                                </Trigger>
                                             </ControlTemplate.Triggers>
                                         </ControlTemplate>
                                     </Setter.Value>
