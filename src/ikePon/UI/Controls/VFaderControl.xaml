@@ -233,9 +233,9 @@
                                 <Grid>
                                     <!-- マウスオーバーでうっすら明るく（v2.3.6〜） -->
                                     <Border x:Name="Hover" Background="#18FFFFFF" CornerRadius="2" Visibility="Collapsed" IsHitTestVisible="False"/>
-                                    <!-- ON/OFF はボタンの上下左右の真ん中（v3.1.2〜） -->
+                                    <!-- ON/OFF はボタンの上下左右の真ん中（v3.1.2〜）。大文字だけだと下に寄って見えるので 1px 上げる（v3.3.7〜。下の余白 2 で 1px） -->
                                     <TextBlock Text="ON/OFF" FontSize="12" FontWeight="Bold" Foreground="White"
-                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,2"/>
                                     <Border Style="{StaticResource KeyBadge}" Margin="0,0,3,3">
                                         <TextBlock Text="M" Style="{StaticResource KeyBadgeText}"/>
                                     </Border>
