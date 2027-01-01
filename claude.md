@@ -12,6 +12,12 @@
 
 ## 作業記録 (v3.5.0 / 2027-01-01)
 
+### itch.io・BOOTH の更新 ※プロンプト直接指示
+
+- 確認のうえ（AskUserQuestion で「進めてよい」）
+- itch.io: `butler push release\ikePon350.zip ike0904/ikepon:windows --userversion 3.5.0`（ビルド #3016058）。編集ページでファイルの表示名を ikePon350.zip に、説明文を itch_en.txt に差し替え、使用中の GIF を 2 枚目に。itch.io のスクリーンショットは 3 MB までなので、幅 960・12fps の docs/store/screenshot_inuse_en_itch.gif（2.2 MB）を作って使った。Save して公開ページで確認
+- BOOTH: 使用中の GIF（日本語、4.7 MB）を商品画像の 2 枚目に（ドラッグ）、本文を booth_ja.txt に差し替え。作品ファイルは利用者がドロップして ikePon350.zip に差し替え（ikePon330.zip のチェックを外す）。「公開で保存する」→ 公開ページで本文・ファイルを確認
+
 ### v3.5.0 リリース ※プロンプト直接指示
 
 - 「これを 3.5.0 としてリリースビルド、マニュアルも更新。2 つのストアにあげる」「3.4 は非公開なので履歴まとめる」→ 公開版のため、v3.4.0〜v3.4.4 の作業記録を消去（内容は git 履歴・仕様書のバージョン履歴に残っている）
