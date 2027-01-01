@@ -196,6 +196,14 @@ public sealed class MovieController : IDisposable
         FullScreenChanged?.Invoke(newState);
     }
 
+    /// <summary>全画面を解除して、映る部分を 1280×720 にし、指定の窓と同じモニターの真ん中に出す（v3.3.5〜。表示メニュー）</summary>
+    public void ResetWindow(IntPtr nearHwnd)
+    {
+        if (_window == null) return;
+        if (IsFullScreen) ToggleFullScreen();
+        _window.ResetPlacement(nearHwnd);
+    }
+
     public void PlayVideo(string filePath, double startSec, double endSec = -1,
         AfterPlaybackBehavior afterPlayback = AfterPlaybackBehavior.Stop, double fadeInSec = 0, int rotationDeg = 0)
     {

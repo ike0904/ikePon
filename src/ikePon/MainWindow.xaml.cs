@@ -803,7 +803,7 @@ public partial class MainWindow : Window
         GetClientRect(hwnd, out var cr);
         _mainNcW = (wr.Right - wr.Left) - cr.Right;
         _mainNcH = (wr.Bottom - wr.Top) - cr.Bottom;
-        FitToWorkArea(hwnd, firstRun: !_settings.WindowWidth.HasValue);
+        FitToWorkArea(hwnd, firstRun: !_settings.WindowWidth.HasValue, center: false);
         HwndSource.FromHwnd(hwnd)?.AddHook(MinSizeWndProc);
         SizeChanged += (_, _) => UpdateRootLayout();
         UpdateRootLayout();
@@ -813,7 +813,7 @@ public partial class MainWindow : Window
     /// 起動時の大きさをモニターの作業領域に合わせる（v3.3.1〜）。初めての起動で 1280×720 が作業領域の 9 割を超えるときは、16:9 のまま 9 割に入る大きさに。
     /// 覚えている大きさが作業領域に入らないときは、はみ出す方だけ作業領域に合わせる（v3.3.3〜 縦横比は自由）。変えたときは作業領域の真ん中に置く
     /// </summary>
-    private void FitToWorkArea(IntPtr hwnd, bool firstRun)
+    private void FitToWorkArea(IntPtr hwnd, bool firstRun, bool center)
     {
         if (WindowState != WindowState.Normal) return;
         var mi = new MonitorInfoEx { cbSize = Marshal.SizeOf<MonitorInfoEx>() };
@@ -828,20 +828,20 @@ public partial class MainWindow : Window
         double maxCW = workW - ncW, maxCH = workH - ncH;
         if (firstRun)
         {
-            double f = Math.Min(maxCW * 0.9 / cw, maxCH * 0.9 / ch);
-            if (f >= 1) return;
+            double f = Math.Min(1.0, Math.Min(maxCW * 0.9 / cw, maxCH * 0.9 / ch));
+            if (f >= 1 && !center) return;
             cw = Math.Floor(cw * f); ch = Math.Floor(ch * f);
         }
         else
         {
-            if (cw <= maxCW + 0.5 && ch <= maxCH + 0.5) return;
+            if (cw <= maxCW + 0.5 && ch <= maxCH + 0.5 && !center) return;
             cw = Math.Min(cw, Math.Floor(maxCW)); ch = Math.Min(ch, Math.Floor(maxCH));
         }
         Width  = Math.Max(cw, MinClientWidth)  + ncW;
         Height = Math.Max(ch, MinClientHeight) + ncH;
         Left = tl.X + Math.Max(0, (workW - Width)  / 2);
         Top  = tl.Y + Math.Max(0, (workH - Height) / 2);
-        Logger.Log($"[MW] Fit to work area ({(firstRun ? "first run" : "saved size")}): {Width:F0}x{Height:F0} (work {workW:F0}x{workH:F0})");
+        Logger.Log($"[MW] Fit to work area ({(firstRun ? "default size" : "saved size")}): {Width:F0}x{Height:F0} (work {workW:F0}x{workH:F0})");
     }
 
     // ------------------------------------------------------------------
@@ -923,6 +923,41 @@ public partial class MainWindow : Window
     }
 
     private void Menu_ExitFullScreen(object sender, RoutedEventArgs e) => SetMainFullScreen(false);
+
+    // ------------------------------------------------------------------
+    // 表示メニュー（v3.3.5〜）
+    // ------------------------------------------------------------------
+    private void ViewMenu_SubmenuOpened(object sender, RoutedEventArgs e)
+    {
+        ViewResetDisplayItem.IsEnabled = _movieCtrl.DisplayActive; // DISPLAY が出ていないときは押せない
+    }
+
+    private void Menu_FullScreen(object sender, RoutedEventArgs e) => SetMainFullScreen(!_mainFullScreen);
+    private void Menu_ResetSize(object sender, RoutedEventArgs e) => ResetMainSize();
+
+    /// <summary>DISPLAY の全画面を解除して、映る部分を 1280×720 にし、メイン画面と同じモニターの真ん中に出す（見失ったときの呼び戻し）</summary>
+    private void Menu_ResetDisplay(object sender, RoutedEventArgs e)
+    {
+        if (!_movieCtrl.DisplayActive) return;
+        _movieCtrl.ResetWindow(new WindowInteropHelper(this).Handle);
+        Logger.Log("[MW] Reset DISPLAY window");
+    }
+
+    /// <summary>
+    /// メイン画面を初期サイズに戻す（Ctrl+0）。全画面・最大化を解除して映る部分を 1280×720 にし、今のモニターの作業領域の真ん中に置く。
+    /// 入らないときは初回起動と同じく作業領域の 9 割に
+    /// </summary>
+    private void ResetMainSize()
+    {
+        if (_mainFullScreen) SetMainFullScreen(false);
+        if (WindowState != WindowState.Normal) WindowState = WindowState.Normal;
+        var hwnd = new WindowInteropHelper(this).Handle;
+        double sc = GetDpiForWindow(hwnd) / 96.0;
+        Width  = DesignWidth  + _mainNcW / sc;
+        Height = DesignHeight + _mainNcH / sc;
+        FitToWorkArea(hwnd, firstRun: true, center: true);
+        Logger.Log($"[MW] Reset window size: {Width:F0}x{Height:F0}");
+    }
 
     private const int WM_GETMINMAXINFO = 0x0024, WM_SIZING = 0x0214, WM_ENTERSIZEMOVE = 0x0231;
     [DllImport("user32.dll")] private static extern short GetKeyState(int vKey);
@@ -1524,6 +1559,7 @@ public partial class MainWindow : Window
             if (key == Key.Z) { ExecuteUndo(); return true; }
             if (key == Key.Y) { ExecuteRedo(); return true; }
             if (key == Key.Q) { Menu_Exit(null!, null!); return true; } // 終了（v2.5.10〜。× と同じく確認してから）
+            if (key is Key.D0 or Key.NumPad0) { ResetMainSize(); return true; } // 初期サイズに戻す（v3.3.5〜。それまでは Ctrl+0 でも STANDBY PIC が切り替わっていた）
         }
 
         // メイン画面の全画面トグル（F11。v2.4.3〜。v3.3.3〜 □ の最大化は普通の最大化）

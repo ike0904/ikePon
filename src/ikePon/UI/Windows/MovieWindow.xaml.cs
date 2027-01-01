@@ -144,6 +144,10 @@ public partial class MovieWindow : Window
     private delegate IntPtr LowLevelMouseProc(int nCode, IntPtr wParam, IntPtr lParam);
 
     [StructLayout(LayoutKind.Sequential)] private struct RECT  { public int left, top, right, bottom; }
+    [StructLayout(LayoutKind.Sequential)] private struct MONITORINFO { public int cbSize; public RECT rcMonitor, rcWork; public uint dwFlags; }
+    [DllImport("user32.dll")] private static extern IntPtr MonitorFromWindow(IntPtr hwnd, uint flags);
+    [DllImport("user32.dll")] private static extern bool GetMonitorInfo(IntPtr hMon, ref MONITORINFO mi);
+    [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
     [StructLayout(LayoutKind.Sequential)]
     private struct MSLLHOOKSTRUCT
     {
@@ -288,6 +292,36 @@ public partial class MovieWindow : Window
     {
         var dpi = System.Windows.Media.VisualTreeHelper.GetDpi(this);
         return (Math.Max(_ncWidthPx, 0) / dpi.DpiScaleX, Math.Max(_ncHeightPx, 0) / dpi.DpiScaleY);
+    }
+
+    /// <summary>
+    /// 映る部分を 1280×720 にして、指定の窓と同じモニターの作業領域の真ん中に置く（v3.3.5〜。表示メニューの「DISPLAY を初期サイズに戻す」）。
+    /// 先にそのモニターへ動かしてから（DPI が変わるため）大きさを決める。作業領域の 9 割に入らないときは 9 割に
+    /// </summary>
+    public void ResetPlacement(IntPtr nearHwnd)
+    {
+        var hwnd = new WindowInteropHelper(this).Handle;
+        if (hwnd == IntPtr.Zero) return;
+        var mi = new MONITORINFO { cbSize = Marshal.SizeOf<MONITORINFO>() };
+        if (!GetMonitorInfo(MonitorFromWindow(nearHwnd, 2 /*DEFAULTTONEAREST*/), ref mi)) return;
+        if (WindowState != WindowState.Normal) WindowState = WindowState.Normal;
+        GetWindowRect(hwnd, out var r);
+        int w = r.right - r.left, h = r.bottom - r.top;
+        int workW = mi.rcWork.right - mi.rcWork.left, workH = mi.rcWork.bottom - mi.rcWork.top;
+        SetWindowPos(hwnd, IntPtr.Zero, mi.rcWork.left + (workW - w) / 2, mi.rcWork.top + (workH - h) / 2, 0, 0,
+                     0x0001 /*NOSIZE*/ | 0x0004 /*NOZORDER*/ | 0x0010 /*NOACTIVATE*/);
+        Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
+        {
+            var m  = PresentationSource.FromVisual(this)?.CompositionTarget?.TransformFromDevice ?? System.Windows.Media.Matrix.Identity;
+            var tl = m.Transform(new Point(mi.rcWork.left,  mi.rcWork.top));
+            var br = m.Transform(new Point(mi.rcWork.right, mi.rcWork.bottom));
+            double ww = br.X - tl.X, wh = br.Y - tl.Y;
+            var (nw, nh) = NcSizeDip();
+            double cw = Math.Min(DefaultWindowWidth, Math.Min((ww - nw) * 0.9, (wh - nh) * 0.9 * 16.0 / 9.0));
+            SetClientWidth(Math.Max(MinClientWidth, Math.Floor(cw)));
+            Left = tl.X + Math.Max(0, (ww - Width)  / 2);
+            Top  = tl.Y + Math.Max(0, (wh - Height) / 2);
+        }));
     }
 
     // 映る部分の幅を指定して、16:9 の大きさにする

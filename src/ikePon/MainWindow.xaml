@@ -260,6 +260,13 @@
                         <Separator Style="{StaticResource MenuSep}"/>
                         <MenuItem Header="{StaticResource Str_Menu_Settings}" InputGestureText="Ctrl+E" Click="Menu_Settings"/>
                     </MenuItem>
+                    <!-- 表示（v3.3.5〜） -->
+                    <MenuItem x:Name="ViewMenu" Header="{StaticResource Str_Menu_View}" SubmenuOpened="ViewMenu_SubmenuOpened">
+                        <MenuItem Header="{StaticResource Str_Menu_FullScreen}" InputGestureText="F11" Click="Menu_FullScreen"/>
+                        <MenuItem Header="{StaticResource Str_Menu_ResetSize}" InputGestureText="Ctrl+0" Click="Menu_ResetSize"/>
+                        <Separator/>
+                        <MenuItem x:Name="ViewResetDisplayItem" Header="{StaticResource Str_Menu_ResetDisplay}" Click="Menu_ResetDisplay"/>
+                    </MenuItem>
                     <!-- 言語（v2.1.6〜。日本語が読めなくても見つけられるよう、見出しは常に英語。項目はそれぞれの言語で書く） -->
                     <MenuItem x:Name="LanguageMenu" Header="_Language" SubmenuOpened="LanguageMenu_SubmenuOpened">
                         <MenuItem x:Name="LangJaItem" Header="日本語" IsCheckable="True" Tag="ja" Click="Menu_Language"/>

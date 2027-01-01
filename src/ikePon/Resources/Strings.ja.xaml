@@ -19,6 +19,10 @@
     <sys:String x:Key="Str_Menu_Redo">やり直し(_Y)</sys:String>
     <sys:String x:Key="Str_Menu_Settings">全体設定(_E)...</sys:String>
     <sys:String x:Key="Str_Menu_ExitFullScreen">全画面を解除 (F11)</sys:String>
+    <sys:String x:Key="Str_Menu_View">表示(_V)</sys:String>
+    <sys:String x:Key="Str_Menu_FullScreen">全画面(_F)</sys:String>
+    <sys:String x:Key="Str_Menu_ResetSize">初期サイズに戻す(_R)</sys:String>
+    <sys:String x:Key="Str_Menu_ResetDisplay">DISPLAY を初期サイズに戻す(_D)</sys:String>
 
     <!-- ボタン共通 -->
     <sys:String x:Key="Str_Btn_OK">OK</sys:String>
