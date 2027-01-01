@@ -12,6 +12,14 @@
 
 ## 作業記録 (v3.5.0 / 2027-01-01)
 
+### 紹介動画 英語版 ※プロンプト直接指示
+
+- 「英語版。低音ボイスの男性がいい気がするが、海外受けの良い声で任せます」→ tmp/promo_video/ikepon_promo_en.mp4（126.5 秒）
+- 声: Kokoro TTS（kokoro-onnx、Apache 2.0。モデルは tmp/promo_video/kokoro/）の am_michael（アメリカ英語の男性、落ち着いた低め。F0 の中央 118 Hz）。男性 8 声を試し、音声認識で確かめて選んだ（もっと低い am_onyx は 89 Hz、試聴用 kokoro/sample_*.wav）。ikePon の読みは音素で「イケポン」（ˌikɛpˈɔn）
+- 台本: make_narration_en.py の LINES（日本語版の 13 場面を英語に）。文ごとに作って 0.6 秒の間でつなぎ、文の頭の時刻を sentences.txt に。check_asr_en.py で全文が台本どおりに聞き取れることを確認
+- 画面: ikePon を英語の画面で、demo/demo6_en.ikp（make_demo_en.py。バンク名・パッド名を英語に、PIC は quiz_title_en.png）、ドラッグ用は demo/Assets（Jingle.mp3・Event BGM/）。収録は run_record_en.ps1 → record_demo_en.py（v6 の写し、言葉の位置を英語の文に）、絵は make_graphics_en.py（gfx_en/。エンドカードは itch.io を先に、クレジットは Kokoro）、合成は compose_en.py（字幕・機能名は Segoe UI）
+- エクスプローラーの画面は Windows が日本語なので日本語のまま
+
 ### 紹介動画 v6: 右の列の並び ※プロンプト直接指示
 
 - 「画面右側は上から 機能名・DISPLAY・キーボード押しなど の順に」→ compose_v6.py だけの変更（録り直しなし）。機能名のパネルをメイン画面の上端にそろえて置き、動画ウィンドウはその下へずらして重ねる（動画ウィンドウを囲む赤枠も同じだけずらす）。キーは動画ウィンドウの下のパネルの真ん中。場面 3 のエクスプローラーは録画の位置のまま（動画ウィンドウの下の端に少し重なる）
