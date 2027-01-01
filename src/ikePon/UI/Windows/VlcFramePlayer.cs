@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Runtime.InteropServices;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -10,7 +11,10 @@ namespace ikePon.UI.Windows;
 /// <summary>
 /// VLC で動画を開き、コマを画像（WriteableBitmap）で受け取る（v3.4.2〜）。中身の小窓で、Media Foundation（MediaElement）で開けない動画に使う。
 /// 窓（VideoView）を使わないので、Popup やほかの WPF の部品の中にそのまま置ける。音は出さない。
-/// 操作は UI スレッドから。VLC の呼び戻し（別スレッド）では画素を写すだけで、画面への反映は UI スレッドで最新の 1 枚だけ
+/// 操作は UI スレッドから。VLC への命令（開く・位置・止める）は専用のスレッドで 1 つずつ順に行う（v3.4.4〜。裏で止めるのと次の再生が
+/// 同時に動くと、新しい再生が止められたり VLC の中で固まったりするため。UI スレッドも待たせない）。
+/// VLC の呼び戻し（別スレッド）では画素を写すだけで、画面への反映は UI スレッドで最新の 1 枚だけ（追いつかなければ捨てる。溜まらない）。
+/// 小窓は間引いてよいので軽くする（v3.4.4〜）: 参照されないコマは読み解かない・ブロックのぼかしを省く・スレッドは 2 本まで・描くのは 15 コマ/秒まで
 /// </summary>
 public sealed class VlcFramePlayer : IDisposable
 {
@@ -35,6 +39,23 @@ public sealed class VlcFramePlayer : IDisposable
 
     private string? _path;
     private bool _ended;
+
+    // VLC への命令を順に行うスレッド
+    private readonly BlockingCollection<Action> _cmds = new();
+    private readonly Thread _worker;
+
+    // 描くのは 15 コマ/秒まで
+    private const long MinPresentMs = 66;
+    private long _lastPresentTick;
+
+    // 小窓を軽くする VLC の設定（動画ごと）
+    private static readonly string[] LightOptions =
+    {
+        ":no-audio",
+        ":avcodec-skip-frame=1",       // 参照されないコマ（B フレームなど）は読み解かない
+        ":avcodec-skiploopfilter=4",   // ブロックのぼかし（デブロック）を省く
+        ":avcodec-threads=2",          // DISPLAY・音の処理のぶんを残す
+    };
 
     /// <summary>コマを描く先（大きさが変わると作り直す）</summary>
     public WriteableBitmap? Bitmap { get; private set; }
@@ -72,7 +93,17 @@ public sealed class VlcFramePlayer : IDisposable
             int s = _session;
             _ui.BeginInvoke(() => { if (s == _session) Failed?.Invoke("VLC error"); });
         };
+        _worker = new Thread(() =>
+        {
+            foreach (var cmd in _cmds.GetConsumingEnumerable())
+            {
+                try { cmd(); } catch (Exception ex) { Logger.Log($"[VlcFrame] command failed: {ex.Message}"); }
+            }
+        }) { IsBackground = true, Name = "VlcFramePlayer" };
+        _worker.Start();
     }
+
+    private void Post(Action cmd) { if (!_cmds.IsAddingCompleted) _cmds.Add(cmd); }
 
     /// <summary>開いて sec から流す</summary>
     public void Open(string path, double sec)
@@ -87,10 +118,14 @@ public sealed class VlcFramePlayer : IDisposable
     {
         _ended = false;
         if (_path == null) return;
-        using var media = new Media(_lib, new Uri(_path));
-        media.AddOption(":no-audio");
-        if (sec > 0.001) media.AddOption($":start-time={sec.ToString("F3", System.Globalization.CultureInfo.InvariantCulture)}");
-        _mp.Play(media);
+        string path = _path;
+        Post(() =>
+        {
+            using var media = new Media(_lib, new Uri(path));
+            foreach (var o in LightOptions) media.AddOption(o);
+            if (sec > 0.001) media.AddOption($":start-time={sec.ToString("F3", System.Globalization.CultureInfo.InvariantCulture)}");
+            _mp.Play(media);
+        });
     }
 
     /// <summary>今の位置（秒）</summary>
@@ -104,20 +139,23 @@ public sealed class VlcFramePlayer : IDisposable
         if (_path == null) return;
         // 最後まで来て止まったあとは位置を変えても動かないので、開き直す
         if (_ended || _mp.State is VLCState.Ended or VLCState.Stopped or VLCState.Error) { PlayFrom(sec); return; }
-        _mp.Time = (long)(sec * 1000);
-        if (_mp.State == VLCState.Paused) _mp.Play();
+        long ms = (long)(sec * 1000);
+        Post(() =>
+        {
+            _mp.Time = ms;
+            if (_mp.State == VLCState.Paused) _mp.Play();
+        });
     }
 
-    public void Pause() { if (_mp.State == VLCState.Playing) _mp.SetPause(true); }
+    public void Pause() => Post(() => { if (_mp.State == VLCState.Playing) _mp.SetPause(true); });
 
     public void Stop()
     {
         _session++;
         _path = null;
         _ended = false;
-        // Stop は VLC の中で待つことがあるので、UI を止めないよう裏で
-        var mp = _mp;
-        Task.Run(() => { try { mp.Stop(); } catch { } });
+        // Stop は VLC の中で待つことがあるので、UI を止めないよう命令のスレッドで（次の Open より先に必ず終わる）
+        Post(() => _mp.Stop());
     }
 
     // ------------------------------------------------------------------
@@ -153,12 +191,15 @@ public sealed class VlcFramePlayer : IDisposable
     private void OnDisplay(IntPtr opaque, IntPtr picture)
     {
         int s = _session;
+        long now = Environment.TickCount64;
         lock (_bufLock)
         {
             if (_buf == IntPtr.Zero || _frame == null) return;
+            if (_gotFirst && now - _lastPresentTick < MinPresentMs) return; // 間引く（最初のコマは必ず）
             Marshal.Copy(_buf, _frame, 0, _frame.Length);
             if (_framePending) return;
             _framePending = true;
+            _lastPresentTick = now;
         }
         _ui.BeginInvoke(DispatcherPriority.Render, () => Present(s));
     }
@@ -183,13 +224,16 @@ public sealed class VlcFramePlayer : IDisposable
 
     public void Dispose()
     {
+        if (_cmds.IsAddingCompleted) return;
         _session++;
-        var mp = _mp;
-        Task.Run(() =>
+        _path = null;
+        // 止めてから片付ける（命令のスレッドで、ほかの命令のあとに）
+        Post(() =>
         {
-            try { mp.Stop(); mp.Dispose(); } catch { }
+            try { _mp.Stop(); _mp.Dispose(); } catch { }
             lock (_bufLock) { if (_buf != IntPtr.Zero) { Marshal.FreeHGlobal(_buf); _buf = IntPtr.Zero; } }
         });
+        _cmds.CompleteAdding();
     }
 
     // ------------------------------------------------------------------
@@ -242,6 +286,7 @@ public sealed class VlcFramePlayer : IDisposable
             using (var media = new Media(lib, new Uri(path)))
             {
                 media.AddOption(":no-audio");
+                media.AddOption(":avcodec-threads=2");
                 if (sec > 0.001) media.AddOption($":start-time={sec.ToString("F3", System.Globalization.CultureInfo.InvariantCulture)}");
                 mp.Play(media);
             }

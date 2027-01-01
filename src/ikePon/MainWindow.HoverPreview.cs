@@ -383,7 +383,9 @@ public partial class MainWindow
         {
             if (_previewDialog != dlg) return;
             var (pw, ph) = PreviewSize();
-            _dialogPane = new PreviewPane(pw, ph, () => _movieCtrl.ReadyLibVLC);
+            // 小窓の中身は 1 つを使い回す（v3.4.4〜。開くたびに作ると、VLC の再生役を作っては片付けるたびにハンドルが少しずつ残っていた）
+            _dialogPane ??= new PreviewPane(pw, ph, () => _movieCtrl.ReadyLibVLC);
+            _dialogPane.Resize(pw, ph);
             var win = new Window
             {
                 Owner = dlg, WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false,
@@ -425,8 +427,8 @@ public partial class MainWindow
         {
             // 場所は閉じるときに覚える（DialogPlacement）。ダイアログといっしょにもう閉じていることもある
             try { _dialogPreviewWin.Close(); } catch (InvalidOperationException) { }
+            _dialogPreviewWin.Content = null; // 中身は次のダイアログの小窓で使い回すので外しておく
             _dialogPreviewWin = null;
-            _dialogPane = null;
         }
         HidePreviewPopup();
     }
