@@ -216,6 +216,8 @@ public partial class MainWindow
             // Media Foundation で開けなかったファイルは、はじめから VLC で
             if (MfFailed.Contains(path) && _vlcLib() != null)
             {
+                // 向きも覚える（覚えないと SameVideo が毎回「別の動画」になり、タイマーのたびに頭へ戻ってちらついていた）
+                _videoRot = angle;
                 bool same = _useVlc && _videoReady && _videoPath != null && string.Equals(_videoPath, path, StringComparison.OrdinalIgnoreCase);
                 if (same)
                 {
