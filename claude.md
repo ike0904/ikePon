@@ -12,6 +12,17 @@
 
 ## 作業記録 (v3.5.0 / 2027-01-01)
 
+### 紹介動画: MIDI の図・英語のサムネイル・YouTube（非公開）・tmp の整理 ※プロンプト直接指示
+
+- 「MIDI コントローラーとキーボードの紹介ページ、2 つの画像が段違い。縦中央寄せに」→ make_graphics.py / make_graphics_en.py で 2 枚の縦の真ん中を y 565 にそろえ、日英とも合成し直した
+- 「サムネ、英語も」→ tmp/promo_video/thumb/make_thumb_en.py → thumb_en.png（「For Events & Stage Shows」「Cue Player」、v3.5.0 の英語のメイン画面、FREE・Windows）
+- 「日英ともに YouTube に非公開で」「文言は BOOTH や itch を参考に、URL リンクなど」→ docs/store/youtube_ja.txt（元の写しを .bak）・youtube_en.txt に題名・説明・目次・タグ・設定をまとめ、Chrome の YouTube Studio から非公開でアップロード。日本語 https://youtu.be/sYWJh7ChV4A 、英語 https://youtu.be/J7f7iPzpyQI 。サムネイル・タグ・子ども向けでない・改変コンテンツなし・言語・カテゴリ（科学と技術）も設定
+  - ブラウザから渡せるのは 10 MB までなので、2 パスで 10 MB 未満にした tmp/promo_video/upload/ を上げた
+  - 説明の https:// 付きの URL は「1 回限りの確認」をしていないチャンネルでは入れられない → https:// を外した文字で入れた（確認後に差し替える）
+  - 「同じ URL にできる？」→ 画面・字幕が日英で違うので別の動画に（YouTube の多言語音声は音声だけの差し替え）
+- 「promo_video 内のゴミを削除、次回修正に必要なものは残す」→ 確認用の画像・v1〜v5 の台本・収録・合成・古いナレーション・.bak・控えの settings などを消した。v6・英語版の作り方一式・素材・完成品（旧版 ikepon_promo_ja.mp4 も）は残した
+- 「tmp の不要ファイルを削除」→ 確認用の画像、決まった案の見本（keybadge_samples・talk_mock・talk_samples・wave_samples・slideshow_mock）、dist_debug_leftovers、ui_test の撮影画像を消した。ui_test の道具、check（1 バンクの確認用）、asio_buzz_investigation、アイコンの元（ikepon_icon.xcf・Gemini の画像）は残した
+
 ### 紹介動画 英語版 ※プロンプト直接指示
 
 - 「英語版。低音ボイスの男性がいい気がするが、海外受けの良い声で任せます」→ tmp/promo_video/ikepon_promo_en.mp4（126.5 秒）
