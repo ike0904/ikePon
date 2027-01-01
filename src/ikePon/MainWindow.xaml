@@ -5,7 +5,6 @@
         Title="ikePon v1.0.0"
         Icon="Assets/ikepon_icon.png"
         Background="#272727"
-        MinWidth="960" MinHeight="540"
         Width="1280" Height="720"
         WindowStyle="SingleBorderWindow"
         KeyDown="Window_KeyDown"
@@ -130,7 +129,7 @@
         </LinearGradientBrush>
     </Window.Resources>
 
-    <!-- 最大化（全画面）のときは 16:9 の大きさにして真ん中に置く（余りは Window の黒）。1280×720 より小さいときは全体を縮めて表示（v3.3.1〜） -->
+    <!-- 幅 1280・高さ 720 より小さいときは全体を縮めて表示（v3.3.1〜。UpdateRootLayout） -->
     <Grid x:Name="RootGrid" Background="#272727">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>  <!-- メニューバー（LOCK・FULL SCR・DISPLAY・MIDI モニターも） -->
