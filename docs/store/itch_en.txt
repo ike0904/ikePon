@@ -28,7 +28,8 @@ Screenshots     : 1 枚目 使用中のスクショ、2 枚目 使用中の GIF�
 Trailer         : 紹介動画の YouTube URL（公開後）
 
 ■ Tags
-audio, sound-effects, music, video, soundboard, cue, events, live, midi, windows
+audio, sound-effects, music, video, midi, quiz, streaming, trivia, background-music, soundboard
+（soundboard 以外は itch.io の候補に出る語。cue・events・live・windows は候補に無いので外した）
 
 ■ Description（ページに入れるときは 1 行を 1 つの <p> に。[ ] の見出しは <strong> で太字）
 ------------------------------------------------------------

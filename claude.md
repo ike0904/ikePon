@@ -12,6 +12,14 @@
 
 ## 作業記録 (v3.5.0 / 2027-01-01)
 
+### itch.io のページの改善 ※プロンプト直接指示
+
+- 指摘（タグ 0 個・短い説明が空・説明文の途中の改行・見出しが普通の文字・カバーがロゴだけ）→ 案を見せて確認（「全部進めてよい」）
+- タグ 10 個: audio, sound-effects, music, video, midi, quiz, streaming, trivia, background-music（itch.io の候補にある語）＋ soundboard。短い説明は itch_en.txt の案
+- 説明文: 途中で割れていた 8 か所を 1 文 1 行に（itch_en.txt も。文面は同じ）、見出し 7 つを <strong> で太字に
+- カバー画像: docs/store/cover_en.png（630×500。ロゴ＋「ikePon」＋「Cue Player for Events」＋パッド画面。docs/store/gen_cover.py で作る）
+- Save → 公開ページ（タグ・太字・1 文 1 行・ikePon350.zip）と作者ページ（短い説明・カバー）で確認
+
 ### itch.io・BOOTH の更新 ※プロンプト直接指示
 
 - 確認のうえ（AskUserQuestion で「進めてよい」）
