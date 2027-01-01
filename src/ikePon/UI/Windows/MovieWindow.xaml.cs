@@ -129,6 +129,10 @@ public partial class MovieWindow : Window
     [DllImport("user32.dll")] private static extern bool   UnhookWindowsHookEx(IntPtr hhk);
     [DllImport("user32.dll")] private static extern IntPtr CallNextHookEx(IntPtr hhk, int nCode, IntPtr wParam, IntPtr lParam);
     [DllImport("kernel32.dll")] private static extern IntPtr GetModuleHandle(string? lpModuleName);
+    [DllImport("user32.dll")] private static extern IntPtr WindowFromPoint(POINT pt);
+    [DllImport("user32.dll")] private static extern IntPtr GetAncestor(IntPtr hwnd, uint flags);
+    [DllImport("user32.dll")] private static extern IntPtr GetWindow(IntPtr hwnd, uint cmd);
+    private const uint GA_ROOT = 2, GW_OWNER = 4;
     private const int WH_MOUSE_LL    = 14;
     private const int WM_LBUTTONDOWN = 0x0201;
     private const int WM_RBUTTONDOWN = 0x0204;
@@ -375,6 +379,14 @@ public partial class MovieWindow : Window
         _mouseProcDelegate = null;
     }
 
+    /// <summary>その場所の一番手前の窓がこの窓か（映像を描く LibVLCSharp の窓はこの窓が持ち主の別の窓なので、持ち主をたどる）</summary>
+    private static bool IsMineAt(POINT pt, IntPtr myHwnd)
+    {
+        for (var h = GetAncestor(WindowFromPoint(pt), GA_ROOT); h != IntPtr.Zero; h = GetWindow(h, GW_OWNER))
+            if (h == myHwnd) return true;
+        return false;
+    }
+
     // WH_MOUSE_LL コールバック：左クリックでダブルクリック検出、右クリックでウィンドウサイズリセット。
     private IntPtr GlobalMouseProc(int nCode, IntPtr wParam, IntPtr lParam)
     {
@@ -385,7 +397,8 @@ public partial class MovieWindow : Window
             var myHwnd = new WindowInteropHelper(this).Handle;
             if (myHwnd != IntPtr.Zero && GetWindowRect(myHwnd, out var rc) &&
                 hook.pt.x >= rc.left && hook.pt.x <= rc.right &&
-                hook.pt.y >= rc.top  && hook.pt.y <= rc.bottom)
+                hook.pt.y >= rc.top  && hook.pt.y <= rc.bottom &&
+                IsMineAt(hook.pt, myHwnd)) // 手前にほかの窓（メイン画面など）が重なっているときは反応しない（v3.3.2〜）
             {
                 if (msg == WM_LBUTTONDOWN)
                 {
