@@ -1,0 +1,79 @@
+■ 動画の URL
+v3.5.0 版（2027-01-02 アップロード、非公開）: https://youtu.be/J7f7iPzpyQI（Studio: https://studio.youtube.com/video/J7f7iPzpyQI/edit）
+
+■ アップロードするファイル
+E:\Users\takashi\Desktop\ClaudeCode\ikePon\tmp\promo_video\ikepon_promo_en.mp4（2:07・1920×1080。ikePon v3.5.0、英語の画面）
+　ブラウザから渡せるのは 10 MB までなので、2 パスで 10 MB 未満にした tmp\promo_video\upload\ikepon_promo_en.mp4 を上げる
+
+■ 説明の URL について（2027-01-02）
+このチャンネルは「1 回限りの確認」をしていないので、説明に https:// 付きの外部リンクを入れられない（「外部リンクをクリック可能にするには、まず 1 回限りの確認を完了してください」）。
+いまは https:// を外した文字で入れてある。確認（YouTube Studio → 設定 → チャンネル → 利用資格 → 中級者向け機能 など）を済ませたら、下の説明の URL に https:// を付けて差し替える
+
+■ タイトル（100 文字まで）
+ikePon - Free Cue Player for Events | Fire BGM, Sound Effects & Videos with One Key (Windows)
+
+■ 説明（概要欄）
+------------------------------------------------------------
+ikePon is a free Windows cue player (soundboard) for firing BGM, sound effects, videos and still images with one touch at events and on stage.
+Quiz shows, school events, company parties, live streams, small gigs... "Play this sound right now" is just one key away.
+
+▼ Download (free)
+itch.io: https://ike0904.itch.io/ikepon
+BOOTH: https://ike0904.booth.pm/items/9564158
+
+[Main Features]
+- 16 pads x 8 banks: up to 128 media files
+- Just drag & drop audio or video files onto a pad (drop a folder on a bank button to fill the empty pads)
+- Pads map directly to the left side of your keyboard. Layer sound effects over BGM, press Space to fade everything out
+- Show videos and still images in a separate window. Put it on a projector and go full screen
+- Hover over a pad to check its contents in a small preview before you press it
+- Slideshow: plays the photos and videos in a folder with a slow zoom and pan (great before the show starts)
+- Fade in, fade out and loop for each pad, and "Play Next" to keep the music going
+- TALK: keeps the BGM volume but lowers only the frequencies that clash with voices, so the host is easy to hear
+- Set start and end points by dragging lines on the waveform
+- ALL CUT (Esc) stops everything, LOCK prevents accidental changes during the show
+- Works with MIDI controllers, MIDI keyboards and ASIO output
+
+[Requirements]
+Windows 10 (version 2004 or later) / 11 (64-bit), .NET 10 Desktop Runtime
+
+[Chapters]
+0:00 What is ikePon
+0:10 The screen
+0:22 Drag & drop
+0:33 Play from the keyboard
+0:43 Videos & still images
+0:57 Hover preview
+1:03 Slideshow
+1:15 Fade, loop, Play Next
+1:24 TALK
+1:34 Start & end on the waveform
+1:41 ALL CUT & LOCK
+1:51 MIDI controllers
+1:59 Download
+
+Voice: Kokoro TTS (am_michael)
+Photos (slideshow scene): Unsplash
+
+#soundboard #cueplayer #freesoftware
+------------------------------------------------------------
+
+■ 固定コメント（投稿してから自分でコメントし、「固定」にする）
+------------------------------------------------------------
+Download here (free, Windows 10 / 11)
+itch.io: https://ike0904.itch.io/ikepon
+BOOTH: https://ike0904.booth.pm/items/9564158
+------------------------------------------------------------
+
+■ タグ（合計 500 文字まで）
+ikePon, cue player, soundboard, sound board, event audio, sound effects, BGM, background music, stage, theater, quiz show, live events, video playback, slideshow, free software, Windows, MIDI
+
+■ そのほかの設定
+カテゴリ        : 科学と技術（Science & Technology）
+動画の言語      : 英語
+字幕            : 動画に焼き込み済み
+子ども向け      : いいえ
+改変または合成されたコンテンツ : いいえ（実在の人物・出来事に見える合成ではない。合成音声は概要欄のクレジットに書いてある）
+公開設定        : 非公開でアップロード → 利用者が確認して「公開」
+サムネイル      : E:\Users\takashi\Desktop\ClaudeCode\ikePon\tmp\promo_video\thumb\thumb_en.png（make_thumb_en.py）
+声              : Kokoro TTS（Apache 2.0。クレジットは任意だが入れた）

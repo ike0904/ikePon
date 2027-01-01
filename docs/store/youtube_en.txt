@@ -1,5 +1,5 @@
 ■ 動画の URL
-v3.5.0 版（2027-01-02 アップロード、非公開）: https://youtu.be/J7f7iPzpyQI（Studio: https://studio.youtube.com/video/J7f7iPzpyQI/edit）
+v3.5.0 版（2027-01-02 アップロード。利用者が確認して公開）: https://youtu.be/J7f7iPzpyQI（Studio: https://studio.youtube.com/video/J7f7iPzpyQI/edit）
 
 ■ アップロードするファイル
 E:\Users\takashi\Desktop\ClaudeCode\ikePon\tmp\promo_video\ikepon_promo_en.mp4（2:07・1920×1080。ikePon v3.5.0、英語の画面）
@@ -7,7 +7,7 @@ E:\Users\takashi\Desktop\ClaudeCode\ikePon\tmp\promo_video\ikepon_promo_en.mp4�
 
 ■ 説明の URL について（2027-01-02）
 このチャンネルは「1 回限りの確認」をしていないので、説明に https:// 付きの外部リンクを入れられない（「外部リンクをクリック可能にするには、まず 1 回限りの確認を完了してください」）。
-いまは https:// を外した文字で入れてある。確認（YouTube Studio → 設定 → チャンネル → 利用資格 → 中級者向け機能 など）を済ませたら、下の説明の URL に https:// を付けて差し替える
+いまは https:// を外した文字で入れてある。中級者向け機能は有効。必要なのは上級者向け機能の確認（設定 → チャンネル → 機能の利用資格 → 3. 上級者向け機能。動画による確認か身分証明書）で、済んだら利用者が説明の URL に https:// を付ける（2027-01-02 利用者が引き受け）
 
 ■ タイトル（100 文字まで）
 ikePon - Free Cue Player for Events | Fire BGM, Sound Effects & Videos with One Key (Windows)
@@ -74,6 +74,6 @@ ikePon, cue player, soundboard, sound board, event audio, sound effects, BGM, ba
 字幕            : 動画に焼き込み済み
 子ども向け      : いいえ
 改変または合成されたコンテンツ : いいえ（実在の人物・出来事に見える合成ではない。合成音声は概要欄のクレジットに書いてある）
-公開設定        : 非公開でアップロード → 利用者が確認して「公開」
+公開設定        : 非公開でアップロード → 利用者が確認して「公開」（2027-01-02 公開済み）
 サムネイル      : E:\Users\takashi\Desktop\ClaudeCode\ikePon\tmp\promo_video\thumb\thumb_en.png（make_thumb_en.py）
 声              : Kokoro TTS（Apache 2.0。クレジットは任意だが入れた）
