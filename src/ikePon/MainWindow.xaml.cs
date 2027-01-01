@@ -812,9 +812,37 @@ public partial class MainWindow : Window
             double wantH = (Width - _mainNcW / sc) / _mainAspectRatio + _mainNcH / sc;
             if (Math.Abs(Height - wantH) > 2) Height = Math.Max(MinHeight, Math.Round(wantH));
         }
+        FitToWorkArea(hwnd, firstRun: !_settings.WindowWidth.HasValue);
         HwndSource.FromHwnd(hwnd)?.AddHook(AspectRatioWndProc);
         StateChanged += (_, _) => { if (WindowState == WindowState.Maximized && !_mainFullScreen) SetMainFullScreen(true); };
-        SizeChanged  += (_, _) => { if (_mainFullScreen) ApplyMainFullScreenArea(); };
+        SizeChanged  += (_, _) => UpdateRootLayout();
+        UpdateRootLayout();
+    }
+
+    /// <summary>
+    /// 起動時の大きさをモニターの作業領域に合わせる（v3.3.1〜）。初めての起動で 1280×720 が作業領域に入る最大の 9 割を超えるときは 9 割に、
+    /// 覚えている大きさが作業領域に入らないときは入る最大に。変えたときは作業領域の真ん中に置く
+    /// </summary>
+    private void FitToWorkArea(IntPtr hwnd, bool firstRun)
+    {
+        if (WindowState != WindowState.Normal) return;
+        var mi = new MonitorInfoEx { cbSize = Marshal.SizeOf<MonitorInfoEx>() };
+        if (!GetMonitorInfo(MonitorFromWindow(hwnd, 2 /*DEFAULTTONEAREST*/), ref mi)) return;
+        double sc = GetDpiForWindow(hwnd) / 96.0;
+        double ncW = _mainNcW / sc, ncH = _mainNcH / sc;
+        var m  = PresentationSource.FromVisual(this)?.CompositionTarget?.TransformFromDevice ?? Matrix.Identity;
+        var tl = m.Transform(new Point(mi.rcWork.Left,  mi.rcWork.Top));
+        var br = m.Transform(new Point(mi.rcWork.Right, mi.rcWork.Bottom));
+        double workW = br.X - tl.X, workH = br.Y - tl.Y;
+        double maxCW = Math.Min(workW - ncW, (workH - ncH) * _mainAspectRatio); // 作業領域に入る最大の映る部分の幅
+        double limit = firstRun ? maxCW * 0.9 : maxCW;
+        if (Width - ncW <= limit + 0.5) return;
+        double cw = Math.Max(Math.Floor(limit), MinWidth);
+        Width  = cw + ncW;
+        Height = Math.Round(cw / _mainAspectRatio) + ncH;
+        Left = tl.X + Math.Max(0, (workW - Width)  / 2);
+        Top  = tl.Y + Math.Max(0, (workH - Height) / 2);
+        Logger.Log($"[MW] Fit to work area ({(firstRun ? "first run" : "saved size")}): {Width:F0}x{Height:F0} (work {workW:F0}x{workH:F0})");
     }
 
     // ------------------------------------------------------------------
@@ -844,7 +872,7 @@ public partial class MainWindow : Window
             Left = tl.X; Top = tl.Y; Width = br.X - tl.X; Height = br.Y - tl.Y;
             Background = Brushes.Black;
             ExitFullScreenMenu.Visibility = Visibility.Visible;
-            ApplyMainFullScreenArea();
+            UpdateRootLayout();
             Logger.Log($"[MW] Main full screen: {Width:F0}x{Height:F0} at ({Left:F0},{Top:F0})");
         }
         else
@@ -856,23 +884,53 @@ public partial class MainWindow : Window
             _mainFullScreen = false;
             Background = (Brush)new BrushConverter().ConvertFrom("#272727")!;
             ExitFullScreenMenu.Visibility = Visibility.Collapsed;
-            // 大きさと一緒に寄せ方も戻す（Center のままだと中身の大きさに縮んで真ん中に小さく出る）
-            RootGrid.Width = RootGrid.Height = double.NaN;
-            RootGrid.HorizontalAlignment = HorizontalAlignment.Stretch;
-            RootGrid.VerticalAlignment   = VerticalAlignment.Stretch;
+            UpdateRootLayout();
             Logger.Log("[MW] Main full screen off");
         }
     }
 
-    private void ApplyMainFullScreenArea()
+    private const double DesignWidth = 1280; // 画面の作りの大きさ（1280×720）。これより狭いときは全体を縮めて表示（v3.3.1〜）
+    private readonly ScaleTransform _rootScale = new();
+
+    /// <summary>
+    /// 中身（RootGrid）の大きさ・置き方・縮め方を決める。全画面のときは 16:9 にして真ん中に置く。
+    /// 幅が 1280 より狭いときは 1280 幅で並べてから全体を縮める（並べ直すとパッド・右の列が入らないため。v3.3.1〜）
+    /// </summary>
+    private void UpdateRootLayout()
     {
-        if (ActualWidth <= 0 || ActualHeight <= 0 || _mainAspectRatio <= 0) return;
-        double w = ActualWidth, h = ActualHeight;
-        if (w / h > _mainAspectRatio) w = Math.Round(h * _mainAspectRatio); else h = Math.Round(w / _mainAspectRatio);
-        RootGrid.Width  = w;
-        RootGrid.Height = h;
-        RootGrid.HorizontalAlignment = HorizontalAlignment.Center;
-        RootGrid.VerticalAlignment   = VerticalAlignment.Center;
+        double w, h;
+        if (_mainFullScreen)
+        {
+            if (ActualWidth <= 0 || ActualHeight <= 0 || _mainAspectRatio <= 0) return;
+            w = ActualWidth; h = ActualHeight;
+            if (w / h > _mainAspectRatio) w = Math.Round(h * _mainAspectRatio); else h = Math.Round(w / _mainAspectRatio);
+        }
+        else
+        {
+            var hwnd = new WindowInteropHelper(this).Handle;
+            if (hwnd == IntPtr.Zero || !GetClientRect(hwnd, out var cr) || cr.Right <= 0 || cr.Bottom <= 0) return;
+            double sc = GetDpiForWindow(hwnd) / 96.0;
+            w = cr.Right / sc; h = cr.Bottom / sc;
+        }
+        double s = Math.Min(1.0, w / DesignWidth);
+        if (s < 1.0)
+        {
+            _rootScale.ScaleX = _rootScale.ScaleY = s;
+            if (RootGrid.LayoutTransform != _rootScale) RootGrid.LayoutTransform = _rootScale;
+            RootGrid.Width  = DesignWidth;
+            RootGrid.Height = h / s;
+        }
+        else
+        {
+            _rootScale.ScaleX = _rootScale.ScaleY = 1.0; // 中身の小窓も同じ ScaleTransform を使う
+            if (RootGrid.LayoutTransform != null) RootGrid.LayoutTransform = null;
+            // 全画面でないときは大きさを外す（Center のまま大きさを外すと中身の大きさに縮んで真ん中に小さく出るので、寄せ方も Stretch に戻す）
+            RootGrid.Width  = _mainFullScreen ? w : double.NaN;
+            RootGrid.Height = _mainFullScreen ? h : double.NaN;
+        }
+        bool fixedSize = _mainFullScreen || s < 1.0;
+        RootGrid.HorizontalAlignment = fixedSize ? HorizontalAlignment.Center : HorizontalAlignment.Stretch;
+        RootGrid.VerticalAlignment   = fixedSize ? VerticalAlignment.Center   : VerticalAlignment.Stretch;
     }
 
     private void Menu_ExitFullScreen(object sender, RoutedEventArgs e) => SetMainFullScreen(false);

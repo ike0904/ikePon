@@ -377,7 +377,9 @@ public partial class MainWindow
             _hoverPane = new PreviewPane(w, h);
             _previewPopup = new Popup
             {
-                Child = new Border { BorderBrush = new SolidColorBrush(Color.FromRgb(0x70, 0x70, 0x70)), BorderThickness = new Thickness(1), Child = _hoverPane.Root },
+                // 画面全体を縮めているときは小窓も同じだけ縮める（Popup は場所だけ縮めた座標に合わせ、中身は縮まないため。v3.3.1〜）
+                Child = new Border { BorderBrush = new SolidColorBrush(Color.FromRgb(0x70, 0x70, 0x70)), BorderThickness = new Thickness(1), Child = _hoverPane.Root,
+                                     LayoutTransform = _rootScale },
                 Placement = PlacementMode.Relative, StaysOpen = true, IsHitTestVisible = false, Focusable = false, AllowsTransparency = false,
             };
         }
