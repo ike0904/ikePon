@@ -685,6 +685,7 @@ public partial class MovieWindow : Window
             _afterPlayback = afterPlayback;
             _videoVisible  = true;
             _imageShown    = true;
+            IsBuffering    = false; // 静止画・スライドショーは読み込み待ちなし（残ると MOV のパッドが押せなくなっていた。v3.4.1〜）
             if (fadeInSec > 0.01) StartContentFadeIn(fadeInSec, isImage: true);
             else SetStandbyImageOpacity(1.0);
             Debug.WriteLine("[MW]   static image displayed");
