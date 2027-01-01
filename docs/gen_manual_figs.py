@@ -265,6 +265,7 @@ FULL_TEXT = {
             "Ctrl": (["Ctrl"], C_CTRL), "Ctrl ": (["Ctrl"], C_CTRL),
             "N": (["新規"], C_FILE), "O": (["開く"], C_FILE), "S": (["保存"], C_FILE), "Q": (["終了"], C_FILE),
             "Z": (["元に", "戻す"], C_UNDO), "Y": (["やり", "直し"], C_UNDO), "E": (["設定"], C_FILE),
+            "0": (["初期", "サイズ"], C_VIEW),
             "R": (["名前"], C_EDIT), "D": (["詳細"], C_EDIT), "X": (["カット"], C_EDIT), "C": (["コピー"], C_EDIT), "V": (["ペー", "スト"], C_EDIT),
         },
         "legend_normal": [("パッド 1〜16", [C_PAD]), ("バンク A〜H", [C_BANK]),
@@ -272,7 +273,7 @@ FULL_TEXT = {
                           ("TALK", [C_TALK]), ("確認の Y / N", [C_YES, C_NO]), ("メイン画面の全画面", [C_VIEW]),
                           ("削除（マウスを乗せたパッド・バンク）", [C_EDIT]),
                           ("マウスを乗せたパッドの音量・再生位置（波形の上では拡大・縮小・スクロール）", [C_ARROW])],
-        "legend_ctrl": [("ファイル・設定", [C_FILE]), ("元に戻す・やり直し", [C_UNDO]), ("編集（マウスを乗せたパッド・バンク）", [C_EDIT])],
+        "legend_ctrl": [("ファイル・設定", [C_FILE]), ("元に戻す・やり直し", [C_UNDO]), ("メイン画面を初期サイズに戻す", [C_VIEW]), ("編集（マウスを乗せたパッド・バンク）", [C_EDIT])],
     },
     "en": {
         "font": FONT_UI_B,
@@ -288,6 +289,7 @@ FULL_TEXT = {
             "Ctrl": (["Ctrl"], C_CTRL), "Ctrl ": (["Ctrl"], C_CTRL),
             "N": (["New"], C_FILE), "O": (["Open"], C_FILE), "S": (["Save"], C_FILE), "Q": (["Exit"], C_FILE),
             "Z": (["Undo"], C_UNDO), "Y": (["Redo"], C_UNDO), "E": (["Set-", "tings"], C_FILE),
+            "0": (["Reset", "size"], C_VIEW),
             "R": (["Re-", "name"], C_EDIT), "D": (["Det-", "ails"], C_EDIT), "X": (["Cut"], C_EDIT), "C": (["Copy"], C_EDIT), "V": (["Paste"], C_EDIT),
         },
         "legend_normal": [("Pads 1–16", [C_PAD]), ("Banks A–H", [C_BANK]),
@@ -295,7 +297,7 @@ FULL_TEXT = {
                           ("TALK", [C_TALK]), ("Y / N for confirmations", [C_YES, C_NO]), ("Main window full screen", [C_VIEW]),
                           ("Delete (pad or bank under the mouse)", [C_EDIT]),
                           ("Volume and position of the pad under the mouse (zoom and scroll over the waveform)", [C_ARROW])],
-        "legend_ctrl": [("File, settings", [C_FILE]), ("Undo, redo", [C_UNDO]), ("Edit (pad or bank under the mouse)", [C_EDIT])],
+        "legend_ctrl": [("File, settings", [C_FILE]), ("Undo, redo", [C_UNDO]), ("Reset main window size", [C_VIEW]), ("Edit (pad or bank under the mouse)", [C_EDIT])],
     },
 }
 
