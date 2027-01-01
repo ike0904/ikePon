@@ -15,7 +15,7 @@ Kind of project : Downloadable
 Classification  : Tools
 Release status  : Released
 Pricing         : No payments（寄付を受けるなら $0 or donate）
-Uploads         : ikePon330.zip（Windows にチェック）
+Uploads         : ikePon340.zip（Windows にチェック）
 Custom noun     : app
 Genre           : （出なければ空欄でよい）
 Community       : Comments
@@ -79,7 +79,7 @@ Quiz shows, school events, company parties, live streams, small gigs...
 
 [Contents]
 
-ikePon330.zip
+ikePon340.zip
   - ikePon.exe (the app)
   - ikePon_manual.pdf (manual, Japanese / English)
   - libvlc folder (used for video playback. Do not delete it)
@@ -111,6 +111,7 @@ Free.
 
 [Update History]
 
+v3.4.0 (2027-01-01) The main window can be resized to any shape (hold Shift to keep the aspect ratio), the □ button is a normal maximize, added the View menu (Full Screen, Reset Window Size, Reset DISPLAY Window), the startup size fits the monitor, and more
 v3.3.0 (2026-12-31) Added the slideshow, the contents window when pointing at a pad, the STANDBY PIC button and video standby images, ASIO output, a larger TALK button that turns the column red while on, picture rotation and HEIC, Still Frame, Preview in the pad settings, background loading, new key assignments, the video window is now always 16:9, requires .NET 10, and more
 v2.7.0 (2026-12-29) New 16:9 layout, added the waveform (WAVE) with Start/End/Loop markers, the output meter, "Save with Media", new key assignments, and more
 ------------------------------------------------------------

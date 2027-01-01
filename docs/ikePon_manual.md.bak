@@ -1,12 +1,12 @@
 <div style="page-break-after: always; text-align: center; padding-top: 55mm;">
 <p style="font-size: 26pt; font-weight: bold; color: #1a1a2e; margin: 0 0 24px;">ikePon</p>
 <p style="font-size: 13pt; color: #333; margin: 0 0 16px;">ユーザーマニュアル / User Manual</p>
-<p style="font-size: 11pt; color: #888; margin: 0 0 32px;">v3.3.0</p>
+<p style="font-size: 11pt; color: #888; margin: 0 0 32px;">v3.4.0</p>
 <p style="font-size: 10pt; color: #555; margin: 0;">日本語マニュアルは次のページから始まります。</p>
 <p style="font-size: 10pt; color: #555; margin: 0;">English manual starts on the second half of this document.</p>
 </div>
 
-# ikePon v3.3 ユーザーマニュアル
+# ikePon v3.4 ユーザーマニュアル
 
 ---
 
@@ -40,11 +40,11 @@
 
 ![メイン画面](pic/メイン画面.png){width=80%}
 
-画面は大きく **6 つのエリア** に分かれています。画面の縦横比は 16:9 です。
+画面は大きく **6 つのエリア** に分かれています。
 
 | エリア | 場所 | 内容 |
 |:---|:---|:---------|
-| メニューバー | 最上部 | ファイル操作・編集・Language と、LOCK, FULL SCREEN, DISPLAY, STANDBY PIC の 4 ボタン（6.4〜6.7 参照）。右端に MIDI モニターとマウスを乗せた場所の説明（13.8 参照） |
+| メニューバー | 最上部 | ファイル操作・編集・表示・Language と、LOCK, FULL SCREEN, DISPLAY, STANDBY PIC の 4 ボタン（6.4〜6.7 参照）。右端に MIDI モニターとマウスを乗せた場所の説明（13.8 参照） |
 | グローバルエリア | 左上 | インフォメーション表示（右下に Y, N ボタン）と ALL CUT, ALL FADE, PAUSE の 3 ボタン |
 | BANK | 右上 | バンク A〜H の切り替えボタン（横 4 × 縦 2） |
 | KEYPAD | 左下 | 4×4 パッドボタン（1 バンクあたり 16 個）。読み込み中は見出しの右に「読み込み中 18 / 76 件」のように表示（7.2 参照） |
@@ -55,8 +55,12 @@
 
 **説明の表示：** ボタン・バッジ・フェーダーなどにマウスを乗せると、メニューバーの右端に説明が白で表示されます。パッドとバンクの上では「KEYPAD 1」「BANK B」のように番号が表示されます（MIDI モニターと同じ書き方なので、MIDI で押したのがどれか確かめられます）。MIDI を受信したときは、5 秒間 MIDI の表示（青）が優先されます。
 
-**ウィンドウの最大化：** 最大化（□ ボタン、タイトルバーのダブルクリック）または `F11` で、モニター全体（タスクバーも隠れます）に表示します。画面の縦横比はそのままで、余った部分は黒になります。
-元に戻すには `F11` を押すか、メニューバーの「全画面を解除 (F11)」を選びます。
+**ウィンドウのサイズ：**
+
+- ウィンドウの縁や角をドラッグして、自由な形に変えられます（最小は 960×540）。`Shift` を押しながらドラッグすると、縦横比を保ったまま大きさを変えます。中身は幅 1280・高さ 720 の足りない方に合わせて全体を縮めて表示します
+- 最大化（□ ボタン、タイトルバーのダブルクリック）は通常の最大化です（タイトルバーとタスクバーは残ります）
+- 表示 → 全画面 または `F11` で、モニター全体（タスクバーも隠れます）に表示します。元に戻すには `F11` を押すか、メニューバーの「全画面を解除 (F11)」を選びます
+- 表示 → 初期サイズに戻す（`Ctrl+0`）で、初期のサイズに戻して画面の真ん中に置きます
 
 <div style="page-break-before: always;"></div>
 
@@ -75,6 +79,9 @@
 | 元に戻す | 編集 → 元に戻す | `Ctrl+Z` |
 | やり直し | 編集 → やり直し | `Ctrl+Y` |
 | 全体設定を開く | 編集 → 全体設定... | `Ctrl+E` |
+| 全画面 | 表示 → 全画面 | `F11` |
+| 初期サイズに戻す | 表示 → 初期サイズに戻す | `Ctrl+0` |
+| 動画ウィンドウを初期サイズに戻す | 表示 → DISPLAY を初期サイズに戻す | — |
 | 表示言語の切り替え | Language → 日本語, English | — |
 | 終了 | ファイル → 終了 | `Ctrl+Q` |
 
@@ -94,7 +101,7 @@
 
 **元に戻す：** 新規プロジェクト・プロジェクトを開く より前の状態まで戻るときは、インフォメーション欄に確認が表示されます。`Y` で戻す（タイトルのファイル名も前のプロジェクトのものに戻ります）、`N` でキャンセルです。
 
-**アプリの終了：** ウィンドウの × ボタン、ファイル → 終了、または `Ctrl+Q` で、インフォメーション欄に終了の確認が警告色で表示されます。`Y` で終了、`N` でキャンセルです。
+**アプリの終了：** ウィンドウの × ボタン、ファイル → 終了、または `Ctrl+Q` で、インフォメーション欄に終了の確認が警告色で表示されます。`Y` で終了、`N` でキャンセルです。確認中にもう一度 × ボタンを押しても終了します。
 未保存の変更があるときは「保存せずに終了しますか？」と表示されます。確認中に `Ctrl+S` で保存すると、通常の確認に切り替わります。
 
 **ヒント：** `.ikp` ファイルをメインウィンドウにドラッグ＆ドロップして開くことができます。また、拡張子ikpを関連付けすることにより、`.ikp` ファイルのダブルクリックで ikePon が起動してプロジェクトを直接読み込めます。
@@ -636,6 +643,7 @@ MC やアナウンスの最中に、BGM・動画の音から **声の帯域（�
 
 - ウィンドウの位置・サイズはアプリ終了時に自動保存され、次回起動時に復元されます
 - 映像が映る部分（上のタイトルバーを除く）は、常に **16:9** です。ウィンドウのサイズを変えても 16:9 を保ちます
+- 表示 → DISPLAY を初期サイズに戻す で、メイン画面と同じモニターの真ん中に、映る部分 1280×720 で表示します（別のモニターで見失ったときなど。動画ウィンドウが出ていないときは選べません）
 - 最大化・全画面にしたとき、モニターが 16:9 でない場合は、16:9 の範囲を真ん中に表示し、周りは黒になります
 - 映像の上で **右クリック** すると、映る部分が 1280×720 のサイズに戻ります（最小は 320×180）
 - **ダブルクリック** でも全画面/ウィンドウモードのトグルができます
@@ -803,6 +811,7 @@ DISPLAY ON 中に、何らかのトラブルで映像もスタンバイ画像も
 | `Ctrl+Z` | 元に戻す |
 | `Ctrl+Y` | やり直し |
 | `Ctrl+E` | 全体設定ダイアログを開く |
+| `Ctrl+0` | メイン画面を初期サイズに戻す |
 | `Ctrl+Q` | 終了 |
 
 ### 編集ショートカット（マウスを乗せたパッド・バンク）
@@ -988,6 +997,7 @@ MIDI キーボードの鍵盤に ikePon の機能を割り当てます。白鍵�
 
 | バージョン | 日付 | 内容 |
 |:---|:------|:--------------------|
+| v3.4.0 | 2027-01-01 | メイン画面の縦横比の固定をやめ、自由な形に変えられるよう変更（最小 960×540。幅・高さが足りないときは全体を縮めて表示）。`Shift` を押しながらドラッグすると縦横比を保ったまま大きさを変えられます。<br>□ ボタンを通常の最大化に変更（全画面は `F11`）。<br>表示メニューを追加（全画面, 初期サイズに戻す（`Ctrl+0`）, DISPLAY を初期サイズに戻す）。<br>起動時のウィンドウの大きさを、モニターの作業領域に合わせるよう変更。<br>終了の確認中に、もう一度 × ボタンを押しても終了するよう変更。<br>その他軽微な修正。 |
 | v3.3.0 | 2026-12-31 | スライドショーを追加（フォルダの写真・動画をゆっくりズーム・移動しながら流す。スタンバイ画像・パッドのどちらでも。イケスライドショーの再生部分を組み込み）。<br>スライドショー設定を追加（表示秒数, 動きの強さ, 順番, 動画の長さ, 次に出すとき, サブフォルダ, 自動回転）。<br>フォルダをパッドにドロップするとスライドショーのパッドになるよう変更（空いているパッドへの自動配置は、バンクボタンへのドロップのみ）。<br>STANDBY PIC ボタンを追加（スタンバイ画像の ON/OFF。`0` キー・MIDI でも操作でき、LOCK ON 中も使える。右クリックでカット・フェードを選べる。スタンバイ画像がないときは押せない）。キーの割り当てを変更（LOCK `7`、FULL SCREEN `8`、DISPLAY `9`、STANDBY PIC `0`）。<br>スタンバイ画像に動画を使えるよう変更（音なしでループ）。スタンバイ画像の回転を追加。<br>中身の小窓を追加（MOV, PIC のパッドにマウスを乗せると、押す前に中身を表示。動画は再生開始位置から 10 秒を音なしでくり返す。パッド詳細設定を開いている間は横に出したままにし、ドラッグで動かせる。試聴の動き（フェード, ループ, そのまま終了）もそこで見られる。全体設定で OFF にできる）。<br>TALK の ON/OFF ボタンを大きくし、TALK 中はフェーダーを含めた TALK の列を赤で表示するよう変更。トークボタンモードは ON/OFF ボタンの中のボタン 1 つで切り替え（TALK 中は変えられない）。<br>映像の回転を追加（パッド詳細設定、PIC のパッドの回転ボタン）。写真を向きの情報（EXIF）に従って表示し、HEIC, HEIF に対応。<br>長い曲・大きな動画を、先頭を読んだらすぐ使えるよう変更（残りは再生しながら裏で読み込み、KEYPAD の見出しに件数を表示）。<br>「動画を静止画にする」を追加（チェックボックスで指定。止める位置を波形の欄で見ながら変えられ、先頭のフレームも指定可。押すとすぐ出る）。<br>パッド詳細設定に試聴（開始から, 終了 5 秒前, 停止）を追加し、`Ctrl+D` で開けるよう変更（パッドのプレビューが ON なら、試聴の映像は DISPLAY に出さない）。<br>ASIO 出力に対応（全体設定の「出力ドライバ」）。<br>フェードアウト（＞）の初期値を ON に変更（短くて収まらないファイルは OFF）。<br>動画ウィンドウの映像が映る部分（タイトルバーを除く）を常に 16:9 にし、サイズも映る部分で扱うよう変更（初期 1280×720、最小 320×180）。<br>動作環境を .NET 10 に変更。<br>その他軽微な修正。 |
 | v2.7.0 | 2026-12-29 | 画面を 16:9 にして配置を変更（LOCK, FULL SCREEN, DISPLAY はメニューバーの行へ、バンクは横 4 × 縦 2）。<br>波形（WAVE）を追加（BGM, MOV, SE の再生位置・残り時間の表示、クリックでシーク、拡大・縮小・スクロール。高さはパッドの音量に合わせ、音が割れる部分をオレンジで表示）。<br>波形の上で再生開始位置・再生終了位置・ループ再生開始位置を表示し、右クリック・ドラッグで変えられるよう変更。<br>出力メーター（OUT）を追加。<br>「素材ごとまとめて保存」を追加（フォルダに .ikp と Media フォルダを作り、使っているファイルをコピー）。<br>`.ikp` と同じフォルダより下にあるファイルは、`.ikp` から見た場所で保存するよう変更（フォルダごと別のドライブ・PC へ移しても開ける）。<br>キーの割り当てを変更（バンク `U` `I` `O` `P` / `J` `K` `L` `;`、TALK `M`）。<br>マウスを乗せたパッドの音量を `↑` `↓`、再生位置を `←` `→` で変えられるよう変更。<br>パッド・バンクの名前をその場で変えられるよう変更（`Ctrl+R`、右クリックの「名前を変更」）。<br>キーバッジのクリックで背景色を切り替えられるよう変更（`Shift`+クリックで逆順）。<br>TALK にトークボタンモードを選ぶボタンを追加。<br>その他軽微な修正。 |
 | v2.4.0 | 2026-12-26 | 「再生終了位置での挙動」に「次を再生」（➾）を追加（同じバンクの同じカテゴリの次のパッドへ進む）。<br>パッド・バンクの D&D で「挿入」「入れ替え」「上書き」を選べるよう変更。<br>パッド・バンクのカット・コピー・ペースト・削除に対応（右クリック, `Ctrl+X`, `Ctrl+C`, `Ctrl+V`, `Del`）。<br>フォルダをパッド・バンクにドロップすると、空いているパッドへ自動で配置。<br>再生中でもバンクを切り替えられるよう変更（再生は止まらない）。<br>フェードアウトを独立した設定（＞ バッジ）に、再生中タップを「停止」「一時停止」（‖ バッジ）に変更。<br>再生中に次のパッドを出したとき、即座に切り替えるよう変更（BGM のフェードアウト ON → フェードイン ON はクロスフェード）。<br>静止画の「再生終了位置」を表示時間として使えるよう変更。<br>LOCK OFF なら再生中もバッジを切り替えられるよう変更（LOCK ON 中はパッドの音量も変更不可）。<br>パッドの小ボタンにマウスを乗せると、メニューバー右端に説明を表示。<br>メニューに Language を追加。<br>音声出力でブザーのような音が鳴り続けることがある不具合を修正。<br>その他軽微な修正。 |
@@ -1000,7 +1010,7 @@ MIDI キーボードの鍵盤に ikePon の機能を割り当てます。白鍵�
 
 <!-- EN_START -->
 
-# ikePon v3.3 User Manual
+# ikePon v3.4 User Manual
 
 ---
 
@@ -1034,11 +1044,11 @@ MIDI キーボードの鍵盤に ikePon の機能を割り当てます。白鍵�
 
 ![Main Screen](pic/メイン画面.png){width=64%}
 
-The screen is divided into **6 areas**. The aspect ratio is 16:9.
+The screen is divided into **6 areas**.
 
 | Area | Location | Content |
 |:---|:---|:---------|
-| Menu Bar | Top | File, Edit, Language menus and the LOCK, FULL SCREEN, DISPLAY, STANDBY PIC buttons (see 6.4–6.7). MIDI monitor and descriptions of what the mouse is over at the right end (see 13.8) |
+| Menu Bar | Top | File, Edit, View, Language menus and the LOCK, FULL SCREEN, DISPLAY, STANDBY PIC buttons (see 6.4–6.7). MIDI monitor and descriptions of what the mouse is over at the right end (see 13.8) |
 | Global Area | Upper left | Information display (Y, N buttons at the bottom right) + ALL CUT, ALL FADE, PAUSE buttons |
 | BANK | Upper right | Bank A–H selection buttons (4 across × 2 rows) |
 | KEYPAD | Lower left | 4×4 pad buttons (16 pads per bank). While loading, "Loading 18 / 76 files" etc. is shown to the right of the heading (see 7.2) |
@@ -1049,8 +1059,12 @@ The screen is divided into **6 areas**. The aspect ratio is 16:9.
 
 **Descriptions:** When the mouse is over a button, badge, fader, etc., a description is shown in white at the right end of the menu bar. Over pads and banks, the number is shown, e.g. "KEYPAD 1", "BANK B" (written the same way as the MIDI monitor, so you can check which one a MIDI message triggered). When a MIDI message arrives, the MIDI display (blue) takes priority for 5 seconds.
 
-**Maximizing the window:** Maximizing (the □ button or double-clicking the title bar) or pressing `F11` shows the app on the whole monitor (the taskbar is hidden too). The aspect ratio stays the same, and the extra area is black.
-To go back, press `F11` or choose "Exit full screen (F11)" in the menu bar.
+**Window size:**
+
+- Drag the window's edges or corners to change it to any shape (the minimum is 960×540). Drag while holding `Shift` to keep the aspect ratio. The contents are scaled down to fit whichever of width 1280 or height 720 is short
+- Maximizing (the □ button or double-clicking the title bar) is a normal maximize (the title bar and taskbar stay)
+- View → Full Screen or `F11` shows the app on the whole monitor (the taskbar is hidden too). To go back, press `F11` or choose "Exit full screen (F11)" in the menu bar
+- View → Reset Window Size (`Ctrl+0`) returns the window to its initial size and centers it on the screen
 
 <div style="page-break-before: always;"></div>
 
@@ -1069,6 +1083,9 @@ Project files (`.ikp`) store all pad file assignments, bank settings, and mixer 
 | Undo | Edit → Undo | `Ctrl+Z` |
 | Redo | Edit → Redo | `Ctrl+Y` |
 | Open Settings | Edit → Settings... | `Ctrl+E` |
+| Full screen | View → Full Screen | `F11` |
+| Reset window size | View → Reset Window Size | `Ctrl+0` |
+| Reset the video window | View → Reset DISPLAY Window | — |
 | Display language | Language → 日本語, English | — |
 | Exit | File → Exit | `Ctrl+Q` |
 
@@ -1088,7 +1105,7 @@ Project files (`.ikp`) store all pad file assignments, bank settings, and mixer 
 
 **Undo:** When undoing would go back past New Project or opening a project, a confirmation appears in the information area. Press `Y` to go back (the file name in the title also returns to the previous project) or `N` to cancel.
 
-**Exiting the app:** Clicking the window's × button, File → Exit, or `Ctrl+Q` shows an exit confirmation in the warning color in the information area. Press `Y` to exit or `N` to cancel.
+**Exiting the app:** Clicking the window's × button, File → Exit, or `Ctrl+Q` shows an exit confirmation in the warning color in the information area. Press `Y` to exit or `N` to cancel. Clicking the × button again during the confirmation also exits.
 If there are unsaved changes, "Exit without saving?" is shown. Pressing `Ctrl+S` during the confirmation saves the project and switches to the normal confirmation.
 
 **Tip:** You can open `.ikp` files by dragging them onto the main window. You can also associate the `.ikp` extension with ikePon so that double-clicking an `.ikp` file launches the app and loads the project directly.
@@ -1630,6 +1647,7 @@ Shows the L and R level of the final output (after MASTER, mute and TALK), from 
 
 - Window position and size are saved automatically when the app closes, and restored on next launch
 - The picture area (excluding the title bar at the top) is always **16:9**, and stays 16:9 when you resize the window
+- View → Reset DISPLAY Window shows it in the center of the main window's monitor with a 1280×720 picture area (useful when it is lost on another monitor; not available while the video window is hidden)
 - When maximized or in full screen, if the monitor is not 16:9, the 16:9 area is shown in the center with black around it
 - **Right-click** the picture to return the picture area to 1280×720 (the minimum is 320×180)
 - **Double-click** the video window to toggle full-screen / windowed mode
@@ -1797,6 +1815,7 @@ While holding `Ctrl`:
 | `Ctrl+Z` | Undo |
 | `Ctrl+Y` | Redo |
 | `Ctrl+E` | Open Settings dialog |
+| `Ctrl+0` | Reset main window size |
 | `Ctrl+Q` | Exit |
 
 ### Edit Shortcuts (pad or bank under the mouse)
@@ -1982,6 +2001,7 @@ The right end of the menu bar shows the incoming MIDI message and the function a
 
 | Version | Date | Notes |
 |:---|:------|:--------------------|
+| v3.4.0 | 2027-01-01 | The main window's aspect ratio is no longer fixed, so it can be resized to any shape (minimum 960×540; when the width or height is short, everything is scaled down). Drag while holding `Shift` to keep the aspect ratio.<br>The □ button is now a normal maximize (full screen is `F11`).<br>Added the View menu (Full Screen, Reset Window Size (`Ctrl+0`), Reset DISPLAY Window).<br>The window size at startup now fits the monitor's work area.<br>Clicking the × button again during the exit confirmation now exits.<br>Other minor fixes. |
 | v3.3.0 | 2026-12-31 | Added the slideshow (plays the photos and videos in a folder with a slow zoom and pan; for the standby image or a pad; uses the playback part of ikeSlideShow).<br>Added Slideshow Settings (display time, motion strength, order, video length, next time shown, subfolders, auto-rotate).<br>Dropping a folder onto a pad now makes it a slideshow pad (automatic placement into empty pads is now only by dropping onto a bank button).<br>Added the STANDBY PIC button (turns the standby image ON/OFF; also with the `0` key and MIDI, and usable while LOCK is ON; right-click to choose cut or fade; cannot be pressed when there is no standby image). Changed the key assignments (LOCK `7`, FULL SCREEN `8`, DISPLAY `9`, STANDBY PIC `0`).<br>A video can now be used as the standby image (loops without sound). Added rotation of the standby image.<br>Added the contents window (pointing the mouse at a MOV or PIC pad shows its contents before you press it; video plays 10 seconds from the Start Position repeatedly without sound. While the pad details are open, it stays beside the dialog and can be dragged, and shows how the preview plays (fades, loop, stop). Can be turned off in Settings).<br>The TALK ON/OFF button is now larger, and the TALK column, including the fader, is shown in red while TALK is on. The talk button mode is switched with a single button inside the ON/OFF button (it cannot be changed while TALK is on).<br>Added picture rotation (pad details, rotate button on PIC pads). Photos are shown according to their orientation information (EXIF), and HEIC and HEIF are supported.<br>Long songs and large videos can now be used as soon as their beginning is loaded (the rest is loaded in the background while playing; the count is shown in the KEYPAD heading).<br>Added "Still Frame" (set with a check box; the frame position can be changed in the waveform area while watching, and the first frame can also be chosen; it appears as soon as you press the pad).<br>Added Preview (Start, End −5 s, Stop) to the pad details, which can now be opened with `Ctrl+D` (if Pad Preview is ON, the preview picture is not shown on DISPLAY).<br>Added ASIO output ("Output Driver" in Settings).<br>Fade Out (>) is now ON by default (OFF for files too short for it).<br>The picture area of the video window (excluding the title bar) is now always 16:9, and the window size is based on it (default 1280×720, minimum 320×180).<br>Now requires .NET 10.<br>Other minor fixes. |
 | v2.7.0 | 2026-12-29 | The screen is now 16:9 with a new layout (LOCK, FULL SCREEN, DISPLAY moved to the menu bar row; banks are 4 across × 2 rows).<br>Added the waveform (WAVE): playback position and time left for BGM, MOV and SE, click to seek, zoom and scroll; the height follows the pad volume, and clipping parts are shown in orange.<br>The Start, End and Loop Start positions are shown on the waveform and can be changed by right-clicking or dragging.<br>Added the output meter (OUT).<br>Added "Save with Media" (creates a folder with the .ikp and a Media folder and copies the files in use).<br>Files in the same folder as the `.ikp` or below it are now saved relative to the `.ikp` (the folder can be moved to another drive or PC).<br>Changed the key assignments (banks `U` `I` `O` `P` / `J` `K` `L` `;`, TALK `M`).<br>Point the mouse at a pad and use `↑` `↓` to change its volume or `←` `→` to change the playback position.<br>Pads and banks can be renamed in place (`Ctrl+R`, "Rename" in the right-click menu).<br>Clicking a key badge changes the background color (`Shift`+click for reverse order).<br>Added buttons to choose the talk button mode in TALK.<br>Other minor fixes. |
 | v2.4.0 | 2026-12-26 | Added "Play Next" (➾) to "At End Position" (moves on to the next pad of the same category in the bank).<br>Pad and bank D&D now let you choose Insert, Swap or Overwrite.<br>Added Cut, Copy, Paste and Delete for pads and banks (right-click, `Ctrl+X`, `Ctrl+C`, `Ctrl+V`, `Del`).<br>Dropping a folder onto a pad or bank places its files into the empty pads automatically.<br>Banks can now be switched during playback (playback does not stop).<br>Fade Out is now a separate setting (> badge), and Tap While Playing is now "stop" or "pause" (‖ badge).<br>Starting the next pad during playback now switches immediately (BGM with Fade Out ON → BGM with Fade In ON crossfades).<br>The End Position of a still image can now be used as its display time.<br>With LOCK OFF, badges can be changed during playback (with LOCK ON, pad volume cannot be changed either).<br>Pointing the mouse at a small pad button shows its description at the right end of the menu bar.<br>Added the Language menu.<br>Fixed: a buzzing sound could continue in audio output.<br>Other minor fixes. |
