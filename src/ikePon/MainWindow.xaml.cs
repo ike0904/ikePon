@@ -1406,6 +1406,7 @@ public partial class MainWindow : Window
     {
         // OnGlobalKey が handled=true にした場合、WPF は e.Handled=true で届ける
         if (e.IsRepeat || e.Handled) return;
+        if (IsAnyMenuOpen()) return; // メニューの表示中はメニューに任せる（v3.3.6〜。メニューのキーもここへ上がってくる）
         if (HandleKeyDown(e.Key)) e.Handled = true;
     }
 
@@ -1446,6 +1447,8 @@ public partial class MainWindow : Window
 
         // メニュー（右クリック・メニューバー）の表示中の ESC はメニューを閉じるだけ（v2.5.11〜。もう一度押せば ALL CUT）
         if (key == Key.Escape && CloseOpenMenus()) { handled = true; return; }
+        // メニューの表示中はほかのキーもメニューに任せる（v3.3.6〜。それまではパッドのキーでパッドが鳴り、アクセスキー・矢印・Enter も効かなかった）
+        if (IsAnyMenuOpen()) return;
 
         // リピートキーは無視（押し続けて音量・再生位置を動かせるよう、カーソルキーだけは通す）
         int lParam = msg.lParam.ToInt32();
@@ -1476,6 +1479,10 @@ public partial class MainWindow : Window
         EventManager.RegisterClassHandler(typeof(ContextMenu), ContextMenu.ClosedEvent,
             new RoutedEventHandler((s, _) => _openContextMenus.Remove((ContextMenu)s)));
     }
+
+    /// <summary>右クリックメニュー・メニューバーのどれかが開いているか</summary>
+    private bool IsAnyMenuOpen() =>
+        _openContextMenus.Any(cm => cm.IsOpen) || MainMenu.Items.OfType<MenuItem>().Any(mi => mi.IsSubmenuOpen);
 
     /// <summary>右クリックメニュー・メニューバーが開いていれば閉じて true。</summary>
     private bool CloseOpenMenus()
@@ -5071,6 +5078,8 @@ public partial class MainWindow : Window
         if (!_isRestarting && !_closeConfirmed)
         {
             e.Cancel = true;
+            // 確認中にもう一度 × （・終了）を押したら Y と同じく終了（v3.3.6〜）。Closing の中から Shutdown しないよう後で
+            if (_pendingCloseConfirm) { Dispatcher.BeginInvoke(ConfirmClose); return; }
             _pendingCloseConfirm = true;
             ShowCloseConfirm();
             return;
