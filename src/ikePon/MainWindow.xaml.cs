@@ -924,19 +924,46 @@ public partial class MainWindow : Window
 
     private void Menu_ExitFullScreen(object sender, RoutedEventArgs e) => SetMainFullScreen(false);
 
-    private const int WM_GETMINMAXINFO = 0x0024;
+    private const int WM_GETMINMAXINFO = 0x0024, WM_SIZING = 0x0214, WM_ENTERSIZEMOVE = 0x0231;
+    [DllImport("user32.dll")] private static extern short GetKeyState(int vKey);
+    private double _sizingAspect; // ドラッグを始めたときの映る部分の縦横比（Shift で保つ）
 
-    /// <summary>最小サイズを映る部分で 960×540 にする（モニターの DPI に合わせて物理px で。v3.3.3〜 縦横比は自由なので最小だけ）</summary>
+    /// <summary>
+    /// 最小サイズを映る部分で 960×540 にする（モニターの DPI に合わせて物理px で。v3.3.3〜 縦横比は自由なので最小だけ）。
+    /// Shift を押しながら角・辺をドラッグすると、ドラッグを始めたときの縦横比のまま大きさを変える（v3.3.4〜）
+    /// </summary>
     private IntPtr MinSizeWndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
-        if (msg == WM_GETMINMAXINFO && !_mainFullScreen)
+        if (_mainFullScreen) return IntPtr.Zero;
+        double scale = GetDpiForWindow(hwnd) / 96.0;
+        int minCW = (int)Math.Ceiling(MinClientWidth  * scale);
+        int minCH = (int)Math.Ceiling(MinClientHeight * scale);
+        if (msg == WM_GETMINMAXINFO)
         {
             var mmi = Marshal.PtrToStructure<MinMaxInfo>(lParam);
-            double scale = GetDpiForWindow(hwnd) / 96.0;
-            mmi.ptMinTrackSize = new Win32Point(
-                (int)Math.Ceiling(MinClientWidth  * scale) + _mainNcW,
-                (int)Math.Ceiling(MinClientHeight * scale) + _mainNcH);
+            mmi.ptMinTrackSize = new Win32Point(minCW + _mainNcW, minCH + _mainNcH);
             Marshal.StructureToPtr(mmi, lParam, false);
+        }
+        else if (msg == WM_ENTERSIZEMOVE)
+        {
+            _sizingAspect = GetClientRect(hwnd, out var cr) && cr.Right > 0 && cr.Bottom > 0 ? (double)cr.Right / cr.Bottom : 0;
+        }
+        else if (msg == WM_SIZING && _sizingAspect > 0 && (GetKeyState(0x10 /*VK_SHIFT*/) & 0x8000) != 0)
+        {
+            var rc   = Marshal.PtrToStructure<Win32Rect>(lParam);
+            int edge = wParam.ToInt32(); // WMSZ_LEFT 1, RIGHT 2, TOP 3, TOPLEFT 4, TOPRIGHT 5, BOTTOM 6, BOTTOMLEFT 7, BOTTOMRIGHT 8
+            double cw = rc.Right - rc.Left - _mainNcW, ch = rc.Bottom - rc.Top - _mainNcH;
+            if (edge is 3 or 6)      cw = ch * _sizingAspect;                          // 上下の辺: 高さに合わせる
+            else if (edge is 1 or 2) ch = cw / _sizingAspect;                          // 左右の辺: 幅に合わせる
+            else { cw = Math.Max(cw, ch * _sizingAspect); ch = cw / _sizingAspect; }   // 角: マウスの大きく動いた方に合わせる
+            if (cw < minCW) { cw = minCW; ch = cw / _sizingAspect; }
+            if (ch < minCH) { ch = minCH; cw = ch * _sizingAspect; }
+            int w = (int)Math.Round(cw) + _mainNcW, h = (int)Math.Round(ch) + _mainNcH;
+            if (edge is 1 or 4 or 7) rc.Left = rc.Right - w;  else rc.Right  = rc.Left + w;
+            if (edge is 3 or 4 or 5) rc.Top  = rc.Bottom - h; else rc.Bottom = rc.Top  + h;
+            Marshal.StructureToPtr(rc, lParam, false);
+            handled = true;
+            return new IntPtr(1);
         }
         return IntPtr.Zero;
     }
