@@ -10,6 +10,18 @@
 
 ---
 
+## 作業記録 (v3.4.2 / 2027-01-01)
+
+### 中身の小窓で開けない動画は VLC で ※プロンプト直接指示
+
+- 「小窓で再生できない動画があるってことだよね。ここにも VLC を使うことは出来ないのか」→ 案 A（Media Foundation で開けないときだけ VLC）と B（小窓もすべて VLC）を説明し「A にしよう」。「Media Foundation で開けない主なファイルと、プラグイン追加で開く方法は」→ HEVC（iPhone など。Store の HEVC ビデオ拡張機能）、AV1・VP9・MPEG-2（無料の拡張機能）、10bit・4:2:2 の H.264、ProRes・DNxHD・FLV（拡張機能なし）と回答。使う人の PC ごとに入れる必要があるので、VLC に任せる A を勧めた。「静止画も同様の扱い？」→ 動画から撮る静止画は同じく VLC で撮る、画像ファイルは DISPLAY と同じ WIC なので変えない
+- VlcFramePlayer（新規）: VLC の映像を RV32 で 1 コマずつ受け取り（SetVideoFormatCallbacks / SetVideoCallbacks。幅 640 まで縮める）、UI スレッドで最新の 1 枚だけ WriteableBitmap に描く。窓を使わないので Popup の中に置ける。音なし。最後まで来たあとの位置変更は開き直す。1 コマだけ撮る Grab も
+- PreviewPane: MediaFailed で VLC に切り替え（開けなかったファイルは覚えて、次からはじめから VLC）。10 秒のくり返し・試聴（フェード・ループ・終了後）も VLC で。VLC は動画に入っている回転に自分で従うので、パッドの回転だけを足す
+- StillFrameCache: Media Foundation で撮れなければ VLC で撮る（VlcProvider。MovieController.ReadyLibVLC）
+- 確認（Debug・無音）: 10bit の H.264（Media Foundation で開けない）と回転情報入り（90°）の動画を作り、マウスを乗せた小窓に VLC で出た（回転の向きは DISPLAY と同じ）、10 秒のくり返し、パッド詳細設定の横の小窓・試聴（開始から）。インフォメーションのプレビューも VLC で撮れた
+- 「GIF は出せる？」「アニメーション GIF は？」→ 今は PIC として出せるが 1 コマ目で止まる（静止画として読んでいる）。VLC は GIF のアニメーションが苦手なので、入れるなら WPF 側でコマを切り替える形になると回答（作業はまだ）
+- 確認のため settings.json の PadHoverPreview・出力ドライバ・ウィンドウの大きさを一時的に変え、戻した
+
 ## 作業記録 (v3.4.1 / 2027-01-01)
 
 ### 使用中の動画（ストアの 2 枚目）、PIC のあと MOV が押せない不具合の修正 ※プロンプト直接指示

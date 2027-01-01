@@ -10,6 +10,16 @@
 
 ---
 
+## 作業記録 (v3.4.1 / 2027-01-01)
+
+### 使用中の動画（ストアの 2 枚目）、PIC のあと MOV が押せない不具合の修正 ※プロンプト直接指示
+
+- 「使っている最中の動画を取ってほしい。使用中静止画の動画バージョン。サムネ 2 枚目にしたい」「ディスプレイ２は現在真っ黒。自由に使って」→ 上のモニター（0,-1080）に前回の静止画と同じ配置（メイン画面を左下、DISPLAY を右上 652×398）で、Debug（無音）・前回の abc.ikp の写し（use_ja / use_en）を開き、ffmpeg の gdigrab で録画。操作は scratchpad の rec.ps1（マウスを滑らかに動かし keybd_event でキー）: R（MOV のロゴ動画）→ X（SE）→ E に乗せて中身の小窓 → E（タイトル画面の PIC）→ Space（ALL FADE）
+- docs/store/screenshot_inuse_ja.gif / _en.gif（1280 幅・15fps・18 秒・約 4.7 MB）、元の動画 inuse_ja.mp4 / _en.mp4
+- 撮影中に不具合を発見: PIC を出したあと ALL FADE で消すと、MOV のパッドが「バッファリング中」でずっと押せない（ESC でも戻らない）。MovieWindow.PlayVideo の静止画の所で IsBuffering を false に戻していなかった（PrepareForPlay で true にしたまま。ShowStandby を通れば戻るので、静止画の表示中に ALL CUT したときなどは気付かなかった）→ 戻すように。確認（Debug・無音）: E → Space → R で MOV が再生された
+- R（ikepon_logo_demo.mp4）に乗せた中身の小窓が黒い件: このファイルは Windows の Media Foundation で開けない（0xC00D11B1。ikePon の外の MediaPlayer でも同じ、ほかの H.264 は開けた）。ikePon の不具合ではないので、録画では R に乗せない順番にした
+- 最初の録画は dist が Release（publish で上書きされていた）のまま撮っていて無音モードが効かず、音が出ていた可能性がある
+
 ## 作業記録 (v3.4.0 / 2027-01-01)
 
 ### v3.4.0 リリース ※プロンプト直接指示

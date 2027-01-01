@@ -234,6 +234,7 @@ public partial class MainWindow : Window
         _playback = new PlaybackController(_engine, _settings);
         _keyMapper = new KeyboardMapper();
         _movieCtrl = new MovieController(_settings);
+        StillFrameCache.VlcProvider = () => _movieCtrl.ReadyLibVLC; // Media Foundation で撮れない動画のコマは VLC で（v3.4.2〜）
         _midi = new MidiController(Dispatcher);
         _project   = new ProjectData();
 

@@ -60,6 +60,8 @@ public sealed class MovieController : IDisposable
     }
     public bool IsFullScreen   => _settings.MovieMode == MovieDisplayMode.FullScreen;
     public bool IsBuffering    => _window?.IsBuffering ?? false;
+    /// <summary>ふだんの VLC（裏で作り終えていれば。まだなら null）。中身の小窓・静止画の撮影で、Media Foundation で開けない動画に使う（v3.4.2〜）</summary>
+    public LibVLC? ReadyLibVLC => _vlcReady ? _libVLC : null;
     public bool IsFading       => _window?.IsFading    ?? false;
 
     /// <summary>DISPが点灯中で映像もスタンバイ画像も表示されていない（黒画面）場合に true</summary>

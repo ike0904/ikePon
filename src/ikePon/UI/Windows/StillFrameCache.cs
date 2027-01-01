@@ -228,7 +228,7 @@ public static class StillFrameCache
                 }
                 else if (jpeg == null)
                 {
-                    _failed[item.key] = true; // 撮れない動画は VLC で出す（何度も試さない）
+                    _failed[item.key] = true; // VLC でも撮れない動画は、押したときに DISPLAY の VLC で出す（何度も試さない）
                     Logger.Log($"[StillFrame] capture failed {Path.GetFileName(item.path)} at {item.sec:F2}s: {err}");
                 }
                 _queued.TryRemove(item.key, out _); // 撮り終えてから外す（撮っている間に同じものを積まないように）
@@ -259,8 +259,37 @@ public static class StillFrameCache
 
     [DllImport("ole32.dll")] private static extern int PropVariantClear(IntPtr pvar);
 
+    /// <summary>撮れなかった動画を VLC で撮るための VLC（まだ用意できていなければ null）。MainWindow が設定する（v3.4.2〜）</summary>
+    public static Func<LibVLCSharp.Shared.LibVLC?>? VlcProvider;
+
+    /// <summary>
+    /// 指定位置のコマを JPEG に。まず Media Foundation で、撮れなければ VLC で（v3.4.2〜。HEVC の拡張機能がない PC など。
+    /// それまでは撮れない動画は「撮れなかった」にして、静止画は押したときに VLC で開いていた）
+    /// </summary>
     /// <param name="maxWidth">0 より大きければ、この幅まで縮める（プレビュー）</param>
     private static byte[]? Capture(string path, double sec, int rotationDeg, out string? error, int maxWidth = 0)
+    {
+        byte[]? jpeg = CaptureMF(path, sec, rotationDeg, out error, maxWidth);
+        if (jpeg != null) return jpeg;
+        var lib = VlcProvider?.Invoke();
+        if (lib == null) return null;
+        string? mfError = error;
+        var bmp = VlcFramePlayer.Grab(lib, path, sec, maxWidth, out string? vlcError);
+        if (bmp == null) { error = $"MF: {mfError} / {vlcError}"; return null; }
+        error = null;
+        // VLC は動画に入っている回転（iPhone の縦動画など）に従って出すので、パッドの回転だけを足す
+        BitmapSource rotated = bmp;
+        int angle = ((rotationDeg % 360) + 360) % 360;
+        if (angle != 0) rotated = new TransformedBitmap(bmp, new RotateTransform(angle));
+        Logger.Log($"[StillFrame] VLC fallback {Path.GetFileName(path)} at {sec:F2}s (MF: {mfError})");
+        var enc = new JpegBitmapEncoder { QualityLevel = 92 };
+        enc.Frames.Add(BitmapFrame.Create(rotated));
+        using var ms = new MemoryStream();
+        enc.Save(ms);
+        return ms.ToArray();
+    }
+
+    private static byte[]? CaptureMF(string path, double sec, int rotationDeg, out string? error, int maxWidth = 0)
     {
         error = null;
         IMFSourceReader? reader = null;

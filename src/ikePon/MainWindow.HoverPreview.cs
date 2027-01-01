@@ -41,6 +41,14 @@ public partial class MainWindow
         // 動画を流す（v3.2.20〜。音なし。DISPLAY の VLC とは別。開くまでは Main の画像を見せておく）
         public readonly MediaElement Video;
         private readonly RotateTransform _videoRotate = new();
+        // Media Foundation で開けない動画は VLC で流す（v3.4.2〜。HEVC の拡張機能がない PC など。DISPLAY で出せるものは小窓にも出る）
+        private readonly Image _vlcImage;
+        private readonly RotateTransform _vlcRotate = new();
+        private readonly Func<LibVLCSharp.Shared.LibVLC?> _vlcLib;
+        private VlcFramePlayer? _vlc;
+        private bool _useVlc;      // 今の動画は VLC で流している
+        private int _padRot;       // パッドの回転（VLC は動画に入っている回転に自分で従うので、これだけ足す）
+        private static readonly HashSet<string> MfFailed = new(StringComparer.OrdinalIgnoreCase); // Media Foundation で開けなかったファイル
         private readonly System.Windows.Threading.DispatcherTimer _tick;
         private string? _videoPath;
         private int _videoRot;
@@ -59,8 +67,11 @@ public partial class MainWindow
         /// <summary>試聴の再現が終わった（そのまま終了・最終フレームで止めるの 5 秒後）。10 秒のくり返しに戻してよい</summary>
         public event Action? AuditionFinished;
 
-        public PreviewPane(double w, double h)
+        public PreviewPane(double w, double h, Func<LibVLCSharp.Shared.LibVLC?> vlcLib)
         {
+            _vlcLib = vlcLib;
+            _vlcImage = new Image { Stretch = Stretch.Uniform, LayoutTransform = _vlcRotate, Visibility = Visibility.Hidden };
+            RenderOptions.SetBitmapScalingMode(_vlcImage, BitmapScalingMode.HighQuality);
             Main = new Image { Stretch = Stretch.Uniform };
             RenderOptions.SetBitmapScalingMode(Main, BitmapScalingMode.HighQuality);
             Inset = new Image { Stretch = Stretch.Uniform };
@@ -87,6 +98,7 @@ public partial class MainWindow
             };
             Video.MediaOpened += (_, _) =>
             {
+                if (_useVlc) return;
                 // 試聴は音が先に鳴り始めているので、開くまでにかかった分を足して合わせる
                 double pos = _mode == Mode.Audition ? _au.From + (Environment.TickCount64 - _auStartTick) / 1000.0 : _loopFrom;
                 Video.Position = TimeSpan.FromSeconds(pos);
@@ -100,11 +112,19 @@ public partial class MainWindow
             // 小窓が出る前に開こうとした Play は効かないので、出たときにもう一度（v3.2.20〜）
             Video.Loaded += (_, _) => { if (_videoPath != null && _mode is Mode.Loop or Mode.Audition) Video.Play(); };
             Video.MediaEnded  += (_, _) => { if (_mode == Mode.Loop) Seek(_loopFrom); else if (_mode == Mode.Audition) _ended = true; };
-            Video.MediaFailed += (_, e) => { Logger.Log($"[Preview] video failed: {_videoPath} ({e.ErrorException?.Message})"); StopVideo(); };
+            Video.MediaFailed += (_, e) =>
+            {
+                Logger.Log($"[Preview] video failed: {_videoPath} ({e.ErrorException?.Message})");
+                if (_videoPath != null) MfFailed.Add(_videoPath);
+                // VLC で開き直す（用意できていなければあきらめて画像のまま）
+                if (_videoPath != null && !_useVlc && _vlcLib() != null) OpenVlc(_videoPath, _padRot, _mode == Mode.Audition ? AuditionPos() : _loopFrom);
+                else StopVideo();
+            };
             _tick = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(40) };
             _tick.Tick += (_, _) => OnTick();
             Root.Children.Add(Main);
             Root.Children.Add(Video);
+            Root.Children.Add(_vlcImage);
             Root.Children.Add(InsetBorder);
             Root.Children.Add(Label);
             Resize(w, h);
@@ -118,7 +138,7 @@ public partial class MainWindow
             if (_mode == Mode.Loop && SameVideo(path, angle) && Math.Abs(_loopFrom - from) < 0.005) return;
             _mode = Mode.Loop;
             _loopFrom = from;
-            Video.Opacity = 1;
+            SetVideoOpacity(1);
             Main.Visibility = Visibility.Visible;
             Open(path, angle, from);
         }
@@ -131,7 +151,7 @@ public partial class MainWindow
             _auStartTick = Environment.TickCount64;
             _ended = false;
             Main.Visibility = Visibility.Visible;
-            Video.Opacity = spec.FadeIn > 0.01 ? 0 : 1;
+            SetVideoOpacity(spec.FadeIn > 0.01 ? 0 : 1);
             Open(path, Angle(path, rot), spec.From);
         }
 
@@ -140,17 +160,74 @@ public partial class MainWindow
         {
             if (_mode is not (Mode.Audition or Mode.AfterEnd)) return;
             _mode = Mode.None;
-            Video.Opacity = 1;
+            SetVideoOpacity(1);
             Main.Visibility = Visibility.Visible;
         }
 
-        private int Angle(string path, int rot) => (IkeSlideShow.VideoRotation.Read(path) + rot) % 360;
+        private int Angle(string path, int rot) { _padRot = rot; return (IkeSlideShow.VideoRotation.Read(path) + rot) % 360; }
+
+        /// <summary>試聴の今の位置（音が先に鳴っているので、始めてからの時間で）</summary>
+        private double AuditionPos() => _au.From + (Environment.TickCount64 - _auStartTick) / 1000.0;
+
+        // 流しているほう（MediaElement か VLC）
+        private UIElement VideoElem => _useVlc ? _vlcImage : Video;
+        private double VideoPos => _useVlc ? _vlc?.Position ?? 0 : Video.Position.TotalSeconds;
+        private double? VideoLength => _useVlc ? (_vlc is { Duration: > 0 } v ? v.Duration : null)
+                                     : Video.NaturalDuration.HasTimeSpan ? Video.NaturalDuration.TimeSpan.TotalSeconds : null;
+        private void SetVideoOpacity(double op) { Video.Opacity = op; _vlcImage.Opacity = op; }
+        private void PauseVideo() { if (_useVlc) _vlc?.Pause(); else Video.Pause(); }
+
+        /// <summary>VLC で開く（Media Foundation で開けなかった動画）</summary>
+        private void OpenVlc(string path, int padRot, double pos)
+        {
+            var lib = _vlcLib();
+            if (lib == null) return;
+            if (!_useVlc) { Video.Visibility = Visibility.Hidden; Video.Stop(); Video.Close(); Video.Source = null; }
+            _useVlc = true;
+            _videoPath = path;
+            _videoReady = false;
+            _vlcRotate.Angle = padRot;
+            _vlcImage.Visibility = Visibility.Hidden;
+            if (_vlc == null)
+            {
+                _vlc = new VlcFramePlayer(lib, Root.Dispatcher);
+                _vlc.BitmapChanged += bmp => _vlcImage.Source = bmp;
+                _vlc.FirstFrame += () =>
+                {
+                    if (_videoPath == null || !_useVlc) return;
+                    _videoReady = true;
+                    if (_mode != Mode.AfterEnd) _vlcImage.Visibility = Visibility.Visible;
+                    // 試聴は音が先に鳴り始めているので、開くまでにかかった分ずれていたら合わせる
+                    if (_mode == Mode.Audition && Math.Abs(_vlc!.Position - AuditionPos()) > 0.3) _vlc.Seek(AuditionPos());
+                };
+                _vlc.Ended += () => { if (_mode == Mode.Loop) Seek(_loopFrom); else if (_mode == Mode.Audition) _ended = true; };
+                _vlc.Failed += err => { Logger.Log($"[Preview] VLC failed: {_videoPath} ({err})"); StopVideo(); };
+            }
+            Logger.Log($"[Preview] VLC: {System.IO.Path.GetFileName(path)} at {pos:F2}s");
+            _vlc.Open(path, pos);
+            _tick.Start();
+        }
 
         private bool SameVideo(string path, int angle) =>
             _videoPath != null && string.Equals(_videoPath, path, StringComparison.OrdinalIgnoreCase) && _videoRot == angle;
 
         private void Open(string path, int angle, double pos)
         {
+            // Media Foundation で開けなかったファイルは、はじめから VLC で
+            if (MfFailed.Contains(path) && _vlcLib() != null)
+            {
+                bool same = _useVlc && _videoReady && _videoPath != null && string.Equals(_videoPath, path, StringComparison.OrdinalIgnoreCase);
+                if (same)
+                {
+                    _vlcRotate.Angle = _padRot;
+                    Seek(pos);
+                    if (_mode != Mode.AfterEnd) _vlcImage.Visibility = Visibility.Visible;
+                    _tick.Start();
+                }
+                else OpenVlc(path, _padRot, pos);
+                return;
+            }
+            if (_useVlc) StopVlc();
             bool samePath = _videoPath != null && string.Equals(_videoPath, path, StringComparison.OrdinalIgnoreCase);
             if (samePath && _videoReady)
             {
@@ -175,8 +252,17 @@ public partial class MainWindow
 
         private void Seek(double sec)
         {
+            if (_useVlc) { _vlc?.Seek(sec); return; }
             Video.Position = TimeSpan.FromSeconds(sec);
             Video.Play();
+        }
+
+        private void StopVlc()
+        {
+            if (!_useVlc) return;
+            _useVlc = false;
+            _vlcImage.Visibility = Visibility.Hidden;
+            _vlc?.Stop();
         }
 
         private void OnTick()
@@ -185,39 +271,38 @@ public partial class MainWindow
             switch (_mode)
             {
                 case Mode.Loop:
-                    if (Video.Position.TotalSeconds >= _loopFrom + PreviewLoopSec) Seek(_loopFrom);
+                    if (VideoPos >= _loopFrom + PreviewLoopSec) Seek(_loopFrom);
                     break;
 
                 case Mode.Audition:
                 {
-                    double pos = Video.Position.TotalSeconds;
-                    double end = _au.End > 0 ? _au.End
-                               : Video.NaturalDuration.HasTimeSpan ? Video.NaturalDuration.TimeSpan.TotalSeconds : double.MaxValue;
+                    double pos = VideoPos;
+                    double end = _au.End > 0 ? _au.End : VideoLength ?? double.MaxValue;
                     // フェードイン（試聴を始めてから）・フェードアウト（終了位置の手前）。音と同じ時間
                     double op = 1;
                     double el = (Environment.TickCount64 - _auStartTick) / 1000.0;
                     if (_au.FadeIn > 0.01 && el < _au.FadeIn) op = el / _au.FadeIn;
                     if (_au.FadeOut > 0.01 && pos > end - _au.FadeOut) op = Math.Min(op, (end - pos) / _au.FadeOut);
-                    Video.Opacity = Math.Clamp(op, 0, 1);
+                    SetVideoOpacity(Math.Clamp(op, 0, 1));
                     if (!_ended && pos < end - 0.03) break;
                     _ended = false;
                     switch (_au.After)
                     {
                         case AfterPlaybackBehavior.Loop:
                             // ループ: ループ再生開始位置（なければ再生開始位置）へ。折り返しではフェードしない
-                            Video.Opacity = 1;
+                            SetVideoOpacity(1);
                             Seek(_au.LoopStart);
                             break;
                         case AfterPlaybackBehavior.FreezeLastFrame:
                             // 最終フレームで止める: 止めたまま 5 秒
-                            Video.Pause();
-                            Video.Opacity = 1;
+                            PauseVideo();
+                            SetVideoOpacity(1);
                             _mode = Mode.AfterEnd; _afterEndTick = Environment.TickCount64;
                             break;
                         default:
                             // そのまま終了（次を再生も、この小窓ではここで終わり）: 黒にして 5 秒
-                            Video.Pause();
-                            Video.Visibility = Visibility.Hidden;
+                            PauseVideo();
+                            VideoElem.Visibility = Visibility.Hidden;
                             Main.Visibility = Visibility.Hidden;
                             _mode = Mode.AfterEnd; _afterEndTick = Environment.TickCount64;
                             break;
@@ -229,7 +314,7 @@ public partial class MainWindow
                     if (Environment.TickCount64 - _afterEndTick < AfterEndWaitMs) break;
                     // 5 秒たったら 10 秒のくり返しへ（呼び出し側が PlayLoop する）
                     _mode = Mode.None;
-                    Video.Opacity = 1;
+                    SetVideoOpacity(1);
                     Main.Visibility = Visibility.Visible;
                     AuditionFinished?.Invoke();
                     break;
@@ -241,10 +326,11 @@ public partial class MainWindow
             _tick.Stop();
             _mode = Mode.None;
             Main.Visibility = Visibility.Visible;
-            Video.Opacity = 1;
+            SetVideoOpacity(1);
             if (_videoPath == null) return;
             _videoPath = null;
             _videoReady = false;
+            StopVlc();
             Video.Visibility = Visibility.Hidden;
             Video.Stop();
             Video.Close();
@@ -295,7 +381,7 @@ public partial class MainWindow
         {
             if (_previewDialog != dlg) return;
             var (pw, ph) = PreviewSize();
-            _dialogPane = new PreviewPane(pw, ph);
+            _dialogPane = new PreviewPane(pw, ph, () => _movieCtrl.ReadyLibVLC);
             var win = new Window
             {
                 Owner = dlg, WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false,
@@ -374,7 +460,7 @@ public partial class MainWindow
 
         if (_previewPopup == null)
         {
-            _hoverPane = new PreviewPane(w, h);
+            _hoverPane = new PreviewPane(w, h, () => _movieCtrl.ReadyLibVLC);
             _previewPopup = new Popup
             {
                 // 画面全体を縮めているときは小窓も同じだけ縮める（Popup は場所だけ縮めた座標に合わせ、中身は縮まないため。v3.3.1〜）
