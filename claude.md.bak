@@ -12,9 +12,18 @@
 
 ## 作業記録 (v3.5.0 / 2027-01-01)
 
+### BOOTH・itch.io に YouTube のリンク ※プロンプト直接指示
+
+- 「YouTube へのリンクを BOOTH（日本語）、itch（英語）に追加」→ 本文の冒頭の説明のあと・主な機能の前に置いた（booth_ja.txt・itch_en.txt も。元の写しを .bak）
+  - BOOTH: 【紹介動画（YouTube）】 https://youtu.be/sYWJh7ChV4A 。確認のうえ「公開で保存する」
+  - itch.io: 太字の [Video (YouTube)] と https://youtu.be/J7f7iPzpyQI のリンク。「Gameplay video or trailer」欄にも URL を入れた（ページの上部に埋め込み）。確認のうえ Save
+  - 公開ページでリンク（itch は埋め込みも）を確認
+
 ### YouTube の説明の読み仮名 ※プロンプト直接指示
 
 - 利用者が YouTube の説明文の「いけぽん」を「イケポン」に変えた → youtube_ja.txt の説明文も同じに（タグの「いけぽん」は検索用にそのまま）
+- 「BOOTH も変えて」→ booth_ja.txt の商品名・本文を「イケポン」に。編集ページも書き換えたが、「公開で保存する」は利用者が押した
+- 「タグは書き足しで」→ YouTube（日本語版）のタグの最後に「イケポン」を足して保存（「いけぽん」も残す）。youtube_ja.txt も同じに
 
 ### YouTube の公開と説明の URL ※プロンプト直接指示
 
