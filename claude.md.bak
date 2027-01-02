@@ -12,6 +12,9 @@
 
 ## 作業記録 (v3.5.0 / 2027-01-01)
 
+### ストアの材料を tmp/store へ ※プロンプト直接指示（2027-01-03、ikeSlideShow の作業から）
+- 「docs/store の内容は tmp 内に移動して。git 共有したくないため。他のアプリも同様。メモっておいて」→ docs/store/ を tmp/store/ へ移し、git の管理から外した（git rm --cached。過去の履歴には残っている）。共通の claude.md のストアの項にも「tmp/store に置く。docs/store には置かない」と書いた
+
 ### tmp/ を履歴からも消す ※プロンプト直接指示
 
 - 「完全に消しておいて」→ tmp/ が履歴にあった 4 つ（ikePon・NayuStamp・game-music-emu-morokoshi・morokoshi）で、複製（clone --mirror）の上で git filter-branch（index-filter で tmp を外す、--prune-empty、タグも）→ GitHub に強制プッシュ → 手元は reset --mixed で新しい履歴に合わせ（未コミットの変更はそのまま）、reflog を消して gc。コミットの ID はすべて変わった（タグも付け直し）
