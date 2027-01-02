@@ -25,7 +25,7 @@ AI disclosure   : Yes → Code（ロゴ・アイコンなどは作者が判断�
 ■ Images / Video
 Cover image     : docs/store/cover_en.png（630×500。ロゴ＋題名＋パッド画面。gen_cover.py で作る）
 Screenshots     : 1 枚目 使用中のスクショ、2 枚目 使用中の GIF（screenshot_inuse_en_itch.gif。itch は 3 MB まで）、メイン画面・設定など
-Trailer         : 紹介動画の YouTube URL（公開後）
+Trailer         : https://www.youtube.com/watch?v=J7f7iPzpyQI（英語版の紹介動画）
 
 ■ Tags
 audio, sound-effects, music, video, midi, quiz, streaming, trivia, background-music, soundboard
@@ -37,6 +37,11 @@ ikePon is a Windows cue player (soundboard) for firing BGM, sound effects, video
 
 Quiz shows, school events, company parties, live streams, small gigs...
 "Play this sound right now" is just one key away.
+
+
+[Video (YouTube)]
+
+https://youtu.be/J7f7iPzpyQI
 
 
 [Main Features]

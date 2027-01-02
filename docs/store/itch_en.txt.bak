@@ -23,17 +23,17 @@ Visibility      : まず Draft → 確認してから Public
 AI disclosure   : Yes → Code（ロゴ・アイコンなどは作者が判断）
 
 ■ Images / Video
-Cover image     : ロゴ、またはロゴ＋メイン画面（630×500 推奨）
-Screenshots     : docs/pic/メイン画面_en.png
+Cover image     : docs/store/cover_en.png（630×500。ロゴ＋題名＋パッド画面。gen_cover.py で作る）
+Screenshots     : 1 枚目 使用中のスクショ、2 枚目 使用中の GIF（screenshot_inuse_en_itch.gif。itch は 3 MB まで）、メイン画面・設定など
 Trailer         : 紹介動画の YouTube URL（公開後）
 
 ■ Tags
-audio, sound-effects, music, video, soundboard, cue, events, live, midi, windows
+audio, sound-effects, music, video, midi, quiz, streaming, trivia, background-music, soundboard
+（soundboard 以外は itch.io の候補に出る語。cue・events・live・windows は候補に無いので外した）
 
-■ Description
+■ Description（ページに入れるときは 1 行を 1 つの <p> に。[ ] の見出しは <strong> で太字）
 ------------------------------------------------------------
-ikePon is a Windows cue player (soundboard) for firing BGM, sound effects,
-videos and still images with one touch at events and on stage.
+ikePon is a Windows cue player (soundboard) for firing BGM, sound effects, videos and still images with one touch at events and on stage.
 
 Quiz shows, school events, company parties, live streams, small gigs...
 "Play this sound right now" is just one key away.
@@ -49,32 +49,27 @@ Quiz shows, school events, company parties, live streams, small gigs...
 - Point the mouse at a pad to check its contents in a small window before pressing it (video plays 10 seconds from its start position without sound).
 - Set volume, fade in, fade out and loop for each pad.
 - "Play Next" keeps BGM playing continuously, or shows still images one after another.
-- Slideshow: plays the photos and videos in a folder with a slow zoom and pan,
-  on the standby screen or from a pad. Sideways photos are straightened automatically.
+- Slideshow: plays the photos and videos in a folder with a slow zoom and pan, on the standby screen or from a pad. Sideways photos are straightened automatically.
 - Adjust the start and end points of a track by dragging lines on the waveform.
 - "Preview" in the pad settings lets you adjust the end point and loop seams while listening and watching.
 - Show any frame of a video as a still image (choose the frame while watching).
 - Photos are straightened automatically, and pictures can be rotated. Supports iPhone HEIC.
 - Long songs and large videos are ready as soon as their beginning is loaded (the rest loads in the background).
-- TALK: keeps the BGM volume but lowers only the frequencies that clash with voices,
-  so the MC and announcements are easy to hear. The TALK column turns red while it is on, so you never leave it on by mistake.
+- TALK: keeps the BGM volume but lowers only the frequencies that clash with voices, so the MC and announcements are easy to hear. The TALK column turns red while it is on, so you never leave it on by mistake.
 - ALL CUT (ESC) stops everything, ALL FADE (Space) fades everything out.
 - LOCK prevents accidental changes during the show.
 - STANDBY PIC turns the standby image off (black screen) with one touch. A video (looping without sound) can also be used as the standby image.
 - Supports MIDI controllers (pad type and keyboard type).
 - Supports ASIO output for audio interfaces.
-- PA Separate mode: outputs BGM/video on L and sound effects on R,
-  so the PA can control their volumes separately.
-- "Save with Media" copies all the files you use into one folder.
-  Handy for carrying the show to the venue PC on a USB stick.
+- PA Separate mode: outputs BGM/video on L and sound effects on R, so the PA can control their volumes separately.
+- "Save with Media" copies all the files you use into one folder. Handy for carrying the show to the venue PC on a USB stick.
 - English and Japanese UI.
 
 
 [Requirements]
 
 - Windows 10 (version 2004 or later) / 11 (64-bit)
-- .NET 10 Desktop Runtime
-  (if it is not installed, you will be asked to install it on first launch)
+- .NET 10 Desktop Runtime (if it is not installed, you will be asked to install it on first launch)
 
 
 [Contents]
@@ -92,8 +87,7 @@ ikePon350.zip
 3. Drag & drop audio or video files onto the pads, and play them with the keys.
 See the included manual (PDF) for details.
 
-* On first launch, Windows may show "Windows protected your PC".
-  Click "More info" -> "Run anyway" to start the app.
+* On first launch, Windows may show "Windows protected your PC". Click "More info" -> "Run anyway" to start the app.
 
 
 [Price]
@@ -103,8 +97,7 @@ Free.
 
 [Notes]
 
-- The author is not responsible for any damage caused by using this software.
-  Please test it in the venue environment before the show.
+- The author is not responsible for any damage caused by using this software. Please test it in the venue environment before the show.
 - No audio or video media is included. Please make sure you have the rights to the media you use.
 - Uses LibVLC (LGPL 2.1) for video playback and NAudio (MIT) for audio.
 
