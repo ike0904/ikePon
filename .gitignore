@@ -6,5 +6,6 @@ obj/
 .DS_Store
 dist/
 
-# X post drafts (local only)
-tmp/x_post.txt
+
+# Work files (not managed by git)
+tmp/
