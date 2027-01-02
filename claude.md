@@ -12,6 +12,12 @@
 
 ## 作業記録 (v3.5.0 / 2027-01-01)
 
+### tmp/ を履歴からも消す ※プロンプト直接指示
+
+- 「完全に消しておいて」→ tmp/ が履歴にあった 4 つ（ikePon・NayuStamp・game-music-emu-morokoshi・morokoshi）で、複製（clone --mirror）の上で git filter-branch（index-filter で tmp を外す、--prune-empty、タグも）→ GitHub に強制プッシュ → 手元は reset --mixed で新しい履歴に合わせ（未コミットの変更はそのまま）、reflog を消して gc。コミットの ID はすべて変わった（タグも付け直し）
+- 失敗と戻し: morokoshi で複製のミラー設定のまま push --all したため GitHub の master が消えた → すぐ元の master を上げ直し、書き換えた master・main をブランチを指定して強制プッシュ。game-music-emu-morokoshi では手元だけにあった元プロジェクトのタグ 0.6.5 が上がったので消した
+- 残るもの: morokoshi の stash 2 件は古いコミットを指すので、手元に古い履歴が残る（消していない）。GitHub は古いコミットを ID 直打ちでしばらく表示できることがある（完全に消すには GitHub のサポートへの依頼が必要）
+
 ### tmp/ を git の管理から外す ※プロンプト直接指示
 
 - 「tmp ファイルはすべて外して。他のプロジェクトも同様。メモっておいて」→ ClaudeCode 配下の git のプロジェクト 7 つ（ManekiProject・NayuStamp・etc・game-music-emu-morokoshi・ikePon・ikeSlideShow・morokoshi）で、.gitignore に tmp/ を入れ、git rm -r --cached tmp（ファイルはローカルに残す）→ コミット・プッシュ（NayuStamp はリモートが無いのでコミットだけ）。ikePon は 17 ファイル、NayuStamp 22、game-music-emu-morokoshi 3、morokoshi 1 が外れた（過去のコミットには残る）
