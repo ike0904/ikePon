@@ -12,6 +12,9 @@
 
 ## 作業記録 (v3.5.0 / 2027-01-01)
 
+### ストアの材料を tmp/store へ ※プロンプト直接指示（2027-01-03、ikeSlideShow の作業から）
+- 「docs/store の内容は tmp 内に移動して。git 共有したくないため。他のアプリも同様。メモっておいて」→ docs/store/ を tmp/store/ へ移し、git の管理から外した（git rm --cached。過去の履歴には残っている）。共通の claude.md のストアの項にも「tmp/store に置く。docs/store には置かない」と書いた
+
 ### tmp/ を履歴からも消す ※プロンプト直接指示
 
 - 「完全に消しておいて」→ tmp/ が履歴にあった 4 つ（ikePon・NayuStamp・game-music-emu-morokoshi・morokoshi）で、複製（clone --mirror）の上で git filter-branch（index-filter で tmp を外す、--prune-empty、タグも）→ GitHub に強制プッシュ → 手元は reset --mixed で新しい履歴に合わせ（未コミットの変更はそのまま）、reflog を消して gc。コミットの ID はすべて変わった（タグも付け直し）
@@ -32,8 +35,8 @@
 ### BOOTH・itch.io に YouTube のリンク ※プロンプト直接指示
 
 - 「YouTube へのリンクを BOOTH（日本語）、itch（英語）に追加」→ 本文の冒頭の説明のあと・主な機能の前に置いた（booth_ja.txt・itch_en.txt も。元の写しを .bak）
-  - BOOTH: 【紹介動画（YouTube）】 https://youtu.be/sYWJh7ChV4A 。確認のうえ「公開で保存する」
-  - itch.io: 太字の [Video (YouTube)] と https://youtu.be/J7f7iPzpyQI のリンク。「Gameplay video or trailer」欄にも URL を入れた（ページの上部に埋め込み）。確認のうえ Save
+  - BOOTH: 【紹介動画（YouTube）】 https://youtu.be/F6jrMyw5mOM 。確認のうえ「公開で保存する」
+  - itch.io: 太字の [Video (YouTube)] と https://youtu.be/eyeJQWQRJRE のリンク。「Gameplay video or trailer」欄にも URL を入れた（ページの上部に埋め込み）。確認のうえ Save
   - 公開ページでリンク（itch は埋め込みも）を確認
 
 ### YouTube の説明の読み仮名 ※プロンプト直接指示
@@ -51,7 +54,7 @@
 
 - 「MIDI コントローラーとキーボードの紹介ページ、2 つの画像が段違い。縦中央寄せに」→ make_graphics.py / make_graphics_en.py で 2 枚の縦の真ん中を y 565 にそろえ、日英とも合成し直した
 - 「サムネ、英語も」→ tmp/promo_video/thumb/make_thumb_en.py → thumb_en.png（「For Events & Stage Shows」「Cue Player」、v3.5.0 の英語のメイン画面、FREE・Windows）
-- 「日英ともに YouTube に非公開で」「文言は BOOTH や itch を参考に、URL リンクなど」→ docs/store/youtube_ja.txt（元の写しを .bak）・youtube_en.txt に題名・説明・目次・タグ・設定をまとめ、Chrome の YouTube Studio から非公開でアップロード。日本語 https://youtu.be/sYWJh7ChV4A 、英語 https://youtu.be/J7f7iPzpyQI 。サムネイル・タグ・子ども向けでない・改変コンテンツなし・言語・カテゴリ（科学と技術）も設定
+- 「日英ともに YouTube に非公開で」「文言は BOOTH や itch を参考に、URL リンクなど」→ docs/store/youtube_ja.txt（元の写しを .bak）・youtube_en.txt に題名・説明・目次・タグ・設定をまとめ、Chrome の YouTube Studio から非公開でアップロード。日本語 https://youtu.be/F6jrMyw5mOM 、英語 https://youtu.be/eyeJQWQRJRE 。サムネイル・タグ・子ども向けでない・改変コンテンツなし・言語・カテゴリ（科学と技術）も設定
   - ブラウザから渡せるのは 10 MB までなので、2 パスで 10 MB 未満にした tmp/promo_video/upload/ を上げた
   - 説明の https:// 付きの URL は「1 回限りの確認」をしていないチャンネルでは入れられない → https:// を外した文字で入れた（確認後に差し替える）
   - 「同じ URL にできる？」→ 画面・字幕が日英で違うので別の動画に（YouTube の多言語音声は音声だけの差し替え）
