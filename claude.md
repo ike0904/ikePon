@@ -12,6 +12,12 @@
 
 ## 作業記録 (v3.5.0 / 2027-01-01)
 
+### tmp/ を git の管理から外す ※プロンプト直接指示
+
+- 「tmp ファイルはすべて外して。他のプロジェクトも同様。メモっておいて」→ ClaudeCode 配下の git のプロジェクト 7 つ（ManekiProject・NayuStamp・etc・game-music-emu-morokoshi・ikePon・ikeSlideShow・morokoshi）で、.gitignore に tmp/ を入れ、git rm -r --cached tmp（ファイルはローカルに残す）→ コミット・プッシュ（NayuStamp はリモートが無いのでコミットだけ）。ikePon は 17 ファイル、NayuStamp 22、game-music-emu-morokoshi 3、morokoshi 1 が外れた（過去のコミットには残る）
+- ikePon の .gitignore の tmp/x_post.txt の行は tmp/ に置き換えた
+- 共通 claude.md のフォルダ構成に「tmp/ は git で管理しない」を追記（元の写しを .bak）
+
 ### X の宣伝ポスト ※プロンプト直接指示
 
 - 「X の宣伝ポスト、日本語と英語」→ 案を作って tmp/x_post.txt に保存（日本語 重み 272、英語 271 / 280）。投稿は利用者
